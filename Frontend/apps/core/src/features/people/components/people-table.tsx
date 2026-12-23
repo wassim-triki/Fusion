@@ -35,7 +35,7 @@ import type {
   PeopleView,
   WorkforceChangeDto,
 } from "@repo/api";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ArrowLeftRight, Briefcase, Building2, CalendarDays, LogIn, MapPin, MoreHorizontal, Network, Tags, UserRound, UserRoundPlus, UserRoundX } from "@repo/ds/icons";
 import { useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";
@@ -343,7 +343,8 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
       if (!person.employeeId) return;
       try {
         const result = await invitations.send.mutateAsync({ audience: "Chosen", employeeIds: [person.employeeId] });
-        toast.success(result.invited + result.linked > 0 ? t("invitedOne", { name: person.firstName }) : t("notSent", { name: person.firstName }));
+        if (result.invited + result.linked > 0) toast.success(t("invitedOne", { name: person.firstName }));
+        else toast.warning(t("notSent", { name: person.firstName }));
       } catch {
         toast.error(t("notSent", { name: person.firstName }));
       }

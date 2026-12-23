@@ -24,6 +24,7 @@ export function ReportChoiceFilter({
   field,
   label,
   person,
+  word = (value) => value,
   selected,
   chosen,
   disabled,
@@ -35,6 +36,8 @@ export function ReportChoiceFilter({
   label: string;
   /** Values are employee keys, labelled by name. */
   person: boolean;
+  /** A stored value in words, where the two differ. */
+  word?: (value: string) => string;
   selected: string[];
   /** Names for people the filter already picked. */
   chosen: ReportOptionDto[];
@@ -87,8 +90,8 @@ export function ReportChoiceFilter({
   );
   const options = person
     ? peopleOptions(known)
-    : known.map((option) => ({ value: option.value, label: option.label }));
-  options.push(...missing.map((value) => ({ value, label: value })));
+    : known.map((option) => ({ value: option.value, label: word(option.label) }));
+  options.push(...missing.map((value) => ({ value, label: word(value) })));
 
   const chip: DataTableFilterField<unknown> = {
     id: field,
@@ -99,7 +102,8 @@ export function ReportChoiceFilter({
     search: {
       onQuery: setQuery,
       total: found.data?.total,
-      loading: found.isFetching && !found.data,
+      // Also before the first request leaves, and while a new search is out: never "no options" too soon.
+      loading: query === null || found.isFetching,
     },
   };
   return (

@@ -14,12 +14,14 @@ using EY.HRPlatform.CoreHR.Features.TenantSettings.Services;
 using EY.HRPlatform.CoreHR.Infrastructure.Persistence;
 using EY.HRPlatform.CoreHR.Infrastructure.Photos;
 using EY.HRPlatform.CoreHR.Tests.TestHelpers;
+using EY.HRPlatform.SharedKernel.Api;
 using EY.HRPlatform.SharedKernel.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using SkiaSharp;
 
 namespace EY.HRPlatform.CoreHR.Tests.Features.People;
 
@@ -35,11 +37,13 @@ public sealed class PeopleProfileTabsTests : IDisposable
 
     private readonly string _photoRoot = Path.Combine(Path.GetTempPath(), $"fusion-photos-{Guid.NewGuid():N}");
     private readonly string _db = Guid.NewGuid().ToString();
+    private readonly EmployeeAvatars _avatars = new();
     private Guid _amira, _mariam, _nour, _karim, _sami, _bob;
     private string _nourKey = "", _samiKey = "", _bobKey = "", _mariamKey = "";
 
     public void Dispose()
     {
+        _avatars.Dispose();
         if (Directory.Exists(_photoRoot))
             Directory.Delete(_photoRoot, recursive: true);
     }
@@ -516,7 +520,7 @@ public sealed class PeopleProfileTabsTests : IDisposable
         var (none, noneSender) = Controller(Caller(employeeId));
         Assert.IsType<ForbidResult>(await none.GetPersonal("K", default));
         Assert.IsType<ForbidResult>(await none.UpdatePersonal("K", Body(), "\"1\"", default));
-        Assert.IsType<ForbidResult>(await none.GetPhoto("K", null, default));
+        Assert.IsType<ForbidResult>(await none.GetPhoto("K", true, default));
         Assert.IsType<ForbidResult>(await none.UploadPhoto("K", null, default));
         Assert.IsType<ForbidResult>(await none.RemovePhoto("K", default));
         Assert.IsType<ForbidResult>(await none.GetJobHistory("K", default));
@@ -559,10 +563,146 @@ public sealed class PeopleProfileTabsTests : IDisposable
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
     }
 
-    private static (PeopleProfileController Controller, Mock<ISender> Sender) Controller(ClaimsPrincipal caller)
+    [Fact]
+    public async Task The_small_avatar_and_original_share_profile_access_and_stay_in_the_callers_tenant()
+    {
+        await SeedAsync();
+        using var image = new SKBitmap(240, 180);
+        using var canvas = new SKCanvas(image);
+        canvas.Clear(SKColors.DarkBlue);
+        using var paint = new SKPaint { Color = SKColors.Gold };
+        canvas.DrawCircle(120, 90, 50, paint);
+        // Noise, like a real photo: a flat drawing compresses smaller as PNG than as WebP, and the original is kept then.
+        var noise = new Random(7);
+        for (var x = 0; x < 240; x++)
+            for (var y = 0; y < 180; y++)
+                image.SetPixel(x, y, new SKColor((byte)noise.Next(256), (byte)noise.Next(256), (byte)noise.Next(256)));
+        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+        var content = png.ToArray();
+        var upload = await UploadAsync(_nourKey, PeopleAdmin(_amira), content);
+        Assert.True(upload.IsSuccess);
+
+        var viewer = Caller(_amira, (CorePermissions.EmployeeView, PermissionScopes.Self));
+        PeopleProfileController Photos(Guid tenant)
+        {
+            var sender = new Mock<ISender>();
+            sender.Setup(s => s.Send(It.IsAny<EmployeePhotoQuery>(), It.IsAny<CancellationToken>()))
+                .Returns((EmployeePhotoQuery query, CancellationToken token) => new EmployeePhotoQueryHandler(Db(tenant)).Handle(query, token));
+            return new PeopleProfileController(sender.Object, new CoreAccessPolicyService(), Store(tenant), _avatars)
+            {
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } },
+            };
+        }
+
+        var photos = Photos(TenantA);
+        var avatar = Assert.IsType<FileContentResult>(await photos.GetPhoto(_nourKey, true, default));
+        Assert.Equal("image/webp", avatar.ContentType);
+        Assert.True(avatar.FileContents.Length < content.Length);
+        using var decoded = SKBitmap.Decode(avatar.FileContents);
+        Assert.Equal((96, 72), (decoded.Width, decoded.Height));
+        Assert.Equal("private, no-cache", photos.Response.Headers.CacheControl.ToString());
+
+        var original = Assert.IsType<FileStreamResult>(await photos.GetPhoto(_nourKey, false, default));
+        await using var file = original.FileStream;
+        Assert.Equal("image/png", original.ContentType);
+        Assert.NotEqual(original.EntityTag, avatar.EntityTag);
+        Assert.IsType<NotFoundObjectResult>(await Photos(TenantB).GetPhoto(_nourKey, true, default));
+    }
+
+    [Fact]
+    public async Task The_avatar_batch_returns_each_persons_photo_only_in_the_callers_tenant()
+    {
+        await SeedAsync();
+        var landscape = Photo(240, 180);
+        var portrait = Photo(180, 240);
+        Assert.True((await UploadAsync(_nourKey, PeopleAdmin(_amira), landscape)).IsSuccess);
+        Assert.True((await UploadAsync(_mariamKey, PeopleAdmin(_amira), portrait)).IsSuccess);
+        Assert.True((await UploadAsync(_bobKey, PeopleAdmin(_bob), landscape, tenant: TenantB)).IsSuccess);
+
+        string[] keys = [$"  {_nourKey.ToLowerInvariant()}  ", _nourKey, _mariamKey, _samiKey, _bobKey];
+        var photos = Photos(TenantA, _amira);
+        var batch = await GetBatchAsync(photos);
+        Assert.Equal(2, batch.Count);
+        AssertAvatar(batch[_nourKey], 96, 72);
+        AssertAvatar(batch[_mariamKey], 72, 96);
+        Assert.DoesNotContain(_samiKey, batch.Keys);
+        Assert.DoesNotContain(_bobKey, batch.Keys);
+        Assert.Equal("private, no-store", photos.Response.Headers.CacheControl.ToString());
+        Assert.Equal(new[] { "Authorization", "X-Tenant-Id" }, photos.Response.Headers.GetCommaSeparatedValues("Vary"));
+
+        var otherBatch = await GetBatchAsync(Photos(TenantB, _bob));
+        var bob = Assert.Single(otherBatch);
+        Assert.Equal(_bobKey, bob.Key);
+        AssertAvatar(bob.Value, 96, 72);
+
+        PeoplePhotosController Photos(Guid tenant, Guid employee)
+        {
+            var sender = new Mock<ISender>();
+            sender.Setup(s => s.Send(It.IsAny<EmployeeAvatarsQuery>(), It.IsAny<CancellationToken>()))
+                .Returns(async (EmployeeAvatarsQuery query, CancellationToken token) =>
+                {
+                    await using var db = Db(tenant);
+                    return await new EmployeeAvatarsQueryHandler(db, Store(tenant), _avatars,
+                        NullLogger<EmployeeAvatarsQueryHandler>.Instance).Handle(query, token);
+                });
+            return new PeoplePhotosController(sender.Object, new CoreAccessPolicyService())
+            {
+                ControllerContext = new ControllerContext
+                {
+                    HttpContext = new DefaultHttpContext
+                    {
+                        User = Caller(employee, (CorePermissions.EmployeeView, PermissionScopes.Self)),
+                    },
+                },
+            };
+        }
+
+        async Task<IReadOnlyDictionary<string, EmployeeAvatarDto>> GetBatchAsync(PeoplePhotosController controller)
+        {
+            var ok = Assert.IsType<OkObjectResult>(await controller.GetAvatars(keys, default));
+            return Assert.IsType<ApiResponse<IReadOnlyDictionary<string, EmployeeAvatarDto>>>(ok.Value).Data!;
+        }
+
+        static void AssertAvatar(EmployeeAvatarDto avatar, int width, int height)
+        {
+            Assert.Equal("image/webp", avatar.ContentType);
+            Assert.NotNull(avatar.Data);
+            using var decoded = SKBitmap.Decode(avatar.Data);
+            Assert.Equal((width, height), (decoded.Width, decoded.Height));
+        }
+
+        static byte[] Photo(int width, int height)
+        {
+            using var bitmap = new SKBitmap(width, height);
+            var noise = new Random(7);
+            for (var x = 0; x < width; x++)
+                for (var y = 0; y < height; y++)
+                    bitmap.SetPixel(x, y, new SKColor((byte)noise.Next(256), (byte)noise.Next(256), (byte)noise.Next(256)));
+            using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+            return png.ToArray();
+        }
+    }
+
+    [Fact]
+    public async Task The_avatar_batch_needs_a_profile_permission_before_sending_the_query()
+    {
+        var sender = new Mock<ISender>(MockBehavior.Strict);
+        var photos = new PeoplePhotosController(sender.Object, new CoreAccessPolicyService())
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = Caller(Guid.NewGuid()) },
+            },
+        };
+
+        Assert.IsType<ForbidResult>(await photos.GetAvatars(["E-NOUR"], default));
+        sender.VerifyNoOtherCalls();
+    }
+
+    private (PeopleProfileController Controller, Mock<ISender> Sender) Controller(ClaimsPrincipal caller)
     {
         var sender = new Mock<ISender>();
-        return (new PeopleProfileController(sender.Object, new CoreAccessPolicyService(), new UnconfiguredEmployeePhotoStore())
+        return (new PeopleProfileController(sender.Object, new CoreAccessPolicyService(), new UnconfiguredEmployeePhotoStore(), _avatars)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = caller } },
         }, sender);

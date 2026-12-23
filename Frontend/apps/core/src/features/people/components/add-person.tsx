@@ -31,7 +31,7 @@ import {
   type ManagerOptionDto,
   type OrganizationHierarchyNodeDto,
 } from "@repo/api";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { AlertTriangle, ArrowLeft, Briefcase, CalendarDays, Check, CircleUserRound, Mail, MapPin, Network, User, UserRoundPlus, X } from "@repo/ds/icons";
 import { useCompanyLists, useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";

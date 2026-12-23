@@ -23,11 +23,11 @@ export function ReportNumberFilter({ label, from, to, disabled, onChange }: {
   const description = from !== undefined && to !== undefined ? t("numberBetween", { from, to }) :
     from !== undefined ? t("numberFrom", { from }) : t("numberTo", { to: to ?? "" });
   return (
-    <div className={active ? "inline-flex h-8 items-stretch rounded-control border border-border bg-inlay text-sm" : "inline-flex h-8 items-stretch rounded-control border border-dashed border-input text-sm"}>
+    <div className={active ? "inline-flex h-8 items-stretch rounded-control border border-border bg-primary-tint text-sm" : "inline-flex h-8 items-stretch rounded-control border border-dashed border-input text-sm"}>
       <Popover open={open} onOpenChange={(next) => { if (next) { setLower(from ?? ""); setUpper(to ?? ""); } setOpen(next); }}>
         <PopoverTrigger asChild>
-          <button type="button" disabled={disabled} aria-label={active ? `${label}: ${description}` : t("filterBy", { field: label })} className="inline-flex items-center gap-1.5 px-2.5 text-muted-foreground hover:text-foreground disabled:opacity-50">
-            {!active && <Plus className="size-3.5" aria-hidden />}{label}{active && <span className="text-foreground">{description}</span>}
+          <button type="button" disabled={disabled} aria-label={active ? `${label}: ${description}` : t("filterBy", { field: label })} className={active ? "inline-flex items-center gap-1.5 px-2.5 text-muted-foreground disabled:opacity-50" : "inline-flex items-center gap-1.5 px-2.5 font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"}>
+            {!active && <Plus className="size-3.5" aria-hidden />}{label}{active && <span className="font-semibold text-foreground">{description}</span>}
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-64 space-y-3">
@@ -40,7 +40,7 @@ export function ReportNumberFilter({ label, from, to, disabled, onChange }: {
           <Button disabled={invalid} onClick={() => { onChange(lower || upper ? { from: lower || undefined, to: upper || undefined } : undefined); setOpen(false); }}>{t("apply")}</Button>
         </PopoverContent>
       </Popover>
-      {active && <button type="button" aria-label={t("removeFilter", { field: label })} onClick={() => onChange()} className="flex w-7 items-center justify-center border-s border-border text-muted-foreground hover:text-foreground"><X className="size-3.5" aria-hidden /></button>}
+      {active && <button type="button" aria-label={t("removeFilter", { field: label })} onClick={() => onChange()} className="flex w-7 items-center justify-center text-muted-foreground hover:text-foreground"><X className="size-3.5" aria-hidden /></button>}
     </div>
   );
 }

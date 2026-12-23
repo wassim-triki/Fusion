@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { Switch } from "@repo/ds";
 import { Section } from "@repo/ds/shell";
 import { useRefusal } from "@/i18n/words";

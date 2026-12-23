@@ -3,25 +3,21 @@
 import { ChartZoomControls, useChartCamera, centerOn, fitTo } from "@repo/ds/chart";
 import "@/app/(pages)/organization/org-chart.css";
 import "./import-chart.css";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { CheckDto, CompanyImportDto, ImportChangeDto, OrgChartDto } from "@repo/api";
 import { Button, PersonAvatar, Spinner, cn } from "@repo/ds";
 import { ArrowRight, Briefcase, Building2, Check, ChevronDown, ChevronUp, FileSpreadsheet, MapPin, Search, X } from "@repo/ds/icons";
-import { LeadCard, OrgAvatar, PersonCard, type CardContext } from "@/features/org-chart/components/org-chart-cards";
+import { CardBody, OrgAvatar, Trays, cardClass, placed, type CardContext } from "@/features/org-chart/components/org-chart-cards";
 import {
   boundsOf,
   buildTree,
   chainOf,
-  createLens,
-  edgePath,
-  isLead,
   layoutChart,
   searchPeople,
-  type LensWords,
 } from "@/features/org-chart/model/org-chart-model";
 import type { useImportChange } from "../api/use-company-import";
-import { useCheckWords } from "./check-words";
+import { suggested, useCheckWords } from "./check-words";
 import { Spark } from "./import-parts";
 
 type Change = ReturnType<typeof useImportChange>;
@@ -122,15 +118,17 @@ export function Changes({ changes }: { changes: ImportChangeDto[] }) {
  * them and opens the whole checklist (`settle`); a person opens the chart's side panel with how they come in.
  * `ask` changes when the page asks to go to the first open question.
  */
-export function ImportChart({ data, change, settle, views, ask }: {
+export function ImportChart({ data, change, settle, views, ask, onJobs }: {
   data: CompanyImportDto;
   change: Change;
-  settle: ReactNode;
+  /** The map of every check; a row goes to the card it's answered on. */
+  settle: (go: (check: CheckDto) => void) => ReactNode;
   views: ReactNode;
   ask: number;
+  /** A question about job titles is answered on the Jobs view, beside the job. */
+  onJobs: (check: CheckDto) => void;
 }) {
   const t = useTranslations("companyImport.chart");
-  const tOrg = useTranslations("orgChart");
   const format = useFormatter();
   const words = useCheckWords(data);
   // Importing again: the company had more than its administrator before this file.
@@ -148,6 +146,8 @@ export function ImportChart({ data, change, settle, views, ask }: {
     return new Set([...tree.kids.keys()].filter((key) => !open.has(key)));
   });
   const [selected, setSelected] = useState<string | null>(null);
+  /** A question about no one person (one job or two): its own card in the panel, keyed by the check. */
+  const [alone, setAlone] = useState<string | null>(null);
   const [tray, setTray] = useState(false);
   const [only, setOnly] = useState(false);
   const [query, setQuery] = useState("");
@@ -155,25 +155,36 @@ export function ImportChart({ data, change, settle, views, ask }: {
   const [sending, setSending] = useState<string | null>(null);
   const [frame, setFrame] = useState<{ id: string; centre: boolean } | null>(null);
 
-  const layout = useMemo(() => layoutChart(tree, { view: "company", focus: null, folded, unfolded: new Set() }), [tree, folded]);
-  const lensWords = useMemo<LensWords>(() => ({
-    leadership: tOrg("lens.leadership"),
-    tenure: [tOrg("lens.tenure0"), tOrg("lens.tenure1"), tOrg("lens.tenure2"), tOrg("lens.tenure3")],
-    span: [tOrg("lens.span0"), tOrg("lens.span1"), tOrg("lens.span2")],
-    review: [tOrg("lens.review0"), tOrg("lens.review1"), tOrg("lens.review2"), tOrg("lens.review3"), tOrg("lens.review4"), tOrg("lens.review5")],
-  }), [tOrg]);
-  const lensOf = useMemo(() => createLens(tree, "division", lensWords, new Date().toISOString().slice(0, 10)), [tree, lensWords]);
-  const { stageRef, worldRef, cam, zoomLabel, panning, dragged, flyTo, jumpTo, zoomBy, viewport, startPan } = useChartCamera(selected ? PANEL : 0);
+  const layout = useMemo(() => layoutChart(tree, { view: "cards", focus: null, folded, unfolded: new Set() }), [tree, folded]);
+  const { stageRef, worldRef, cam, zoomLabel, dragged, flyTo, jumpTo, zoomBy, viewport, startPan } = useChartCamera(selected || alone ? PANEL : 0);
 
   const under = (key: string, leader: string) => chainOf(tree, key).includes(leader);
   const openOf = (key: string) => (checks.get(key) ?? []).filter((check) => check.answer === null);
   const openInside = (leader: string) => [...checks].filter(([key, list]) => under(key, leader) && list.some((check) => check.answer === null)).map(([key]) => key);
 
-  const select = (id: string, centre = true) => {
+  const reveal = (id: string, centre: boolean) => {
     const above = chainOf(tree, id);
     if (above.some((key) => folded.has(key))) setFolded(new Set([...folded].filter((key) => !above.includes(key))));
-    setSelected(id);
     if (centre) setFrame({ id, centre: true });
+  };
+  const select = (id: string, centre = true) => {
+    setAlone(null);
+    setSelected(id);
+    reveal(id, centre);
+  };
+  /** The people a job question is about, per title, the rarer title last. */
+  const holdersOf = (check: CheckDto) => data.chart.jobs.filter((job) => job.checks.includes(check.key))
+    .sort((a, b) => b.count - a.count)
+    .map((job) => ({ job, people: data.chart.people.filter((item) => job.titles.includes(item.title)) }));
+  /** Where a check is answered: the person's card, or its own card with the chart on who it's about. */
+  const go = (check: CheckDto) => {
+    setTray(false);
+    setReopened(null);
+    if (check.kind === "sameJob") return onJobs(check);
+    const who = [...checks].find(([, list]) => list.includes(check))?.[0];
+    if (who) return select(who);
+    setSelected(null);
+    setAlone(check.key);
   };
   const toggleFold = (id: string) => {
     const next = new Set(folded);
@@ -184,13 +195,20 @@ export function ImportChart({ data, change, settle, views, ask }: {
     setFolded(next);
   };
 
-  // First view: the whole chart as it opens, framed once.
+  // First view: it opens close on the top of the company, then pulls back to the whole chart, once. A wheel or a drag
+  // stops the pull-back where it is.
   const framed = useRef(false);
   useLayoutEffect(() => {
     if (framed.current) return;
     framed.current = true;
-    jumpTo(fitTo(boundsOf(layout.nodes), { ...viewport(), height: viewport().height - 64 }, 1, 56));
-  }, [jumpTo, layout, viewport]);
+    const whole = fitTo(boundsOf(layout), { ...viewport(), height: viewport().height - 64 }, 1, 56);
+    // The top is the root with the most under it: someone whose manager isn't found is a root too.
+    const root = [...tree.roots].sort((a, b) => (tree.kids.get(b)?.length ?? 0) - (tree.kids.get(a)?.length ?? 0))[0];
+    const top = root ? layout.nodes.get(root) : undefined;
+    if (!top || selected || whole.s >= 0.8) return jumpTo(whole);
+    jumpTo(centerOn(top, { ...viewport(), height: viewport().height * 0.8 }, 0.95));
+    window.setTimeout(() => flyTo(whole, 1600, "inOut"), 450);
+  }, [flyTo, jumpTo, layout, selected, tree, viewport]);
   // Going somewhere waits for the layout that shows it.
   useEffect(() => {
     if (!frame) return;
@@ -199,7 +217,7 @@ export function ImportChart({ data, change, settle, views, ask }: {
     if (frame.centre) flyTo(centerOn(node, viewport(), Math.max(cam.current.s, 0.85)), 640);
     else {
       const ids = [frame.id, ...(tree.kids.get(frame.id) ?? [])];
-      flyTo(fitTo(boundsOf(layout.nodes, ids), { ...viewport(), height: viewport().height - 64 }, Math.max(cam.current.s, 0.6), 56), 640);
+      flyTo(fitTo(boundsOf(layout, ids), { ...viewport(), height: viewport().height - 64 }, Math.max(cam.current.s, 0.6), 56), 640);
     }
     setFrame(null);
   }, [cam, flyTo, frame, layout, tree, viewport]);
@@ -208,8 +226,8 @@ export function ImportChart({ data, change, settle, views, ask }: {
   useEffect(() => {
     if (ask === asked.current) return;
     asked.current = ask;
-    const first = [...checks].find(([, list]) => list.some((check) => check.answer === null));
-    if (first) select(first[0]);
+    const first = data.checks.find((check) => check.answer === null);
+    if (first) go(first);
     else setTray(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the page asks, with today's chart
   }, [ask]);
@@ -221,13 +239,7 @@ export function ImportChart({ data, change, settle, views, ask }: {
     return () => window.clearTimeout(timer);
   }, [layout]);
 
-  const ctx: CardContext = {
-    tree, lensKey: "division", lensOf, folded, loading: new Set(),
-    onCopyEmail: () => undefined,
-    movable: false,
-    onToggleFold: toggleFold,
-  };
-  const bounds = boundsOf(layout.nodes);
+  const ctx: CardContext = { tree, folded, onToggleFold: toggleFold };
   const touched = (key: string) => fresh.has(key) || changed.has(key);
   const dimmed = (key: string) => only && !touched(key) && openOf(key).length === 0
     && !(folded.has(key) && [...fresh, ...changed.keys()].some((other) => under(other, key)));
@@ -238,12 +250,12 @@ export function ImportChart({ data, change, settle, views, ask }: {
     await change.run("answer", (api, version) => api.answer(data.id, version, check.key, value));
     setSending(null);
   };
-  const options = (check: CheckDto, block?: boolean) => [...check.options].sort((a, b) => Number(b.lean) - Number(a.lean)).map((option) => {
-    const strong = check.answer === null ? option.lean : option.key === check.answer;
+  const options = (check: CheckDto, block?: boolean) => [...check.options].sort((a, b) => Number(suggested(check, b)) - Number(suggested(check, a))).map((option) => {
+    const strong = check.answer === null ? suggested(check, option) : option.key === check.answer;
     return (
-      <Button key={option.key} size="sm" variant={strong ? "default" : "outline"} className={block ? "w-full" : undefined}
+      <Button key={option.key} size={block ? "default" : "sm"} variant={strong ? "default" : "outline"} className={block ? cn("w-full", !strong && "bg-card hover:bg-inlay") : undefined}
         disabled={change.pending !== null} onClick={() => (option.key === check.answer ? setReopened(null) : void answer(check, option.key))}>
-        {sending === `${check.key}|${option.key}` ? <Spinner className="size-3.5" /> : option.lean ? <Spark className={strong ? "text-primary-foreground" : undefined} /> : null}
+        {sending === `${check.key}|${option.key}` ? <Spinner className="size-3.5" /> : suggested(check, option) ? <Spark className={strong ? "text-primary-foreground" : undefined} /> : null}
         {words.option(check, option.key, option.label, option.from)}
       </Button>
     );
@@ -279,13 +291,41 @@ export function ImportChart({ data, change, settle, views, ask }: {
   };
 
   const person = selected ? people.get(selected) : undefined;
+  const lone = alone ? data.checks.find((check) => check.key === alone) : undefined;
+  /** The next open question after the ones on this card, in the files' order. */
+  const next = (here: CheckDto[]) => here.some((check) => check.answer === null) ? undefined
+    : data.checks.find((check) => check.answer === null && !here.includes(check));
+  const card = (check: CheckDto) => check.answer === null || reopened === check.key ? (
+    <div key={check.key} className="grid gap-3.5 rounded-control bg-warning-subtle p-4">
+      <p className="type-label font-semibold text-pretty text-foreground">{words.title(check)}</p>
+      <div className="grid gap-2">{options(check, true)}</div>
+    </div>
+  ) : (
+    <div key={check.key} className="flex items-center gap-2.5 rounded-control bg-success-subtle px-3 py-2.5">
+      <Check className="size-4 shrink-0 text-success" aria-hidden />
+      <span className="min-w-0 flex-1 type-meta text-foreground">
+        {words.title(check)}
+        <span className="block text-muted-foreground">{(() => { const chosen = check.options.find((option) => option.key === check.answer); return chosen ? words.option(check, chosen.key, chosen.label, chosen.from) : null; })()}</span>
+      </span>
+      <Button variant="ghost" size="sm" onClick={() => setReopened(check.key)} disabled={change.pending !== null}>{t("change")}</Button>
+    </div>
+  );
+  const onward = (here: CheckDto[]) => {
+    const after = next(here);
+    return after ? (
+      <Button variant="outline" className="w-full justify-between" onClick={() => go(after)} disabled={change.pending !== null}>
+        <span className="truncate">{t("next", { what: short(after) })}</span>
+        <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
+      </Button>
+    ) : null;
+  };
   const manager = person?.managerKey ? people.get(person.managerKey) : undefined;
 
   return (
     <div className="relative h-[calc(100dvh-13.5rem)] min-h-[34rem] overflow-hidden rounded-surface bg-section">
       <div
         ref={stageRef}
-        className={cn("oc-stage imp-dots h-full w-full", panning && "oc-panning")}
+        className="oc-stage imp-dots h-full w-full"
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest(".oc-node, [data-oc-overlay]")) return;
           startPan(event);
@@ -298,15 +338,15 @@ export function ImportChart({ data, change, settle, views, ask }: {
           }
         }}
         onClick={(event) => {
-          if (!(event.target as HTMLElement).closest(".oc-node, [data-oc-overlay]") && selected) setSelected(null);
+          if (!(event.target as HTMLElement).closest(".oc-node, [data-oc-overlay]") && (selected || alone)) { setSelected(null); setAlone(null); }
         }}
       >
         <div ref={worldRef} className="oc-world">
-          <svg className={cn("oc-edges", !edgesShown && "oc-hide")} width={Math.max(1, bounds.x1 + 80)} height={Math.max(1, bounds.y1 + 80)} aria-hidden>
-            {edgesShown ? layout.edges.map((edge) => <path key={`${edge.from}>${edge.to}`} d={edgePath(edge, layout.nodes.get(edge.to)!)} />) : null}
+          <svg className={cn("oc-edges", !edgesShown && "oc-hide")} width="1" height="1" aria-hidden>
+            {edgesShown ? layout.edges.map((edge) => <path key={edge.key} d={edge.d} />) : null}
           </svg>
+          <Trays layout={layout} dimmed={(ids) => ids.every(dimmed)} />
           {[...layout.nodes].map(([id, node]) => {
-            const lens = lensOf(id);
             const name = tree.people.get(id)?.displayName;
             return (
               <div
@@ -324,17 +364,15 @@ export function ImportChart({ data, change, settle, views, ask }: {
                   }
                 }}
                 className={cn(
-                  "oc-node bg-card",
-                  node.kind === "lead" ? cn("oc-lead rounded-surface", node.top && "oc-top") : "oc-pc rounded-surface",
-                  id === tree.viewerKey && "oc-you",
+                  cardClass(node, id, tree),
                   selected === id && "oc-sel",
                   dimmed(id) && "oc-dim",
                 )}
-                style={{ transform: `translate(${node.x}px, ${node.y}px)`, width: node.w, height: node.h, ...(lens?.color ? ({ "--lc": lens.color } as CSSProperties) : {}) }}
+                style={placed(node)}
               >
-                {isLead(tree, id) ? <LeadCard id={id} ctx={ctx} /> : <PersonCard id={id} ctx={ctx} />}
+                <CardBody id={id} node={node} ctx={ctx} />
                 {tab(id)}
-                {changed.has(id) && !fresh.has(id) && id !== tree.viewerKey ? <span className="oc-badge oc-up">{t("changed")}</span> : null}
+                {changed.has(id) && !fresh.has(id) && id !== tree.viewerKey ? <span className="imp-changed">{t("changed")}</span> : null}
               </div>
             );
           })}
@@ -355,7 +393,7 @@ export function ImportChart({ data, change, settle, views, ask }: {
               {hits.length ? hits.map((hit) => (
                 <button key={hit.employeeKey} type="button" onClick={() => { select(hit.employeeKey); setQuery(""); }}
                   className="flex w-full items-center gap-2.5 rounded-inset px-2 py-1.5 text-start outline-none hover:bg-inlay focus-visible:bg-inlay">
-                  <OrgAvatar id={hit.employeeKey} size="sm" ctx={ctx} />
+                  <OrgAvatar id={hit.employeeKey} size={32} ctx={ctx} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{hit.displayName}</span>
                     <span className="block truncate text-xs text-muted-foreground">{[hit.jobTitle, hit.unit?.name].filter(Boolean).join(" · ")}</span>
@@ -374,25 +412,26 @@ export function ImportChart({ data, change, settle, views, ask }: {
         ) : null}
       </div>
 
-      {selected ? null : <ChartZoomControls placement="top" label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(layout.nodes), { ...viewport(), height: viewport().height - 64 }, 1, 56))} />}
+      {selected || alone ? null : <ChartZoomControls label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(layout), { ...viewport(), height: viewport().height - 64 }, 1, 56))} />}
 
       {data.checks.length > 0 ? (
-        <div data-oc-overlay className={cn("absolute bottom-4 z-10 grid w-[min(44rem,calc(100%-2rem))] -translate-x-1/2 justify-items-center gap-2.5 rtl:translate-x-1/2",
-          selected ? "start-[calc(50%-11.875rem)] w-[min(40rem,calc(100%-26rem))]" : "start-1/2")}>
-          {tray ? <div className="max-h-[min(28rem,calc(100dvh-24rem))] w-full overflow-auto rounded-surface shadow-overlay ring-1 ring-border animate-in fade-in-0 slide-in-from-bottom-2">{settle}</div> : null}
-          <div className="flex max-w-full flex-wrap items-center gap-2 rounded-surface border bg-popover py-1.5 ps-3 pe-1.5 shadow-overlay">
+        <div data-oc-overlay className={cn("absolute bottom-4 z-10 grid w-max -translate-x-1/2 gap-2.5 rtl:translate-x-1/2",
+          selected || alone ? "start-[calc(50%-11.875rem)] max-w-[calc(100%-26rem)]" : "start-1/2 max-w-[calc(100%-2rem)]")}>
+          {/* The list takes the bar's width: the bar sizes the column, the list only fills it. */}
+          {tray ? <div className="max-h-[min(28rem,calc(100dvh-24rem))] w-0 min-w-full overflow-auto rounded-surface shadow-overlay ring-1 ring-border animate-in fade-in-0 slide-in-from-bottom-2">{settle(go)}</div> : null}
+          <div className="flex max-w-full min-w-0 items-center gap-2 rounded-full border bg-popover py-1.5 ps-2 pe-1.5 shadow-overlay">
             {open.length ? (
               <>
-                <span className="inline-flex items-center gap-2 pe-1 type-label font-semibold text-foreground">
+                <span className="inline-flex shrink-0 items-center gap-2 pe-1 type-label font-semibold whitespace-nowrap text-foreground">
                   <span className="grid size-[1.375rem] place-items-center rounded-full bg-warning text-xs font-bold imp-on-warning">{open.length}</span>
                   {t("toAnswer")}
                 </span>
-                {open.slice(0, 3).map((check) => {
+                {open.slice(0, selected || alone ? 2 : 3).map((check) => {
                   const who = [...checks].find(([, list]) => list.includes(check))?.[0];
                   const name = who ? people.get(who)?.name : null;
                   return (
-                    <button key={check.key} type="button" onClick={() => (who ? select(who) : setTray(true))}
-                      className="inline-flex max-w-64 items-center gap-2 rounded-full bg-inlay py-0.5 ps-0.5 pe-3 text-[0.8125rem] hover:ring-1 hover:ring-border">
+                    <button key={check.key} type="button" onClick={() => go(check)}
+                      className="inline-flex min-w-0 max-w-64 items-center gap-2 rounded-full bg-inlay py-0.5 ps-0.5 pe-3 text-[0.8125rem] hover:ring-1 hover:ring-border">
                       {name && check.kind !== "sameJob" ? <PersonAvatar name={name} size="xs" /> : <span className="grid size-6 place-items-center rounded-full bg-card text-muted-foreground"><Briefcase className="size-3.5" aria-hidden /></span>}
                       <span className="truncate">{short(check)}</span>
                     </button>
@@ -405,7 +444,7 @@ export function ImportChart({ data, change, settle, views, ask }: {
                 {t("allAnswered")}
               </span>
             )}
-            <Button variant="ghost" size="sm" className="text-muted-foreground" aria-expanded={tray} onClick={() => setTray(!tray)}>
+            <Button variant="ghost" size="sm" className="shrink-0 rounded-full text-muted-foreground" aria-expanded={tray} onClick={() => setTray(!tray)}>
               {tray ? <ChevronDown className="size-4" aria-hidden /> : <ChevronUp className="size-4" aria-hidden />}
               {tray ? t("hide") : t("all", { count: data.checks.length })}
             </Button>
@@ -413,12 +452,62 @@ export function ImportChart({ data, change, settle, views, ask }: {
         </div>
       ) : null}
 
+      {lone && !person ? (
+        <aside data-oc-overlay aria-label={words.title(lone)}
+          className="absolute end-3.5 top-3.5 bottom-3.5 z-20 flex w-[22.25rem] flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay animate-in fade-in-0 slide-in-from-right-4">
+          {(() => {
+            const held = lone.kind === "sameJob" ? holdersOf(lone) : [];
+            const main = held[0]?.job;
+            const Icon = lone.kind === "sameJob" || lone.kind === "noTitle" ? Briefcase : Building2;
+            return (
+              <>
+                <div className="relative grid justify-items-center gap-1 px-5 pt-6 pb-4 text-center">
+                  <Button variant="ghost" size="icon-sm" className="absolute end-3 top-3 text-muted-foreground" onClick={() => setAlone(null)} aria-label={t("close")}><X className="size-4" aria-hidden /></Button>
+                  <span className="grid size-16 place-items-center rounded-full bg-inlay text-foreground"><Icon className="size-7" aria-hidden /></span>
+                  <h3 className="mt-2 font-editorial text-xl font-semibold text-foreground">{main?.title ?? lone.title ?? words.title(lone)}</h3>
+                  {main ? <p className="type-body text-muted-foreground">{t("holders", { count: held.reduce((sum, item) => sum + item.job.count, 0) })}</p> : null}
+                  {main?.family || main?.level ? (
+                    <div className="oc-chips">
+                      {main.family ? <span className="oc-chip"><Briefcase />{main.family}</span> : null}
+                      {main.level ? <span className="oc-chip">{main.level}</span> : null}
+                    </div>
+                  ) : null}
+                </div>
+                <div className="grid content-start gap-4 overflow-auto px-5 pb-5">
+                  {card(lone)}
+                  {onward([lone])}
+                  {held.length ? (
+                    <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 type-body">
+                      {held.map(({ job, people: holders }) => (
+                        <div key={job.key} className="contents">
+                          <dt className="min-w-0 truncate text-foreground">{job.title}</dt>
+                          <dd className="flex items-center gap-2">
+                            <span className="flex">
+                              {holders.slice(0, 4).map((holder) => (
+                                <button key={holder.key} type="button" onClick={() => select(holder.key)} className="-ms-1.5 rounded-full ring-2 ring-popover first:ms-0" aria-label={holder.name}>
+                                  <OrgAvatar id={holder.key} size={24} ctx={ctx} />
+                                </button>
+                              ))}
+                            </span>
+                            <span className="w-6 text-end tabular-nums text-foreground">{job.count}</span>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                </div>
+              </>
+            );
+          })()}
+        </aside>
+      ) : null}
+
       {person ? (
         <aside data-oc-overlay aria-label={person.name}
           className="absolute end-3.5 top-3.5 bottom-3.5 z-20 flex w-[22.25rem] flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay animate-in fade-in-0 slide-in-from-right-4">
           <div className="relative grid justify-items-center gap-1 px-5 pt-6 pb-4 text-center">
             <Button variant="ghost" size="icon-sm" className="absolute end-3 top-3 text-muted-foreground" onClick={() => setSelected(null)} aria-label={t("close")}><X className="size-4" aria-hidden /></Button>
-            <OrgAvatar id={person.key} size="xl" ctx={ctx} />
+            <OrgAvatar id={person.key} size={68} ctx={ctx} />
             <h3 className="mt-2 font-editorial text-xl font-semibold text-foreground">{person.name}</h3>
             <p className="type-body text-muted-foreground">{person.title}</p>
             <div className="oc-chips">
@@ -427,24 +516,8 @@ export function ImportChart({ data, change, settle, views, ask }: {
             </div>
           </div>
           <div className="grid content-start gap-4 overflow-auto px-5 pb-5">
-            {(checks.get(person.key) ?? []).map((check) => check.answer === null || reopened === check.key ? (
-              <div key={check.key} className="grid gap-2.5 rounded-control bg-warning-subtle p-3.5">
-                <p className="flex items-start gap-2.5 type-label font-semibold text-foreground">
-                  <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full bg-warning text-[0.6875rem] font-bold imp-on-warning">?</span>
-                  {words.title(check)}
-                </p>
-                <div className="grid gap-1.5">{options(check, true)}</div>
-              </div>
-            ) : (
-              <div key={check.key} className="flex items-center gap-2.5 rounded-control bg-success-subtle px-3 py-2.5">
-                <Check className="size-4 shrink-0 text-success" aria-hidden />
-                <span className="min-w-0 flex-1 type-meta text-foreground">
-                  {words.title(check)}
-                  <span className="block text-muted-foreground">{(() => { const chosen = check.options.find((option) => option.key === check.answer); return chosen ? words.option(check, chosen.key, chosen.label, chosen.from) : null; })()}</span>
-                </span>
-                <Button variant="ghost" size="sm" onClick={() => setReopened(check.key)} disabled={change.pending !== null}>{t("change")}</Button>
-              </div>
-            ))}
+            {(checks.get(person.key) ?? []).map(card)}
+            {checks.get(person.key)?.length ? onward(checks.get(person.key)!) : null}
             {changed.get(person.key) ? (
               <div className="grid gap-1.5">
                 <span className="type-eyebrow text-muted-foreground">{t("whatChanges")}</span>
@@ -456,7 +529,7 @@ export function ImportChart({ data, change, settle, views, ask }: {
               <dd className="min-w-0">
                 {manager ? (
                   <button type="button" onClick={() => select(manager.key)} className="inline-flex max-w-full items-center gap-2 rounded-full bg-inlay py-0.5 ps-0.5 pe-2.5 text-sm hover:ring-1 hover:ring-border">
-                    <OrgAvatar id={manager.key} size="xs" ctx={ctx} /><span className="truncate">{manager.name}</span>
+                    <OrgAvatar id={manager.key} size={24} ctx={ctx} /><span className="truncate">{manager.name}</span>
                   </button>
                 ) : t("topOfCompany")}
               </dd>

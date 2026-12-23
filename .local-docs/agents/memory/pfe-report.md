@@ -26,3 +26,9 @@ Decided 2026-11-21:
 Status 2026-12-16: last full build 2026-11-23 (after the humanize and TOC passes). The code has moved since (Performance year setup/launch/results, settings by topic), so the next report session starts by bringing chapter 5 and the screenshots in line with the current code. The user deferred it ("today or tomorrow or whatever") behind the rehearsal, demo and hosting. Writing rules now also include `style.md` § Original writing ([[academic-writing-originality]]).
 
 Backups: before each full rewrite, copy the sources and PDF to `refrences and academic stuff/report-backups/<date>-<reason>/` (gitignored, beside `rapport/`). First one: `2026-11-23-before-humanize` (before the humanized prose pass).
+
+Architecture points the report and the defence must mention (token signing first), with likely jury questions: `plans/defence.md`.
+
+**Report sections (2026-12-22):** look at how the reference reports lay out the section first and keep that format and the familiar titles ("Study of the existing", "Critique of the existing"). Write connected, ordinary student prose, no clipped fragments. Tables: full grid with tinted header (`gridtable`), never three-line tables. Bibliography: few entries, one per product, only what matters. Don't dwell on one detail (calibration).
+
+**Weaknesses of other products (2026-12-22):** list one only if Fusion does that thing better, and check the whole category it belongs to. "Still in a pilot phase" was wrong because Fusion isn't on the market either; "designed for the American market" says nothing. Good ones: centred on payroll and not performance, data must follow its own Excel templates. Apply the test to every line before showing it.

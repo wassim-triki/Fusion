@@ -79,8 +79,8 @@
     "oneOnOnes": {
       "name": "1:1s",
       "finished": "1:1s tour finished",
-      "nextTitle": "Your next 1:1",
-      "nextBody": "When it is, who with, and the agenda so far. Add to it any time before.",
+      "nextTitle": "Who to talk to",
+      "nextBody": "Someone whose goal is in trouble comes first. With nobody in trouble, it’s your next 1:1.",
       "teamTitle": "Your team's rhythm",
       "teamBody": "Each person's 1:1s and how often you meet. Start one with anyone you don't meet yet.",
       "actionsTitle": "What you owe",
@@ -100,11 +100,9 @@
       "name": "Reviews",
       "finished": "Reviews tour finished",
       "leadTitle": "What's next",
-      "leadBody": "Your own review, the next one you write, or the round you run: whichever comes first sits on top.",
+      "leadBody": "Your own review, or the next one you write: whichever comes first sits on top.",
       "teamTitle": "Reviews you write",
-      "teamBody": "Each one and where it's at. Open one to write it.",
-      "roundsTitle": "Rounds",
-      "roundsBody": "Every review round of the year, and how far each one is."
+      "teamBody": "Each one and where it's at. Open one to write it."
     },
     "year": {
       "finished": "Year tour finished",

@@ -86,7 +86,7 @@ internal static class PeerInput
             new ReviewWorkNotificationPayload(review.CycleId, round.Id, review.Id, round.Name, PerformanceNotificationTemplates.PeerRequestPath(request.Id),
                 null, review.SubjectDisplayName, "peer input", request.DueDate),
             PerformanceNotificationTemplates.ForPeerInputRequested(review.SubjectDisplayName, round.Name, request.DueDate, request.Id)
-                with { ActorEmployeeId = review.ReviewerEmployeeId });
+                with { ActorEmployeeId = review.SubjectEmployeeId });
 
     public static async Task<PeerRequestDto> ProjectAsync(PerformanceDbContext db, PeerRequest request, CancellationToken token)
     {

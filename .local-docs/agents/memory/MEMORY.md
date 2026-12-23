@@ -8,8 +8,9 @@
 - [Build vs build:checked](next-build-checks-split.md) — our apps' `build` only compiles; `build:checked` before a commit, `build` after.
 - [Browser is Brave](browser-is-brave.md) — open pages in Brave, never Edge; say so in Codex briefs.
 - [Rendered verification via Playwright](rendered-verification-playwright.md) — repo Playwright, hydration-tolerant sign-in.
-- [Render UI before handover](check-ui-rendered-before-handover.md) — every UI change screenshotted and compared with its drawing, briefly, before sending.
-- [Presentation diagrams](presentation-diagrams.md) — `.local-docs/diagrams/`, Mermaid + PlantUML, `-v0` versioning.
+- [Render UI before handover](check-ui-rendered-before-handover.md) — superseded by the next line since 2026-12-21.
+- [No translations, no screenshot rounds](no-translations-no-screenshot-rounds.md) — English words only; no dark+light screenshot passes unless asked.
+- [Report and jury diagrams](presentation-diagrams.md) — B-825: `refrences and academic stuff/diagrams/`, D2 + `render.sh`; from the code, never from the November draft.
 - [Audit/history deferred](audit-history-deferred.md) — change-history UI waits for a unified Perf+Core audit.
 - [Artifacts: one account](artifacts-one-account.md) — on "not found" ask for `/login`; snapshot answers to `plans/*.answers.json`.
 - [Cloud sessions, fallback](cloud-sessions-partial.md) — local is normal (B-158); fork `wassim-triki/Fusion` is `origin`, org repo read-only `upstream`.
@@ -65,10 +66,12 @@
 - [Demo video first, live now first](demo-video-first.md) — 2026-12-16: live demo is the priority, planned in `plans/B-756-live-demo-map.md`; video later.
 - [Rehearsal ≠ live demo map](rehearsal-vs-live-demo-map.md) — B-548 rehearsal (surfaces, fixes) and B-756 map (own session) are separate; never touch the map here.
 - [Live demo map style](live-demo-map-style.md) — one step at a time from the start, compact, with accounts, data and scripts; brush a role's screen on its only visit.
+- [Demo beats by title](demo-beats-by-title.md) — say "Roles, the last setup step", never "1.14".
+- [No dead demo time](demo-no-dead-time.md) — every wait shows feedback sized to the data; long acts open their result running, then land.
 - [Demo wording: no jargon](demo-wording-no-jargon.md) — scripted texts in everyday words; rewritten in the story overhaul.
 - [Cross-cutting features stand alone](cross-cutting-features-standalone.md) — languages, settings, Ask Fusion, the tour: one beat each, can ride another scene.
 - [Fresh session for applies](fresh-session-for-applies.md) — each coding task in a new session; cold-pickup recipe in STATE first.
-- [No delegation unless told](no-delegation-unless-told.md) — since 2026-12-13: no subagents, Codex or other models unless the user explicitly asks for that task.
+- [No Codex until told](no-delegation-unless-told.md) — since 2026-12-22: Claude codes itself; no Codex or subagents until the user explicitly says to delegate.
 - [Minimize ETA, no fluff](minimize-eta-no-fluff.md) — shortest path, checks in background, few screenshots.
 - [Tests: main demo path only](tests-main-demo-path-only.md) — one test per real flow; no edge-case extras or repeat runs.
 - [Commit hook + message shape](commit-hook-and-message-shape.md) — hook = lint + type-check of our apps (minutes, background it); blank line after the subject.
@@ -76,8 +79,9 @@
 - [No cosmetic history rewrites](no-cosmetic-history-rewrites.md) — leave commits as they are.
 - [Review notes: board, fix later](review-notes-board-later.md) — review notes become Ready items; fix only when told.
 - [Review handoff](review-handoff-screens-or-credentials.md) — screenshots inline, or email + password with every localhost link.
-- [Short replies, keep the rest](short-replies-keep-the-rest.md) — reply with one concrete next thing.
+- [Short replies, keep the rest](short-replies-keep-the-rest.md) — ALWAYS one to three sentences, outcome first, details only when asked; the user has repeated this many times.
 - [Name items, not just IDs](name-items-not-just-ids.md) — say what B-NNN is in plain words.
+- [Names of people and roles](names-people-and-roles.md) — Employee, Manager, HR, Administrator, Platform Administrator, everywhere; reference `plans/names.md`.
 - [Name people with their roles](name-people-with-roles.md) — "Amira Khelifi, the administrator".
 - [Walkthrough: one step at a time](walkthrough-one-step-at-a-time.md) — one step per message, stable numbering.
 - [Board categories](board-essentials-definition.md) — Big features · Polish · Before hosting · Cleanup and tooling · Parked.
@@ -112,7 +116,11 @@
 - [School forms: human voice](school-forms-human-voice.md) — bilans + journal de bord in `deliverables/`, French, one at a time, draft → docx → PDF.
 - [No em dashes](no-em-dashes.md) — none in replies, drafts or deliverables.
 - [Academic writing: original](academic-writing-originality.md) — report and forms: fresh, specific, varied; no planted errors.
+- ["Why" needs a real reason](why-answers-need-a-reason.md) — report and defence: a need of Fusion, never "it's the standard" or "it's new".
+- [Report: less text](report-short-paragraphs.md) — two to four sentences per paragraph, one example at most, no repeats of a table or figure.
 - [Report prose: plain](report-prose-plain.md) — plain HR-terms explanation with a dated example; no slogan headings or contrasts.
+- [Plain figure captions](plain-figure-captions.md) — short names only ("Global class diagram"); legends go in the text.
+- [No language reports](no-language-reports.md) — do fr/ar silently, never mention them in replies.
 - [i18n speed mode](i18n-speed-mode.md) — FR+AR just working, no polish.
 - [Demo shows configurability](demo-shows-configurability.md) — settings an act needs are set on stage; presets carry them; act 1 brushes over Settings.
 - [App before demo](app-before-demo.md) — app and code first; demo fixes are a separate pass, never offered alongside (B-230 parked).

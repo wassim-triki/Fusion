@@ -3,47 +3,33 @@ using EY.HRPlatform.SharedKernel.Ai;
 namespace EY.HRPlatform.Performance.Infrastructure.Ai;
 
 /// <summary>
-/// Performance's AI configuration (<c>Performance:Ai</c>). The key falls back to <c>GROQ_API_KEY</c>,
-/// the variable Core HR already uses, so one key serves the whole stack. No key means AI is hidden.
+/// Performance's AI configuration (<c>Performance:Ai</c>): the providers to ask, in order, as Ask Fusion has them (B-824).
+/// A provider without a key is skipped; with none left, AI is hidden.
 /// </summary>
 public sealed class PerformanceAiOptions
 {
     public const string SectionName = "Performance:Ai";
 
     public bool Enabled { get; set; } = true;
-    public string Provider { get; set; } = GroqEndpoint.Provider;
-    public string Model { get; set; } = GroqEndpoint.DefaultModel;
-    public string Endpoint { get; set; } = GroqEndpoint.DefaultUrl;
-    /// <summary>Hard limit for one call; the author is waiting. Clamped to 3–10 seconds.</summary>
+    /// <summary>Hard limit for one provider's answer; the author is waiting. Clamped to 3–10 seconds.</summary>
     public int TimeoutSeconds { get; set; } = 10;
-    public string? ApiKey { get; set; }
+    public List<AiProviderOptions> Providers { get; set; } = [];
 
-    public bool IsConfigured => Enabled && !string.IsNullOrWhiteSpace(ApiKey);
+    public IReadOnlyList<AiProviderOptions> Usable => Providers.Where(provider => provider.Usable).ToList();
+    public bool IsConfigured => Enabled && Usable.Count > 0;
     public TimeSpan Timeout => TimeSpan.FromSeconds(Math.Clamp(TimeoutSeconds, 3, 10));
 
     public static PerformanceAiOptions From(IConfiguration configuration)
     {
         var options = configuration.GetSection(SectionName).Get<PerformanceAiOptions>() ?? new PerformanceAiOptions();
-        if (string.IsNullOrWhiteSpace(options.ApiKey)) options.ApiKey = configuration["GROQ_API_KEY"];
-        options.Validate();
+        AiProviderOptions.ReadKeys(options.Providers, configuration);
         return options;
-    }
-
-    public void Validate()
-    {
-        if (!string.Equals(Provider, GroqEndpoint.Provider, StringComparison.Ordinal))
-            throw new InvalidOperationException("Performance:Ai:Provider must be Groq.");
-        if (string.IsNullOrWhiteSpace(Model))
-            throw new InvalidOperationException("Performance:Ai:Model is required.");
-        if (!GroqEndpoint.IsAllowed(Endpoint))
-            throw new InvalidOperationException("Performance:Ai:Endpoint must use api.groq.com over HTTPS or a loopback development URL.");
-        if (TimeoutSeconds is < 1 or > 60)
-            throw new InvalidOperationException("Performance:Ai:TimeoutSeconds must be between 1 and 60.");
     }
 }
 
 /// <summary>One Performance feature's structured request; the provider adds credentials, model and limits.</summary>
-public sealed record PerformanceAiRequest(string Instructions, object Input, string SchemaName, object Schema, int? MaxCompletionTokens = null);
+/// <param name="Feature">The feature's fixed name, for the request log.</param>
+public sealed record PerformanceAiRequest(string Feature, string Instructions, object Input, string SchemaName, object Schema, int? MaxCompletionTokens = null);
 
 /// <summary>
 /// The only way Performance reaches an AI model. Callers ask <see cref="IsAvailable"/> before offering
@@ -51,6 +37,7 @@ public sealed record PerformanceAiRequest(string Instructions, object Input, str
 /// </summary>
 public interface IPerformanceAiProvider
 {
+    /// <summary>Who answered last, or who is asked first when nobody has yet.</summary>
     string ProviderName { get; }
     string Model { get; }
     bool IsAvailable { get; }
@@ -58,25 +45,17 @@ public interface IPerformanceAiProvider
 
     /// <summary>The answer arrived but the feature could not read it: counts toward resting AI like any invalid output.</summary>
     void ReportUnusableAnswer();
-
-    /// <summary>
-    /// Sends one request nobody waits for, so the provider compiles its schema and the connection is
-    /// open before the first person asks. Never throws and never changes AI availability.
-    /// </summary>
-    Task WarmUpAsync(PerformanceAiRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Groq through the shared transport with a hard timeout, low reasoning effort and a small token
-/// budget. No retries: the person is waiting, and <see cref="AiAvailability"/> rests AI after
-/// repeated trouble instead. Network and timeout failures are classified here; the transport only
-/// classifies what the provider answered.
+/// The configured providers through <see cref="AiProviders"/>, each with a hard timeout, low reasoning effort and a small
+/// token budget. <see cref="AiAvailability"/> rests AI only when none of them could answer.
 /// </summary>
-public sealed class PerformanceAiProvider(HttpClient httpClient, PerformanceAiOptions options, AiAvailability availability)
+public sealed class PerformanceAiProvider(HttpClient httpClient, PerformanceAiOptions options, AiAvailability availability, ILogger<PerformanceAiProvider> logger)
     : IPerformanceAiProvider
 {
-    private const int MaxCompletionTokens = 700;
-    private static readonly TimeSpan WarmUpBudget = TimeSpan.FromSeconds(30);
+    /// <summary>Room for the answer and its short reasoning: one cut off at the limit is refused whole (B-824).</summary>
+    private const int MaxCompletionTokens = 1500;
     private const double Temperature = 0.2;
 
     private static readonly AiSafeMessages Messages = new(
@@ -86,69 +65,33 @@ public sealed class PerformanceAiProvider(HttpClient httpClient, PerformanceAiOp
         "Suggestions are not available with the current configuration.",
         "Suggestions could not be read.");
 
-    public string ProviderName => options.Provider;
-    public string Model => options.Model;
+    private readonly IReadOnlyList<AiProviderOptions> providers = options.IsConfigured ? options.Usable : [];
+    private AiProviderOptions? answered;
+
+    public string ProviderName => (answered ?? providers.FirstOrDefault())?.Name ?? "None";
+    public string Model => (answered ?? providers.FirstOrDefault())?.Model ?? "None";
     public bool IsAvailable => availability.IsAvailable;
 
     public void ReportUnusableAnswer() => availability.RecordFailure(AiFailureCategory.InvalidOutput);
 
-    public async Task WarmUpAsync(PerformanceAiRequest request, CancellationToken cancellationToken)
-    {
-        if (!options.IsConfigured) return;
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(WarmUpBudget);
-        try
-        {
-            await GroqStructuredTransport.CompleteAsync(httpClient, Request(request), timeout.Token, Messages);
-        }
-        catch (Exception exception) when (exception is AiProviderException or OperationCanceledException or HttpRequestException)
-        {
-            // A failed warm-up only means the first person pays the cold start.
-        }
-    }
-
     public async Task<AiStructuredResult> CompleteAsync(PerformanceAiRequest request, CancellationToken cancellationToken)
     {
-        if (!options.IsConfigured)
-            throw new AiProviderException(AiFailureCategory.NotConfigured, Messages.Rejected);
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(options.Timeout);
         try
         {
-            var result = await GroqStructuredTransport.CompleteAsync(httpClient, Request(request), timeout.Token, Messages);
+            var result = await AiProviders.AskAsync(providers, request.Feature, async (provider, token) =>
+            {
+                var answer = await GroqStructuredTransport.CompleteAsync(httpClient, new GroqStructuredRequest(provider, request.Instructions,
+                    request.Input, request.SchemaName, request.Schema, request.MaxCompletionTokens ?? MaxCompletionTokens, "low", Temperature), token, Messages);
+                answered = provider;
+                return answer;
+            }, logger, cancellationToken, options.Timeout);
             availability.RecordSuccess();
             return result;
         }
-        catch (AiProviderException exception)
+        catch (AiProviderException failure)
         {
-            availability.RecordFailure(exception.Category, exception.RetryAfter);
+            availability.RecordFailure(failure.Category, failure.RetryAfter);
             throw;
         }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            availability.RecordFailure(AiFailureCategory.Timeout);
-            throw new AiProviderException(AiFailureCategory.Timeout, Messages.Unavailable, innerException: exception);
-        }
-        catch (OperationCanceledException exception)
-        {
-            throw new AiProviderException(AiFailureCategory.Interrupted, Messages.Unavailable, innerException: exception);
-        }
-        catch (HttpRequestException exception)
-        {
-            availability.RecordFailure(AiFailureCategory.ProviderUnavailable);
-            throw new AiProviderException(AiFailureCategory.ProviderUnavailable, Messages.Unavailable, innerException: exception);
-        }
     }
-
-    private GroqStructuredRequest Request(PerformanceAiRequest request) => new(
-        options.ApiKey!,
-        options.Model,
-        request.Instructions,
-        request.Input,
-        request.SchemaName,
-        request.Schema,
-        request.MaxCompletionTokens ?? MaxCompletionTokens,
-        "low",
-        Temperature);
 }

@@ -48,13 +48,15 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<PerformanceBackgroundWorker>();
         services.AddScoped<PopulationResolutionService>();
 
-        if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing"))
-            throw new InvalidOperationException("Performance evidence requires a production IPerformanceEvidenceStore. The local filesystem store is Development-only.");
-
-        // Local evidence storage is for Development and the isolated test host; production requires a private shared provider.
+        // Evidence files live in a folder on disk. Hosted, the folder is named on purpose (a private volume that is
+        // backed up); files next to the program would be lost at the next update, so Fusion refuses to start (B-053).
         var evidenceRoot = configuration["Evidence:LocalRootPath"];
         if (string.IsNullOrWhiteSpace(evidenceRoot))
+        {
+            if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing"))
+                throw new InvalidOperationException("Evidence:LocalRootPath is not configured: outside Development, evidence files need a private folder that is kept and backed up.");
             evidenceRoot = Path.Combine(AppContext.BaseDirectory, "evidence-store");
+        }
         services.AddScoped<IPerformanceEvidenceStore>(sp =>
             new LocalPerformanceEvidenceStore(sp.GetRequiredService<ITenantContext>(), evidenceRoot));
 
@@ -108,11 +110,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(new AiAvailability(ai.IsConfigured));
         services.AddHttpClient<IPerformanceAiProvider, PerformanceAiProvider>(client =>
         {
-            client.BaseAddress = GroqEndpoint.BaseAddress(ai.Endpoint);
             // The provider's own linked token enforces the call budget.
             client.Timeout = Timeout.InfiniteTimeSpan;
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-        services.AddHostedService<ObjectiveCoachWarmUp>();
+        services.AddSingleton<KeptAiAnswers>();
         // Ask Fusion's text search (B-147): a local model, so the text never leaves Fusion; off when it isn't installed.
         services.AddTextSearch<PerformanceDbContext, EY.HRPlatform.Performance.Features.Search.PerformanceTextSources>(configuration, environment, "performance");
         // Per person, per tenant: one author cannot spend the provider budget Core HR imports share.

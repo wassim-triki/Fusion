@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 import { Check, Eye } from "../icons";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "../lib/utils";
+import { toast } from "../lib/toast";
 import { formatDate, formatRelative, recencyOf } from "../lib/dates";
 import { Button } from "../components/ui/button";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "../components/ui/breadcrumb";
@@ -342,29 +342,6 @@ export interface SettingsSaveStatusProps {
 }
 
 /**
- * Compact and quiet, so a save says itself without taking the page: as wide as its words (up to sonner's width) and
- * kept to the inline-end edge, the icon on the first line in the outcome's colour, a note (Reload's reason) muted under it, Retry or Reload
- * as a text action rather than a filled button.
- */
-const SAVE_TOAST = {
-  // One toast id moves through saving, saved and failed, and sonner keeps an option the next call leaves out: each call
-  // starts from no note and no action.
-  description: undefined,
-  action: undefined,
-  classNames: {
-    toast:
-      "inset-s-auto! inset-e-0! w-fit! max-w-(--width)! items-start! gap-2! py-2.5! ps-3! pe-4! shadow-overlay! [overflow-wrap:normal]! [--toast-icon-margin-start:0px] [--toast-icon-margin-end:0px]",
-    icon: "mt-px! text-muted-foreground",
-    content: "gap-1! min-w-0 wrap-anywhere",
-    title: "type-label text-foreground",
-    description: "type-meta text-muted-foreground! text-pretty",
-    success: "[&_[data-icon]]:text-success",
-    error: "[&_[data-icon]]:text-destructive",
-    actionButton: "-my-1! ms-3! h-7! rounded-control-sm! bg-transparent! px-2! type-label text-primary-ink! transition-colors hover:bg-inlay!",
-  },
-};
-
-/**
  * For a page whose pieces save on their own (a competency, a cell): wraps each save in the same toast as
  * `SettingsSaveStatus`, "Saving…" then "Saved" once nothing is left in flight. A failure is the caller's to say.
  */
@@ -373,18 +350,24 @@ export function useSettingsSaveToast() {
   // One toast for the whole page, whichever piece saved; it outlives the editor that closes after its save.
   const id = PIECE_SAVE_TOAST;
   const inFlight = useRef(0);
+  const missed = useRef(false);
   return useCallback(
     <T,>(work: Promise<T>): Promise<T> => {
       inFlight.current += 1;
-      toast.loading(t("saving"), { ...SAVE_TOAST, id });
+      toast.loading(t("saving"), { id });
       return work.then(
         (result) => {
           inFlight.current -= 1;
-          if (inFlight.current === 0) toast.success(t("saved"), { ...SAVE_TOAST, id, duration: 1800 });
+          // "Saved" never speaks over a piece of the same moment that didn't.
+          if (inFlight.current === 0) {
+            if (!missed.current) toast.success(t("saved"), { id });
+            missed.current = false;
+          }
           return result;
         },
         (failure: unknown) => {
           inFlight.current -= 1;
+          missed.current = inFlight.current > 0;
           toast.dismiss(id);
           throw failure;
         },
@@ -397,7 +380,7 @@ export function useSettingsSaveToast() {
 const PIECE_SAVE_TOAST = "settings-piece-save";
 
 /**
- * A section that saves as you go says so in one small toast of its own (B-697): "Saving…", then "Saved"; a failure
+ * A section that saves as you go says so in Fusion's one message (B-697): "Saving…", then "Saved"; a failure
  * stays with Retry, and someone else's save stays with Reload. Draws nothing on the page.
  */
 export function SettingsSaveStatus({
@@ -414,16 +397,21 @@ export function SettingsSaveStatus({
   const sectionName = useSettingsSectionName();
   const id = useId();
   const conflicted = Boolean(conflict) || conflictPending;
+  // The latest handlers, so a new function each render doesn't bring back a message the person closed.
+  const answers = useRef({ onRetry, onReload });
+  useEffect(() => {
+    answers.current = { onRetry, onReload };
+  });
 
   useEffect(() => {
-    if (saving) toast.loading(t("saving"), { ...SAVE_TOAST, id });
+    if (saving) toast.loading(t("saving"), { id });
   }, [saving, id, t]);
   useEffect(() => {
-    if (savedCount > 0) toast.success(t("saved"), { ...SAVE_TOAST, id, duration: 1800 });
+    if (savedCount > 0) toast.success(t("saved"), { id });
   }, [savedCount, id, t]);
   useEffect(() => {
-    if (error) toast.error(error, { ...SAVE_TOAST, id, duration: Infinity, action: { label: t("retry"), onClick: onRetry } });
-  }, [error, id, t, onRetry]);
+    if (error) toast.error(error, { id, duration: Infinity, action: { label: t("retry"), onClick: () => answers.current.onRetry() } });
+  }, [error, id, t]);
   const conflictText = conflict
     ? t("conflictBy", {
         actor: conflict.actorName,
@@ -433,8 +421,8 @@ export function SettingsSaveStatus({
     : t("conflictSomeone");
   useEffect(() => {
     if (conflicted)
-      toast.error(conflictText, { ...SAVE_TOAST, id, description: t("conflictReload"), duration: Infinity, action: { label: t("reload"), onClick: onReload } });
-  }, [conflicted, conflictText, id, t, onReload]);
+      toast.error(`${conflictText} ${t("conflictReload")}`, { id, duration: Infinity, action: { label: t("reload"), onClick: () => answers.current.onReload() } });
+  }, [conflicted, conflictText, id, t]);
   // A failure or a conflict belongs to this page: it goes when the page does.
   useEffect(() => () => void toast.dismiss(id), [id]);
   return null;

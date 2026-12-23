@@ -86,13 +86,13 @@ function DateRangePicker({
           id={id}
           aria-label={ariaLabel}
           type="button"
-          variant={variant === "control" ? "secondary" : "outline"}
+          variant="outline"
           disabled={disabled}
           data-empty={!from}
           className={cn(
             variant === "control"
               ? "justify-start text-start data-[empty=true]:text-muted-foreground"
-              : "justify-start border-input bg-field text-start type-body hover:bg-field dark:bg-field dark:hover:bg-field aria-invalid:border-destructive data-[empty=true]:text-muted-foreground",
+              : "justify-start border-input bg-field text-start type-body shadow-none hover:bg-field dark:bg-field dark:hover:bg-field aria-invalid:border-destructive data-[empty=true]:text-muted-foreground",
             className
           )}
         >

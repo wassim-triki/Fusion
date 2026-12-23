@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import {
+  coreChangesQueryKeys,
+  createCoreChangesApi,
   createPlatformApiClient,
   fusionAttentionQueryKeys,
   getFusionAttentionModule,
@@ -13,18 +15,18 @@ import {
   type FusionWorkItem,
   type FusionWorkLine,
 } from "@repo/api";
-import { Button, cn } from "@repo/ds";
-import { usePhoto } from "@repo/api/query";
-import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
-import { Check, MessagesSquare } from "@repo/ds/icons";
+import { Button, PersonAvatar, cn } from "@repo/ds";
+import { useApiQuery, usePhoto } from "@repo/api/query";
+import { usePersonPhoto } from "@repo/api/photo";
+import { ArrowRight, CalendarDays, Check, MessagesSquare } from "@repo/ds/icons";
 import { AnswerFeedbackButton, feedbackRequestId } from "./home-feedback";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import {
-  FUSION_MODULE_ICONS,
   StateWord,
   daysUntil,
   dueLabel,
   useDueWords,
+  type Kind,
   type WorkListItem,
 } from "@repo/ds/shell";
 
@@ -32,7 +34,7 @@ import {
 export const UNDO_MS = 5000;
 
 const TONE = { ok: "ok", warn: "warn", bad: "bad" } as const;
-const HUES = [
+export const HUES = [
   "var(--identity-1)",
   "var(--identity-2)",
   "var(--identity-3)",
@@ -56,13 +58,17 @@ export function useAnswer(item: FusionWorkItem) {
   const [given, setGiven] = useState<FusionWorkDone | null>(null);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const waiting = useRef<{
     timer: ReturnType<typeof setTimeout>;
     answer: Answer;
   } | null>(null);
 
+  const said = `answer-${item.id}`;
   const send = async (answer: Answer) => {
     waiting.current = null;
+    // Sent: a message still on screen can't offer Undo any more.
+    toast.dismiss(said);
     setSent(true);
     try {
       await client[answer.method ?? "post"](`${base}${answer.path}`, answer.body);
@@ -92,10 +98,34 @@ export function useAnswer(item: FusionWorkItem) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const doneToast = (done: FusionWorkDone, extra?: { duration: number; action: { label: string; onClick: () => void } }) =>
+    toast.success(done.title, {
+      id: said,
+      action: done.href ? { label: t("seeIt"), onClick: () => window.location.assign(done.href!) } : undefined,
+      ...extra,
+    });
+
   return {
     given,
     error,
     sent,
+    busy,
+    /** Sent at once: the button spins while it goes, the toast says it went, then the row steps aside. */
+    async now(answer: Answer) {
+      setError(null);
+      setBusy(true);
+      try {
+        await client[answer.method ?? "post"](`${base}${answer.path}`, answer.body);
+        doneToast(answer.done);
+        setSent(true);
+        setGiven(answer.done);
+        await cache.invalidateQueries({ queryKey: fusionAttentionQueryKeys.all() });
+      } catch (caught) {
+        setError(caught instanceof Error && caught.message ? caught.message : "");
+      } finally {
+        setBusy(false);
+      }
+    },
     give(answer: Answer) {
       setError(null);
       setGiven(answer.done);
@@ -104,10 +134,7 @@ export function useAnswer(item: FusionWorkItem) {
         timer: setTimeout(() => void send(answer), UNDO_MS),
       };
       // The row goes at once; the toast says what happened and holds Undo while the answer waits to be sent.
-      toast.success(answer.done.title, {
-        description: answer.done.href ? (
-          <a href={answer.done.href} className="type-control-strong text-primary-ink hover:underline">{answer.done.detail ?? t("seeIt")}</a>
-        ) : answer.done.detail ?? undefined,
+      doneToast(answer.done, {
         duration: UNDO_MS,
         action: {
           label: t("undo"),
@@ -128,14 +155,19 @@ function SubjectFace({ name, photoUrl }: { name: string; photoUrl: string | null
   return <PersonAvatar name={name} photo={photo} size="md" />;
 }
 
-/** The people waiting on the work, as overlapping faces with the rest counted (a team waiting on its goal). */
-function Faces({ people }: { people: NonNullable<FusionWorkItem["people"]> }) {
-  const shown = people.slice(0, 10);
+const FACES_SHOWN = 5;
+
+/** The people the work is about, as overlapping faces, photos first, with the rest counted (a team waiting on its goal). */
+export function Faces({ people }: { people: NonNullable<FusionWorkItem["people"]> }) {
+  // One left over is a face, not "+1".
+  const shown = [...people]
+    .sort((a, b) => Number(Boolean(b.photoUrl)) - Number(Boolean(a.photoUrl)))
+    .slice(0, people.length === FACES_SHOWN + 1 ? people.length : FACES_SHOWN);
   return (
-    <span className="flex items-center" aria-label={people.map((p) => p.displayName).join(", ")}>
+    <span role="img" className="flex items-center" aria-label={people.map((p) => p.displayName).join(", ")}>
       {shown.map((person, index) => (
         <span key={person.employeeId ?? `${person.displayName}-${index}`} title={person.displayName} className="-ms-1.5 rounded-full ring-2 ring-card first:ms-0">
-          <Face name={person.displayName} photoUrl={person.photoUrl ?? null} />
+          <Face name={person.displayName} photoUrl={person.photoUrl ?? null} employeeId={person.employeeId} />
         </span>
       ))}
       {people.length > shown.length ? (
@@ -145,23 +177,53 @@ function Faces({ people }: { people: NonNullable<FusionWorkItem["people"]> }) {
   );
 }
 
-function Face({ name, photoUrl }: { name: string; photoUrl: string | null }) {
+function Face({ name, photoUrl, employeeId }: { name: string; photoUrl: string | null; employeeId?: string | null }) {
   const photo = usePhoto(photoUrl);
-  return <PersonAvatar name={name} photo={photo} size="sm" />;
+  const lookedUp = usePersonPhoto(photoUrl ? null : employeeId);
+  return <PersonAvatar name={name} photo={photo ?? lookedUp} size="sm" />;
 }
 
-/** The person the row is about, or the module's mark when it's the viewer's own work. */
+/** What the viewer's own work is, by its mark and hue. */
+const WORK_KIND: Record<string, Kind> = {
+  "team-goal": "goal",
+  "plan-write": "goal",
+  "plan-revise": "goal",
+  "plan-decision": "goal",
+  "goals-off-track": "goal",
+  "update-request": "goal",
+  "carried-goal": "goal",
+  "feedback-request": "feedback",
+  "peer-input": "feedback",
+  "acknowledge-result": "feedback",
+  "one-on-one-book": "meeting",
+  "mid-year-check-in": "meeting",
+  "one-on-one-action": "task",
+  "self-assessment": "task",
+  checklist: "task",
+};
+
+export const workKind = (item: FusionWorkItem): Kind | null => WORK_KIND[item.kind] ?? null;
+
+/** Work whose title is something to do, so its date finishes the sentence (D-171). */
+const DATED = new Set(["team-goal", "plan-write", "plan-revise", "self-assessment", "one-on-one-action"]);
+
+/** A row's title with its date in it, or its date apart when it's late, due now, or the title isn't something to do. */
+export function useDatedTitle(item: FusionWorkItem): { title: string; due: { text: string; late: boolean } | null } {
+  const t = useTranslations("home.row");
+  const locale = useLocale();
+  const words = useDueWords();
+  if (!item.dueOn) return { title: item.title, due: null };
+  const now = new Date();
+  const days = daysUntil(item.dueOn, now);
+  if (days < 2 || !DATED.has(item.kind)) return { title: item.title, due: { text: dueLabel(item.dueOn, now, words), late: days < 0 } };
+  const date = dateFormatter({ weekday: "short", day: "numeric", month: "short" }, locale).format(new Date(`${item.dueOn}T12:00:00`));
+  return { title: t("by", { title: item.title, date }), due: null };
+}
+
+/** The person the row is about; the viewer's own work has no mark, its words say what it is. */
 export function Mark({ item }: { item: FusionWorkItem }) {
-  if (item.subject) return <SubjectFace name={item.subject.displayName} photoUrl={item.subject.photoUrl ?? null} />;
-  const Icon = FUSION_MODULE_ICONS[item.module];
-  return (
-    <span
-      aria-hidden
-      className="grid size-9 place-items-center rounded-full bg-inlay text-muted-foreground"
-    >
-      {Icon ? <Icon className="size-[18px]" /> : null}
-    </span>
-  );
+  if (!item.subject) return null;
+  return <SubjectFace name={item.subject.displayName} photoUrl={item.subject.photoUrl ?? null} />;
 }
 
 /** A plan's goals as one bar of their weights, each named with its share (D-111). */
@@ -190,7 +252,7 @@ function Weights({ lines }: { lines: FusionWorkLine[] }) {
           <li key={index} className="contents">
             <i
               aria-hidden
-              className="size-2.5 rounded-[3px]"
+              className="size-2.5 rounded-detail"
               style={{ background: HUES[index % HUES.length] }}
             />
             <span className="truncate font-editorial text-[15px] text-foreground">
@@ -231,20 +293,83 @@ export function Lines({ lines }: { lines: FusionWorkLine[] }) {
   );
 }
 
+/** The work item names the change; the request carries its original and proposed values. */
+function ChangeRequestSummary({ work }: { work: FusionWorkItem }) {
+  const t = useTranslations("home.row.change");
+  const locale = useLocale();
+  const id = new URLSearchParams(work.href.split("?")[1]).get("request") ?? "";
+  const api = useMemo(() => createCoreChangesApi(createPlatformApiClient()), []);
+  const { data: request } = useApiQuery(coreChangesQueryKeys.request(id), (signal) => api.request(id, signal), { enabled: Boolean(id) });
+  const change = request?.change;
+  const movesToNewRole = change?.titleChanged && change.titleFrom && change.titleTo;
+  const person = work.subject;
+  const subjectPhoto = usePhoto(person?.photoUrl);
+  const lookedUpPhoto = usePersonPhoto(person?.photoUrl ? null : person?.employeeId);
+  const requester = request?.requestedBy;
+  const requesterPhoto = usePersonPhoto(requester?.employeeId);
+  const date = work.dueOn ?? work.waitingSince;
+
+  return (
+    <div className="flex min-w-0 items-start gap-4">
+      {person ? <PersonAvatar name={person.displayName} photo={subjectPhoto ?? lookedUpPhoto} size="xl" /> : <Mark item={work} />}
+      <div className="grid min-w-0 gap-3">
+        <h3 className="type-subsection-title text-foreground" dir="auto">
+          {movesToNewRole && person ? person.displayName : work.title}
+        </h3>
+        {movesToNewRole ? (
+          <div className="grid w-fit grid-cols-[minmax(0,auto)_auto_minmax(0,auto)] items-center gap-3 type-body text-foreground">
+            <span>
+              <span className="sr-only">{t("from")} </span>
+              <bdi>{change.titleFrom}</bdi>
+            </span>
+            <ArrowRight aria-hidden className="size-4 shrink-0" />
+            <span>
+              <span className="sr-only">{t("to")} </span>
+              <b><bdi>{change.titleTo}</bdi></b>
+            </span>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-label text-foreground">
+          {date ? (
+            <span className="inline-flex items-center gap-2">
+              <CalendarDays aria-hidden className="size-4 shrink-0" />
+              <time dateTime={date}>
+                {t(work.dueOn ? "effective" : "requestedOn", {
+                  date: dateFormatter({ day: "numeric", month: "short", year: "numeric" }, locale).format(new Date(work.dueOn ? `${date}T12:00:00` : date)),
+                })}
+              </time>
+            </span>
+          ) : null}
+          {requester ? (
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <PersonAvatar name={requester.displayName} photo={requesterPhoto} size="xs" />
+              {t("requestedBy", { name: requester.displayName })}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A row's columns: its mark, what it is, the people it's about, its button; the faces and the button go under when narrow. */
+export const NEED_ROW = "grid items-center grid-cols-[auto_minmax(0,1fr)] gap-y-2 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]";
+export const NEED_FACES = "col-start-2 md:col-start-3 md:row-start-1 md:ms-4";
+export const NEED_ACTION = "col-start-2 sm:col-start-4 sm:row-start-1 sm:ms-4 sm:justify-end";
+
 /**
  * One row of Needs you as drawn (B-378): the person, what it is and since when, the answers at the right, then what it's
  * about (a plan's weights as one bar, goals with their state) and the person's own words. An answer given here says
  * what happened in the row, with Undo for a few seconds, then the row goes (D-111). Work that isn't answered in place
- * opens where it lives. Stacked (a narrow card, B-531), the answers go under what it's about.
+ * opens where it lives. Only the `primary` row's button is solid: one thing leads the page.
  */
-export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked?: boolean }) {
+export function HomeRow({ item, primary = false }: { item: WorkListItem; primary?: boolean }) {
   const t = useTranslations("home.row");
   const locale = useLocale();
   const work = item as FusionWorkItem;
+  const changeRequest = work.kind === "change-request";
   const answer = useAnswer(work);
-  const dueWords = useDueWords();
-  const now = new Date();
-  const late = work.dueOn ? daysUntil(work.dueOn, now) < 0 : false;
+  const { title, due } = useDatedTitle(work);
   const time = dateFormatter(
     {
       weekday: "short",
@@ -264,40 +389,49 @@ export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked
   if (answer.given) return null;
 
   return (
-    <div className={cn("grid grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1 px-6 py-4", !stacked && "sm:grid-cols-[36px_minmax(0,1fr)_auto]")}>
-      <Mark item={work} />
-      <div className="grid min-w-0 gap-1">
-        <span className="type-label font-semibold leading-snug text-foreground">
-          {work.title}
-        </span>
-        {work.context || work.dueOn ? (
-          <span className="type-meta text-muted-foreground">
-            {work.context}
-            {work.context && work.dueOn ? " · " : null}
-            {work.dueOn ? (
-              <span className={cn(late && "text-warning")}>
-                {dueLabel(work.dueOn, now, dueWords)}
+    <div className={cn(
+      "grid items-center",
+      changeRequest
+        ? "my-4 grid-cols-[minmax(0,1fr)] gap-x-3.5 gap-y-4 rounded-control bg-inlay p-surface md:grid-cols-[minmax(0,1fr)_auto]"
+        : NEED_ROW,
+    )}>
+      {changeRequest ? <ChangeRequestSummary work={work} /> : (
+        <>
+          {work.subject ? <span className="me-4"><Mark item={work} /></span> : null}
+          <div className="col-start-2 grid min-w-0 gap-0.5">
+            <span className="type-label font-semibold leading-snug text-foreground">
+              {title}
+            </span>
+            {work.context || due ? (
+              <span className="flex flex-wrap gap-x-4 type-body-secondary text-foreground">
+                {work.context ? <span>{work.context}</span> : null}
+                {due ? <span className={cn(due.late && "text-warning")}>{due.text}</span> : null}
               </span>
             ) : null}
-          </span>
-        ) : null}
-      </div>
-      <div className={cn("col-start-2 flex flex-wrap items-center gap-2", stacked ? "order-last mt-2.5" : "sm:col-start-3 sm:row-start-1 sm:justify-end")}>
+          </div>
+          {work.people?.length ? <div className={NEED_FACES}><Faces people={work.people} /></div> : null}
+        </>
+      )}
+      <div className={cn("flex flex-wrap items-center gap-2",
+        changeRequest ? "sm:ps-20 md:col-start-2 md:row-start-1 md:justify-end md:ps-0" : NEED_ACTION,
+      )}>
         {work.decision ? (
           <>
             <Button
               asChild
               variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
+              size={changeRequest ? "default" : "sm"}
+              className={cn(!changeRequest && "text-muted-foreground")}
             >
               <a href={work.href}>{t("lookAtIt")}</a>
             </Button>
             <Button
               writes
-              size="sm"
+              variant={primary ? "default" : "outline"}
+              size={changeRequest ? "default" : "sm"}
+              pending={answer.busy}
               onClick={() =>
-                answer.give({
+                void answer.now({
                   path: work.decision!.approvePath,
                   body: {},
                   done: work.decision!.approved ?? {
@@ -336,33 +470,28 @@ export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked
           </Button>
         ))}
         {inPlace ? null : feedbackRequestId(work.href) ? (
-          <AnswerFeedbackButton requestId={feedbackRequestId(work.href)!} />
+          <AnswerFeedbackButton requestId={feedbackRequestId(work.href)!} quiet={!primary} />
         ) : (
-          <Button asChild size="sm">
+          <Button asChild size="sm" variant={primary ? "default" : "outline"}>
             <a href={work.href}>{work.actionLabel ?? t("open")}</a>
           </Button>
         )}
       </div>
-      {work.people?.length ? (
-        <div className="col-start-2 mt-1.5 sm:col-span-2">
-          <Faces people={work.people} />
-        </div>
-      ) : null}
       {work.lines?.length ? (
-        <div className="col-start-2 mt-1.5 sm:col-span-2">
+        <div className="col-start-2 mt-1.5 sm:col-span-3">
           <Lines lines={work.lines} />
         </div>
       ) : null}
       {work.quote ? (
         <q
           dir="auto"
-          className="col-start-2 mt-0.5 font-editorial text-[14.5px] text-muted-foreground sm:col-span-2"
+          className="col-start-2 mt-0.5 font-editorial text-[14.5px] text-muted-foreground sm:col-span-3"
         >
           {work.quote}
         </q>
       ) : null}
       {slots.length ? (
-        <div className="col-start-2 mt-1.5 flex flex-wrap items-center gap-1.5 sm:col-span-2">
+        <div className="col-start-2 mt-1.5 flex flex-wrap items-center gap-1.5 sm:col-span-3">
           {slots.map((slot) => (
             <Button
               key={slot}
@@ -376,10 +505,7 @@ export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked
                   path: work.booking!.path,
                   body: { at: slot },
                   done: {
-                    title: done?.title ?? t("booked"),
-                    detail: [time.format(new Date(slot)), done?.detail]
-                      .filter(Boolean)
-                      .join(" · "),
+                    title: `${done?.title ?? t("booked")}, ${time.format(new Date(slot))}`,
                   },
                 });
               }}
@@ -395,7 +521,7 @@ export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked
       {answer.error !== null ? (
         <span
           role="alert"
-          className="col-start-2 type-meta text-destructive sm:col-span-2"
+          className={cn("type-meta text-destructive", changeRequest ? "sm:ps-20" : "col-start-2 sm:col-span-3")}
         >
           {answer.error || t("failed")}
         </span>

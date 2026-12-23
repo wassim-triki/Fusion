@@ -18,62 +18,11 @@
       "notSaved": "Cette modification n’a pas été enregistrée. Vos choix sont ceux affichés.",
       "alerts": {
         "popups": "Fenêtres contextuelles",
-        "popupsDescription": "Afficher les nouvelles notifications dès leur arrivée",
         "sound": "Son",
-        "soundDescription": "Jouer un carillon avec chaque fenêtre",
-        "play": "Écouter"
-      },
-      "about": "Sujet",
-      "inFusion": "Dans Fusion",
-      "email": "E-mail",
-      "alwaysInFusion": "Toujours dans Fusion",
-      "always": "Obligatoire",
-      "emailFor": "E-mail pour {group}",
-      "count": "{count, plural, one {# notification} other {# notifications}}",
-      "yourTeam": "Votre équipe",
-      "groups": {
-        "plans-and-goals": "Plans et objectifs",
-        "reviews-and-calibration": "Évaluations et calibrage",
-        "one-on-ones": "Entretiens individuels",
-        "feedback-and-praise": "Feedback et reconnaissances",
-        "deadline-reminders": "Rappels d’échéance",
-        "team-and-job-changes": "Équipe et changements de poste"
-      },
-      "summaries": {
-        "plansAndGoals": "Votre plan approuvé ou renvoyé, les mises à jour qu’on vous demande, les objectifs de développement ajoutés",
-        "plansAndGoalsLeader": "Les plans qui attendent votre décision, votre plan approuvé ou renvoyé, les objectifs à risque dans votre équipe",
-        "reviews": "L’ouverture de votre auto-évaluation, les avis qu’on vous demande en tant que pair, la publication de votre évaluation",
-        "reviewsLeader": "Les évaluations à rédiger, les pairs à approuver, votre propre évaluation",
-        "oneOnOnes": "Un entretien commencé ou déplacé, les actions qui vous sont attribuées",
-        "feedback": "Le feedback et les reconnaissances que vous recevez, les demandes de feedback",
-        "feedbackLeader": "Le feedback et les reconnaissances pour vous et votre équipe, les demandes et leurs réponses",
-        "deadlines": "Une échéance proche ou dépassée",
-        "teamAndJob": "Votre responsable, votre poste, votre équipe"
-      },
-      "lines": {
-        "reminder": "Une de vos évaluations est due demain ou en retard",
-        "plansWaiting": "Plans qui attendent votre décision",
-        "objectivesAtRisk": "Objectifs à risque dans votre équipe",
-        "updateAnswers": "Réponses aux mises à jour que vous avez demandées",
-        "planApprovedOrReturned": "Votre plan approuvé ou renvoyé",
-        "updatesAsked": "Mises à jour qu’on vous demande",
-        "developmentGoals": "Objectifs de développement ajoutés à votre plan",
-        "reviewToWrite": "Une évaluation à rédiger s’ouvre",
-        "selfAssessmentSubmitted": "Un collaborateur a soumis son auto-évaluation",
-        "peersToApprove": "Pairs à approuver",
-        "reviewAcknowledged": "Un collaborateur a pris connaissance de son évaluation",
-        "calibration": "Une note que vous avez donnée maintenue ou changée en calibration",
-        "ownReview": "Ouverture de votre auto-évaluation, vos pairs approuvés, votre évaluation publiée",
-        "peerInput": "Avis demandé en tant que pair, un pair a décliné, une échéance a changé",
-        "oneOnOneMoved": "Un entretien commencé ou déplacé",
-        "actionsAssigned": "Actions qui vous sont attribuées",
-        "teamFeedback": "Feedback et reconnaissances pour votre équipe",
-        "feedbackReceived": "Feedback et reconnaissances que vous recevez",
-        "feedbackRequests": "Demandes de feedback",
-        "requestAnswers": "Réponses à vos demandes",
-        "managerChanges": "Votre responsable change",
-        "jobChange": "Un changement de votre poste",
-        "teamChanges": "Quelqu'un rejoint ou quitte votre équipe"
+        "play": "Écouter",
+        "title": "À leur arrivée",
+        "sample": "Un collègue vous a félicité",
+        "bellOnly": "La cloche seulement"
       }
     }
   },
@@ -195,10 +144,8 @@
         "AtRisk": "À risque",
         "OffTrack": "En retard"
       },
-      "numeric": "{current} aujourd'hui · {measure}",
-      "figure": "{done} de votre année faits, le rythme attendu est {pace}",
+      "figure": "{done} de votre année faits, {pace} attendus à ce jour",
       "update": "Mettre à jour",
-      "approves": "{name} l'approuve",
       "plan": {
         "NotStarted": "Pas encore de plan",
         "Draft": "Votre plan est un brouillon",
@@ -207,36 +154,9 @@
         "Approved": "Votre plan est approuvé"
       },
       "start": "Rédiger votre plan",
-      "continue": "Continuer votre plan",
-      "phase": {
-        "Planning": "Planification",
-        "Execution": "Exécution",
-        "Review": "Évaluation",
-        "ResultsOut": "Résultats"
-      },
       "shareOfPlan": "{percent} % de votre plan",
       "weightedGrade": "Note pondérée {grade}",
       "gradeOf": "Note {grade}"
-    },
-    "open": {
-      "title": "{company} est ouvert",
-      "in": "{count, plural, one {# personne est là.} other {# personnes sont là.}}",
-      "rest": "{count, plural, one {L’autre a son invitation.} other {Les # autres ont leur invitation.}}",
-      "all": "{count, plural, one {La seule personne est là.} other {Les # personnes sont là.}}",
-      "today": "Aujourd’hui",
-      "label": "Connexions d’aujourd’hui",
-      "now": "maintenant, {time}",
-      "arrival": "{name} · {time}",
-      "toCome": "{count} encore à venir",
-      "remind": "{count, plural, one {Relancer la dernière} other {Relancer les #}}",
-      "reminding": "Relance en cours",
-      "reminded": "{count, plural, one {Relance envoyée} other {# relances envoyées}}",
-      "remindFailed": "Les relances ne sont pas parties. Réessayez.",
-      "next": "Ensuite",
-      "opens": "{name} commence le {date}",
-      "opened": "{name} est en cours",
-      "close": "Fermer",
-      "failed": "Les connexions d’aujourd’hui ne se sont pas chargées."
     },
     "setup": {
       "loading": "Chargement du guide",
@@ -248,10 +168,10 @@
       "open": "Ouvrir",
       "steps": {
         "company": {
-          "title": "Votre logo et votre couleur",
-          "meta": "L’apparence de Fusion pour tous",
+          "title": "Votre marque",
+          "meta": "Votre logo, votre couleur, vos mots et votre langue, sur chaque page",
           "action": "Personnaliser",
-          "short": "Logo et couleur"
+          "short": "Votre marque"
         },
         "organization": {
           "title": "Votre organisation et vos collaborateurs",
@@ -267,16 +187,10 @@
           "ready": "{count, plural, one {# personne est là. Invitez-la} other {# personnes sont là. Invitez-les}}"
         },
         "roles": {
-          "title": "Choisissez qui fait quoi",
+          "title": "Définissez les rôles",
           "meta": "RH, managers et administrateurs",
           "action": "Choisir les rôles",
-          "short": "Qui fait quoi"
-        },
-        "performance": {
-          "title": "Votre première année",
-          "meta": "Quand ont lieu objectifs, points et évaluations",
-          "action": "Préparer l’année",
-          "short": "Votre première année"
+          "short": "Rôles"
         }
       },
       "drop": {
@@ -295,32 +209,32 @@
         "types": "Excel ou CSV"
       },
       "company": {
-        "label": "Votre entreprise",
-        "loadingWorkWeek": "Chargement de la semaine de travail",
-        "workWeekFailed": "La semaine de travail n’a pas été chargée",
-        "retry": "Réessayer",
-        "people": "{count, plural, one {# collaborateur} other {# collaborateurs}}",
-        "openPeople": "Voir les collaborateurs"
+        "people": "{count, plural, one {# collaborateur} other {# collaborateurs}}"
       },
       "welcome": "Bienvenue chez {company}, {name}",
-      "recap": {
-        "brand": "Logo et couleur",
-        "openBrand": "Ouvrir la marque",
-        "signIn": "Connexion",
-        "emails": "E-mails",
-        "sidebar": "Barre latérale",
-        "people": "Vos collaborateurs",
-        "openChart": "Ouvrir l'organigramme",
-        "units": "{count, plural, one {# unité} other {# unités}}",
-        "jobs": "{count, plural, one {# poste} other {# postes}}",
-        "noSite": "Sans site",
-        "invite": "Inviter",
-        "openInvited": "Voir qui est invité",
-        "live": "En direct",
-        "onTheirWay": "en route",
-        "sent": "{count} envoyées",
-        "joined": "arrivés",
-        "until": "jusqu'au {date}"
+      "brand": {
+        "save": "Enregistrer et continuer",
+        "all": "Tous les écrans",
+        "edit": "Modifier : {screen}"
+      },
+      "rail": {
+        "invited": "{count} invités",
+        "roles": "{count, plural, one {# rôle} other {# rôles}}"
+      },
+      "invite": {
+        "ready": "{count, plural, one {personne est là, prête à être invitée} other {personnes sont là, prêtes à être invitées}}",
+        "action": "{count, plural, one {Inviter # personne} other {Inviter # personnes}}"
+      },
+      "roles": {
+        "everyone": "{count, plural, one {Tout le monde, # personne} other {Tout le monde, les # personnes}}",
+        "team": "Toute personne avec une équipe, d'après votre organigramme",
+        "nobody": "Personne pour l'instant",
+        "you": "{name}, vous",
+        "people": "{count, plural, one {# personne} other {# personnes}}"
+      },
+      "finish": {
+        "title": "{company} est prêt",
+        "action": "Aller à votre accueil"
       }
     },
     "team": {
@@ -413,9 +327,29 @@
       "book": "Planifier un 1:1",
       "goal": "Mettre à jour un objectif",
       "addPerson": "Ajouter une personne",
-      "ask": "Demander un avis"
+      "ask": "Demander un avis",
+      "photo": "Ajouter votre photo",
+      "about": "Écrire quelques mots sur vous",
+      "bookWith": "Réserver un 1:1 avec {name}"
+    },
+    "lead": {
+      "plan": "Lire le plan de {name}",
+      "goals": "Voir les objectifs de {name}",
+      "review": "Écrire l'évaluation de {name}",
+      "reviewDraft": "Continuer l'évaluation de {name}",
+      "feedback": "Donner un avis à {name}",
+      "carried": "Garder ou retirer vos objectifs",
+      "calibration": "Voir les évaluations"
     },
     "row": {
+      "change": {
+        "from": "Poste actuel",
+        "to": "Poste proposé",
+        "effective": "À partir du {date}",
+        "requestedOn": "Demande du {date}",
+        "requestedBy": "Demandé par {name}"
+      },
+      "by": "{title} d'ici le {date}",
       "lookAtIt": "Voir",
       "approve": "Approuver",
       "approved": "Approuvé",
@@ -443,7 +377,12 @@
       "continueReview": "Continuer",
       "nudge": "Relancer",
       "nudged": "Relancé aujourd’hui",
-      "moreReviews": "{count, plural, one {# autre revue} other {# autres revues}}"
+      "moreReviews": "{count, plural, one {# autre revue} other {# autres revues}}",
+      "planSentBack": "Renvoyé",
+      "teamGoals": "Les objectifs de votre équipe",
+      "plansToApprove": "{count, plural, one {# plan à approuver} other {# plans à approuver}}",
+      "sentOn": "Envoyé le {date}",
+      "changedAsAsked": "Modifié comme demandé"
     },
     "quiet": {
       "title": "Rien ne vous attend aujourd'hui",
@@ -510,7 +449,9 @@
         "Execution": "Les objectifs de {year} sont en cours",
         "Review": "Les évaluations de {year} sont ouvertes",
         "ResultsOut": "Les résultats de {year} sont publiés"
-      }
+      },
+      "noYear": "Pas encore d’année de performance",
+      "firstYear": "Préparer votre première année"
     },
     "around": {
       "title": "Chez {company}",
@@ -521,12 +462,9 @@
       "praiseLoading": "Chargement des reconnaissances",
       "quiet": "Une semaine calme : pas d’arrivée, d’anniversaire ni de reconnaissance",
       "today": "Aujourd’hui",
-      "joins": "{name} arrive",
-      "joined": "{name} est arrivé·e",
-      "anniversary": "{name}, {years, plural, one {# an} other {# ans}}",
-      "back": "{name} est de retour",
-      "daysOff": "après {days} jours d’absence",
-      "weeksOff": "après {weeks} semaines d’absence",
+      "joins": "Arrive {day}",
+      "joined": "Dans l’équipe depuis {day}",
+      "anniversary": "{years, plural, one {# an} other {# ans}} ici, {day}",
       "answer": {
         "Joins": "Bienvenue",
         "Anniversary": "Bravo",
@@ -536,54 +474,51 @@
         "Joins": "Souhaiter la bienvenue à {name}",
         "Anniversary": "Féliciter {name}",
         "Back": "Dire bonjour à {name}"
-      }
+      },
+      "backDays": "De retour après {days, plural, one {# jour} other {# jours}}",
+      "backWeeks": "De retour après {weeks, plural, one {# semaine} other {# semaines}}"
     },
     "welcome": {
       "onFusion": "sur Fusion",
-      "hello": "Bienvenue sur Fusion, {name}",
-      "progress": "{n} sur {total}",
+      "hello": "Bienvenue chez {company}, {name}",
       "notNow": "Plus tard",
-      "back": "Retour",
-      "next": {
-        "week": "Voir votre première semaine",
-        "photo": "Commencer par votre photo",
-        "about": "Écrire quelques mots sur vous",
-        "done": "Aller à votre accueil"
-      },
       "defaultMessage": "Vos objectifs, vos 1:1 et vos retours sont ici. Commencez par votre photo et quelques mots sur vous, pour que votre équipe sache avec qui elle travaille.",
       "forEveryone": "Pour tout le monde chez {company}",
-      "addPhoto": "Ajouter votre photo",
       "years": "{count, plural, one {# an ici} other {# ans ici}}",
       "months": "{count, plural, one {# mois ici} other {# mois ici}}",
       "newHere": "Nouveau ici",
       "team": {
         "title": "Votre équipe",
-        "managerOf": "Votre manager · {unit}",
-        "manager": "Votre manager",
-        "beside": "Avec vous dans l'équipe de {name}",
-        "besideNoName": "Avec vous dans l'équipe",
-        "reports": "{count, plural, one {# personne vous est rattachée} other {# personnes vous sont rattachées}}",
-        "reportsNote": "Leurs plans vous arrivent pour approbation ; leurs 1:1 sont sur votre accueil",
-        "reportTo": "Vous êtes rattaché à {name}",
+        "titleReports": "Les personnes qui vous sont rattachées",
         "yourManager": "Votre manager",
-        "you": "Vous"
+        "you": "Vous",
+        "seeAll": "Voir les {count}",
+        "more": "et {count} autres",
+        "years": "{count, plural, one {# an ici} other {# ans ici}}",
+        "joined": "Arrivé·e en {month}",
+        "bookOneOnOne": "Planifier un premier 1:1 avec {name}"
       },
       "week": {
         "title": "Votre première semaine",
-        "photo": "Ajouter votre photo",
-        "about": "Écrire quelques mots sur vous",
-        "oneOnOne": "Réserver un premier 1:1 avec {name}",
-        "onProfile": "Sur votre profil",
-        "inOneOnOnes": "Dans 1:1",
-        "plan": "Votre plan pour {year}",
-        "approvedBy": "Approuvé par {name}",
-        "homeAllYear": "Ici sur votre accueil toute l'année"
-      }
+        "progress": "{done} sur {total}",
+        "photo": "Mettez un visage sur votre nom",
+        "photoDone": "Votre photo est en ligne",
+        "about": "Dites bonjour à votre équipe",
+        "aboutDone": "Votre équipe peut vous lire",
+        "oneOnOne": "Rencontrez {name} en 1:1",
+        "add": "Ajouter une photo",
+        "write": "Écrire",
+        "book": "Planifier",
+        "oneOnOneOn": "1:1 avec {name} le {when}",
+        "aboutSample": "« Bonjour, je suis {name}. J'aime… »",
+        "done": "Fait"
+      },
+      "openProfile": "Ouvrir votre profil"
     },
     "dayOfJoiner": "{day} · votre {n, selectordinal, one {#er} other {#e}} jour",
     "org": {
       "you": "Vous",
-      "yourManager": "Votre manager",
+      "manager": "{name}, votre manager",
       "new": "Nouveau",
       "sayHi": "Dire bonjour",
       "anniversary": "{context} {day}",
@@ -614,9 +549,8 @@
     "needsCount": "{count, plural, one {Une chose vous attend} other {# choses vous attendent}}",
     "selfReview": {
       "title": "Votre auto-évaluation est ouverte",
-      "due": "À rendre le {due}.",
-      "after": "{manager} vous évalue ensuite.",
-      "start": "Commencer"
+      "titleDue": "Votre auto-évaluation est ouverte, à rendre le {due}",
+      "start": "Commencer l'auto-évaluation"
     },
     "result": {
       "title": "Votre {round} est publiée",
@@ -626,10 +560,39 @@
     "reviewsDue": "Revues pour le {day}, {count} à écrire",
     "midYearCheckIns": {
       "title": "{count, plural, other {Points de mi-année avec # membres de votre équipe}}",
-      "names": "{names}{count, plural, =0 {} other { et # autres}}",
       "put": "Les mettre aux ordres du jour",
       "done": "{count, plural, other {Sur # ordres du jour}}",
       "retry": "Réessayer"
+    },
+    "tour": {
+      "finished": "Tour de Fusion terminé",
+      "modulesTitle": "Tout ce que vous pouvez ouvrir",
+      "modulesBody": "Core HR et Performance, avec leurs pages. L'accueil est toujours en haut.",
+      "searchTitle": "Trouvez n'importe qui",
+      "searchBody": "Personnes, équipes et pages. Ctrl K depuis partout.",
+      "askTitle": "Demandez à Fusion",
+      "askBody": "Demandez simplement : qui arrive ce mois-ci, comment changer un manager.",
+      "setupTitle": "Commencez ici",
+      "setupBody": "Quatre étapes pour mettre en place {company}. Fusion coche chacune quand elle est vraiment faite.",
+      "todayTitle": "Votre accueil",
+      "todayBody": "Ce qui vous attend aujourd'hui, et ce qui arrive."
+    },
+    "arrival": {
+      "stage": {
+        "uninvited": "{left, plural, one {# personne est prête à vous rejoindre} other {# personnes sont prêtes à vous rejoindre}}",
+        "onTheirWay": "{left, plural, one {# personne est en route} other {# personnes sont en route}}",
+        "comingIn": "{here} sur {total} sont là",
+        "lastFew": "{left, plural, one {Plus que # personne à venir} other {Plus que # personnes à venir}}",
+        "everyone": "Vous êtes tous là, les {total}"
+      },
+      "invite": "{count, plural, one {Inviter # personne} other {Inviter # personnes}}",
+      "who": "Voir qui est là",
+      "firstYear": "Préparer votre première année",
+      "remind": "{count, plural, one {Relancer # personne} other {Relancer # personnes}}",
+      "reminded": "{count, plural, one {# personne relancée} other {# personnes relancées}}",
+      "remindFailed": "Les relances ne sont pas parties. Réessayez.",
+      "arrived": "{name} vient d'arriver",
+      "crowd": "{here} sur {total} personnes sont dans Fusion"
     }
   },
   "app": {

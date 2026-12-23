@@ -18,62 +18,11 @@
       "notSaved": "لم يُحفظ هذا التغيير. اختياراتك كما هي معروضة.",
       "alerts": {
         "popups": "النوافذ المنبثقة",
-        "popupsDescription": "عرض الإشعارات الجديدة فور وصولها",
         "sound": "الصوت",
-        "soundDescription": "تشغيل نغمة مع كل نافذة منبثقة",
-        "play": "تشغيل"
-      },
-      "about": "حول",
-      "inFusion": "في Fusion",
-      "email": "البريد الإلكتروني",
-      "alwaysInFusion": "دائمًا في Fusion",
-      "always": "إلزامي",
-      "emailFor": "البريد لـ{group}",
-      "count": "{count, plural, one {إشعار واحد} two {إشعاران} other {# إشعارات}}",
-      "yourTeam": "فريقك",
-      "groups": {
-        "plans-and-goals": "الخطط والأهداف",
-        "reviews-and-calibration": "التقييمات والمعايرة",
-        "one-on-ones": "اللقاءات الفردية",
-        "feedback-and-praise": "الملاحظات والإشادات",
-        "deadline-reminders": "تذكيرات المواعيد النهائية",
-        "team-and-job-changes": "الفريق وتغييرات الوظيفة"
-      },
-      "summaries": {
-        "plansAndGoals": "اعتماد خطتك أو إعادتها، التحديثات المطلوبة منك، أهداف التطوير المضافة",
-        "plansAndGoalsLeader": "خطط بانتظار قرارك، اعتماد خطتك أو إعادتها، أهداف في خطر في فريقك",
-        "reviews": "فتح تقييمك الذاتي، مساهمات الزملاء المطلوبة منك، نشر تقييمك",
-        "reviewsLeader": "تقييمات للكتابة، زملاء للموافقة عليهم، تقييمك الخاص",
-        "oneOnOnes": "بدء لقاء فردي أو تغيير موعده، إجراءات مسندة إليك",
-        "feedback": "الملاحظات والإشادات التي تتلقاها، طلبات ملاحظاتك",
-        "feedbackLeader": "الملاحظات والإشادات لك ولفريقك، الطلبات والردود",
-        "deadlines": "شيء يخصك مستحق قريبًا أو متأخر",
-        "teamAndJob": "مديرك ووظيفتك وفريقك"
-      },
-      "lines": {
-        "reminder": "تقييم يخصك مستحق غدًا أو متأخر",
-        "plansWaiting": "خطط بانتظار قرارك",
-        "objectivesAtRisk": "أهداف في خطر في فريقك",
-        "updateAnswers": "ردود على التحديثات التي طلبتها",
-        "planApprovedOrReturned": "اعتماد خطتك أو إعادتها",
-        "updatesAsked": "تحديثات مطلوبة منك",
-        "developmentGoals": "أهداف تطوير أُضيفت إلى خطتك",
-        "reviewToWrite": "فتح تقييم عليك كتابته",
-        "selfAssessmentSubmitted": "أرسل أحدهم تقييمه الذاتي",
-        "peersToApprove": "زملاء للموافقة عليهم",
-        "reviewAcknowledged": "اطّلع أحدهم على تقييمه",
-        "calibration": "درجة منحتها أُبقيت أو تغيّرت في المعايرة",
-        "ownReview": "فتح تقييمك الذاتي، الموافقة على زملائك، نشر تقييمك",
-        "peerInput": "مساهمة مطلوبة منك، اعتذار زميل، تغيير موعد الاستحقاق",
-        "oneOnOneMoved": "بدء لقاء فردي أو تغيير موعده",
-        "actionsAssigned": "إجراءات مسندة إليك",
-        "teamFeedback": "ملاحظات وإشادات لفريقك",
-        "feedbackReceived": "الملاحظات والإشادات التي تتلقاها",
-        "feedbackRequests": "طلبات ملاحظاتك",
-        "requestAnswers": "ردود على طلباتك",
-        "managerChanges": "تغيّر مديرك",
-        "jobChange": "تغيير في وظيفتك",
-        "teamChanges": "انضمام شخص إلى فريقك أو مغادرته"
+        "play": "تشغيل",
+        "title": "عند وصولها",
+        "sample": "أشاد بك أحد زملائك",
+        "bellOnly": "الجرس فقط"
       }
     }
   },
@@ -195,10 +144,8 @@
         "AtRisk": "في خطر",
         "OffTrack": "خارج المسار"
       },
-      "numeric": "{current} الآن · {measure}",
-      "figure": "أنجزتَ {done} من سنتك، والوتيرة المتوقعة {pace}",
+      "figure": "أنجزتَ {done} من سنتك، والمتوقع حتى اليوم {pace}",
       "update": "حدّث التقدّم",
-      "approves": "{name} يوافق عليها",
       "plan": {
         "NotStarted": "لا خطة بعد",
         "Draft": "خطتك مسودة",
@@ -207,36 +154,9 @@
         "Approved": "تمت الموافقة على خطتك"
       },
       "start": "اكتب خطتك",
-      "continue": "تابع خطتك",
-      "phase": {
-        "Planning": "التخطيط",
-        "Execution": "التنفيذ",
-        "Review": "التقييم",
-        "ResultsOut": "النتائج"
-      },
       "shareOfPlan": "{percent}% من خطتك",
       "weightedGrade": "الدرجة المرجحة {grade}",
       "gradeOf": "الدرجة {grade}"
-    },
-    "open": {
-      "title": "{company} مفتوحة",
-      "in": "{count, plural, one {دخل شخص واحد.} other {دخل # أشخاص.}}",
-      "rest": "{count, plural, one {الشخص الآخر لديه دعوته.} other {الـ# الآخرون لديهم دعواتهم.}}",
-      "all": "{count, plural, one {دخل الشخص الوحيد.} other {دخل الأشخاص الـ# جميعًا.}}",
-      "today": "اليوم",
-      "label": "من سجّل الدخول اليوم",
-      "now": "الآن، {time}",
-      "arrival": "{name} · {time}",
-      "toCome": "{count} لم يصلوا بعد",
-      "remind": "{count, plural, one {تذكير الشخص المتبقي} other {تذكير الـ#}}",
-      "reminding": "جارٍ التذكير",
-      "reminded": "{count, plural, one {أُرسل التذكير} other {أُرسلت # تذكيرات}}",
-      "remindFailed": "لم تُرسل التذكيرات. حاول مرة أخرى.",
-      "next": "التالي",
-      "opens": "تبدأ {name} في {date}",
-      "opened": "{name} جارية",
-      "close": "إغلاق",
-      "failed": "لم يتم تحميل تسجيلات الدخول اليوم."
     },
     "setup": {
       "loading": "جارٍ تحميل دليل الإعداد",
@@ -248,10 +168,10 @@
       "open": "فتح",
       "steps": {
         "company": {
-          "title": "شعارك ولونك",
-          "meta": "كيف يبدو Fusion للجميع",
+          "title": "علامتك",
+          "meta": "شعارك ولونك وكلماتك ولغتك، في كل صفحة",
           "action": "اجعلها لك",
-          "short": "الشعار واللون"
+          "short": "علامتك"
         },
         "organization": {
           "title": "مؤسستك وموظفوك",
@@ -267,16 +187,10 @@
           "ready": "{count, plural, one {شخص واحد موجود. ادعه} other {# أشخاص موجودون. ادعهم}}"
         },
         "roles": {
-          "title": "حدّد من يفعل ماذا",
+          "title": "حدّد الأدوار",
           "meta": "الموارد البشرية والمديرون والمسؤولون",
           "action": "اختيار الأدوار",
-          "short": "من يفعل ماذا"
-        },
-        "performance": {
-          "title": "سنتك الأولى",
-          "meta": "متى تكون الأهداف والمتابعات والتقييمات",
-          "action": "أعدّ السنة",
-          "short": "سنتك الأولى"
+          "short": "الأدوار"
         }
       },
       "drop": {
@@ -295,32 +209,32 @@
         "types": "Excel أو CSV"
       },
       "company": {
-        "label": "شركتك",
-        "loadingWorkWeek": "جارٍ تحميل أسبوع العمل",
-        "workWeekFailed": "تعذر تحميل أسبوع العمل",
-        "retry": "إعادة المحاولة",
-        "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
-        "openPeople": "فتح الأشخاص"
+        "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}"
       },
       "welcome": "مرحبًا بك في {company}، {name}",
-      "recap": {
-        "brand": "الشعار واللون",
-        "openBrand": "افتح الهوية",
-        "signIn": "تسجيل الدخول",
-        "emails": "الرسائل",
-        "sidebar": "الشريط الجانبي",
-        "people": "موظفوك",
-        "openChart": "افتح الهيكل التنظيمي",
-        "units": "{count, plural, one {وحدة واحدة} other {# وحدات}}",
-        "jobs": "{count, plural, one {وظيفة واحدة} other {# وظائف}}",
-        "noSite": "بلا موقع",
-        "invite": "الدعوة",
-        "openInvited": "من دُعي",
-        "live": "مباشر",
-        "onTheirWay": "في الطريق",
-        "sent": "أُرسلت {count}",
-        "joined": "انضموا",
-        "until": "حتى {date}"
+      "brand": {
+        "save": "احفظ وتابع",
+        "all": "كل الشاشات",
+        "edit": "تعديل {screen}"
+      },
+      "rail": {
+        "invited": "{count} مدعوون",
+        "roles": "{count, plural, one {دور واحد} other {# أدوار}}"
+      },
+      "invite": {
+        "ready": "{count, plural, one {شخص جاهز للدعوة} other {أشخاص جاهزون للدعوة}}",
+        "action": "{count, plural, one {دعوة شخص واحد} other {دعوة # أشخاص}}"
+      },
+      "roles": {
+        "everyone": "{count, plural, one {الجميع، شخص واحد} other {الجميع، كل الـ# شخصًا}}",
+        "team": "كل من لديه فريق، من مخططك التنظيمي",
+        "nobody": "لا أحد بعد",
+        "you": "{name}، أنت",
+        "people": "{count, plural, one {شخص واحد} other {# أشخاص}}"
+      },
+      "finish": {
+        "title": "{company} جاهزة",
+        "action": "الانتقال إلى صفحتك الرئيسية"
       }
     },
     "team": {
@@ -413,9 +327,29 @@
       "book": "احجز اجتماعًا ثنائيًا",
       "goal": "حدّث هدفًا",
       "addPerson": "إضافة شخص",
-      "ask": "اطلب ملاحظات"
+      "ask": "اطلب ملاحظات",
+      "photo": "أضف صورتك",
+      "about": "اكتب نبذة عنك",
+      "bookWith": "احجز لقاءً فرديًا مع {name}"
+    },
+    "lead": {
+      "plan": "اقرأ خطة {name}",
+      "goals": "اطّلع على أهداف {name}",
+      "review": "اكتب تقييم {name}",
+      "reviewDraft": "تابع تقييم {name}",
+      "feedback": "قدّم ملاحظات إلى {name}",
+      "carried": "احتفظ بأهدافك أو احذفها",
+      "calibration": "اطّلع على التقييمات"
     },
     "row": {
+      "change": {
+        "from": "المنصب الحالي",
+        "to": "المنصب المقترح",
+        "effective": "اعتبارًا من {date}",
+        "requestedOn": "تاريخ الطلب {date}",
+        "requestedBy": "مقدّم الطلب {name}"
+      },
+      "by": "{title} بحلول {date}",
       "lookAtIt": "اطّلع عليه",
       "approve": "وافق",
       "approved": "تمت الموافقة",
@@ -443,7 +377,12 @@
       "continueReview": "تابع",
       "nudge": "تذكير",
       "nudged": "تم التذكير اليوم",
-      "moreReviews": "{count, plural, one {# تقييم آخر} other {# تقييمات أخرى}}"
+      "moreReviews": "{count, plural, one {# تقييم آخر} other {# تقييمات أخرى}}",
+      "planSentBack": "أُعيدت",
+      "teamGoals": "أهداف فريقك",
+      "plansToApprove": "{count, plural, one {# خطة للموافقة} other {# خطط للموافقة}}",
+      "sentOn": "أُرسلت {date}",
+      "changedAsAsked": "عُدّلت كما طلبت"
     },
     "quiet": {
       "title": "لا شيء ينتظرك اليوم",
@@ -510,7 +449,9 @@
         "Execution": "أهداف {year} قيد التنفيذ",
         "Review": "تقييمات {year} مفتوحة",
         "ResultsOut": "صدرت نتائج {year}"
-      }
+      },
+      "noYear": "لا توجد سنة أداء بعد",
+      "firstYear": "إعداد سنتكم الأولى"
     },
     "around": {
       "title": "في {company}",
@@ -521,12 +462,9 @@
       "praiseLoading": "جارٍ تحميل الإشادات",
       "quiet": "أسبوع هادئ: لا منضمّين ولا ذكريات ولا إشادات بعد",
       "today": "اليوم",
-      "joins": "{name} ينضم",
-      "joined": "انضم {name}",
-      "anniversary": "{name}، {years, plural, one {سنة واحدة} two {سنتان} few {# سنوات} other {# سنة}}",
-      "back": "{name} عاد",
-      "daysOff": "بعد {days} أيام غياب",
-      "weeksOff": "بعد {weeks} أسابيع غياب",
+      "joins": "ينضم {day}",
+      "joined": "انضم {day}",
+      "anniversary": "{years, plural, one {سنة واحدة} two {سنتان} few {# سنوات} other {# سنة}} هنا، {day}",
       "answer": {
         "Joins": "رحّب",
         "Anniversary": "هنّئ",
@@ -536,54 +474,51 @@
         "Joins": "رحّب بـ{name}",
         "Anniversary": "هنّئ {name}",
         "Back": "سلّم على {name}"
-      }
+      },
+      "backDays": "عاد بعد {days, plural, one {يوم} two {يومين} few {# أيام} other {# يومًا}}",
+      "backWeeks": "عاد بعد {weeks, plural, one {أسبوع} two {أسبوعين} few {# أسابيع} other {# أسبوعًا}}"
     },
     "welcome": {
       "onFusion": "على Fusion",
-      "hello": "مرحبًا بك في Fusion، {name}",
-      "progress": "{n} من {total}",
+      "hello": "مرحبًا بك في {company}، {name}",
       "notNow": "ليس الآن",
-      "back": "رجوع",
-      "next": {
-        "week": "اطّلع على أسبوعك الأول",
-        "photo": "ابدأ بصورتك",
-        "about": "اكتب بضع كلمات عنك",
-        "done": "انتقل إلى صفحتك الرئيسية"
-      },
       "defaultMessage": "أهدافك ولقاءاتك الفردية وملاحظاتك هنا. ابدأ بصورتك وبضع كلمات عنك، ليعرف فريقك مع من يعمل.",
       "forEveryone": "للجميع في {company}",
-      "addPhoto": "أضف صورتك",
       "years": "{count, plural, one {سنة واحدة هنا} two {سنتان هنا} few {# سنوات هنا} many {# سنة هنا} other {# سنة هنا}}",
       "months": "{count, plural, one {شهر واحد هنا} two {شهران هنا} few {# أشهر هنا} many {# شهرًا هنا} other {# شهر هنا}}",
       "newHere": "جديد هنا",
       "team": {
-        "title": "فريقك",
-        "managerOf": "مديرك · {unit}",
-        "manager": "مديرك",
-        "beside": "معك في فريق {name}",
-        "besideNoName": "معك في الفريق",
-        "reports": "{count, plural, one {شخص واحد يتبعك} two {شخصان يتبعانك} few {# أشخاص يتبعونك} many {# شخصًا يتبعونك} other {# شخص يتبعونك}}",
-        "reportsNote": "تصلك خططهم للموافقة؛ ولقاءاتهم الفردية في صفحتك الرئيسية",
-        "reportTo": "أنت تتبع {name}",
+        "title": "تعرّف على فريقك",
+        "titleReports": "الأشخاص الذين يتبعونك",
         "yourManager": "مديرك",
-        "you": "أنت"
+        "you": "أنت",
+        "seeAll": "عرض الكل ({count})",
+        "more": "و{count} آخرون",
+        "years": "{count, plural, one {سنة هنا} two {سنتان هنا} few {# سنوات هنا} many {# سنة هنا} other {# سنة هنا}}",
+        "joined": "انضم في {month}",
+        "bookOneOnOne": "احجز أول 1:1 مع {name}"
       },
       "week": {
         "title": "أسبوعك الأول",
-        "photo": "أضف صورتك",
-        "about": "اكتب بضع كلمات عنك",
-        "oneOnOne": "احجز أول لقاء فردي مع {name}",
-        "onProfile": "في ملفك الشخصي",
-        "inOneOnOnes": "في اللقاءات الفردية",
-        "plan": "خطتك لـ {year}",
-        "approvedBy": "اعتمدها {name}",
-        "homeAllYear": "هنا في صفحتك الرئيسية طوال العام"
-      }
+        "progress": "{done} من {total}",
+        "photo": "ضع وجهًا لاسمك",
+        "photoDone": "صورتك موجودة",
+        "about": "قل مرحبًا لفريقك",
+        "aboutDone": "يمكن لفريقك القراءة عنك",
+        "oneOnOne": "قابل {name} وجهًا لوجه",
+        "add": "أضف صورة",
+        "write": "اكتب",
+        "book": "احجز",
+        "oneOnOneOn": "1:1 مع {name} يوم {when}",
+        "aboutSample": "«مرحبًا، أنا {name}. أحب…»",
+        "done": "تم"
+      },
+      "openProfile": "افتح ملفك الشخصي"
     },
     "dayOfJoiner": "{day} · يومك رقم {n}",
     "org": {
       "you": "أنت",
-      "yourManager": "مديرك",
+      "manager": "{name}، مديرك",
       "new": "جديد",
       "sayHi": "قل مرحبا",
       "anniversary": "{context} {day}",
@@ -614,9 +549,8 @@
     "needsCount": "{count, plural, one {أمر واحد بانتظارك} other {# أمور بانتظارك}}",
     "selfReview": {
       "title": "تقييمك الذاتي مفتوح",
-      "due": "الموعد {due}.",
-      "after": "يقيّمك {manager} بعده.",
-      "start": "ابدأ"
+      "titleDue": "تقييمك الذاتي مفتوح، الموعد {due}",
+      "start": "ابدأ تقييمك الذاتي"
     },
     "result": {
       "title": "{round} الخاص بك صدر",
@@ -626,10 +560,39 @@
     "reviewsDue": "تقييمات مستحقة {day}، {count} للكتابة",
     "midYearCheckIns": {
       "title": "{count, plural, other {مراجعات منتصف السنة مع # من فريقك}}",
-      "names": "{names}{count, plural, =0 {} other { و# آخرين}}",
       "put": "أضفها إلى جداول الأعمال",
       "done": "{count, plural, other {على # جداول أعمال}}",
       "retry": "أعد المحاولة"
+    },
+    "tour": {
+      "finished": "انتهت الجولة في Fusion",
+      "modulesTitle": "كل ما يمكنك فتحه",
+      "modulesBody": "Core HR وPerformance مع صفحاتهما. الصفحة الرئيسية دائمًا في الأعلى.",
+      "searchTitle": "ابحث عن أي شخص",
+      "searchBody": "الأشخاص والفرق والصفحات. Ctrl K من أي مكان.",
+      "askTitle": "اسأل Fusion",
+      "askBody": "اسأل بكلمات بسيطة: من ينضم هذا الشهر، كيف تغيّر مديرًا.",
+      "setupTitle": "ابدأ من هنا",
+      "setupBody": "أربع خطوات لإعداد {company}. يضع Fusion علامة على كل خطوة عندما تُنجز فعلًا.",
+      "todayTitle": "صفحتك الرئيسية",
+      "todayBody": "ما ينتظرك اليوم وما هو قادم."
+    },
+    "arrival": {
+      "stage": {
+        "uninvited": "{left, plural, one {شخص واحد جاهز للانضمام إليك} two {شخصان جاهزان للانضمام إليك} few {# أشخاص جاهزون للانضمام إليك} other {# شخصًا جاهزون للانضمام إليك}}",
+        "onTheirWay": "{left, plural, one {شخص واحد في الطريق} two {شخصان في الطريق} few {# أشخاص في الطريق} other {# شخصًا في الطريق}}",
+        "comingIn": "وصل {here} من {total}",
+        "lastFew": "{left, plural, one {بقي شخص واحد فقط} two {بقي شخصان فقط} few {بقي # أشخاص فقط} other {بقي # شخصًا فقط}}",
+        "everyone": "وصلتم جميعًا، {total}"
+      },
+      "invite": "{count, plural, one {دعوة شخص واحد} two {دعوة شخصين} few {دعوة # أشخاص} other {دعوة # شخصًا}}",
+      "who": "من وصل",
+      "firstYear": "إعداد سنتكم الأولى",
+      "remind": "{count, plural, one {تذكير شخص واحد} two {تذكير شخصين} few {تذكير # أشخاص} other {تذكير # شخصًا}}",
+      "reminded": "{count, plural, one {تم تذكير شخص واحد} two {تم تذكير شخصين} few {تم تذكير # أشخاص} other {تم تذكير # شخصًا}}",
+      "remindFailed": "لم تُرسل التذكيرات. حاول مرة أخرى.",
+      "arrived": "وصل {name} للتو",
+      "crowd": "{here} من {total} في Fusion"
     }
   },
   "app": {

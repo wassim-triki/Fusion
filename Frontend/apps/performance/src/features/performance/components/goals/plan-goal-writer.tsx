@@ -113,7 +113,8 @@ function WriterBody({
   const measure = useMeasureFields(
     start?.measure ?? null,
     cycle.startDate,
-    cycle.endDate
+    cycle.endDate,
+    true
   );
   const weightNum = weight.trim() === "" ? null : Math.round(Number(weight));
   const weightOk = weightNum === null || (weightNum > 0 && weightNum <= 100);
@@ -143,20 +144,20 @@ function WriterBody({
   };
 
   return (
-    <div className="grid gap-5 rounded-surface bg-inlay p-5 lg:p-6">
+    <div className="grid gap-5 rounded-surface bg-card p-5 ring-1 ring-border lg:p-6">
       <h3 className="type-section-title text-foreground">{t("title")}</h3>
 
       {ideasLoading ? (
         <div aria-hidden className="grid gap-2.5">
           <span className="flex items-center gap-1.5 type-label text-foreground">
-            <Sparkles aria-hidden className="size-4 text-primary-ink" />
+            <Sparkles aria-hidden className="size-4 text-ai" />
             {t("ideas")}
           </span>
           <div className="grid gap-2.5 sm:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="grid content-start gap-2.5 rounded-inset bg-card px-4 py-3.5"
+                className="grid content-start gap-2.5 rounded-inset bg-inlay px-4 py-3.5"
               >
                 <span className="h-3 w-2/3 animate-pulse rounded-full bg-muted-foreground/15" />
                 <span className="h-4 w-full animate-pulse rounded-full bg-muted-foreground/15" />
@@ -169,7 +170,7 @@ function WriterBody({
       ) : ideas.length ? (
         <div className="grid gap-2.5">
           <span className="flex items-center gap-1.5 type-label text-foreground">
-            <Sparkles aria-hidden className="size-4 text-primary-ink" />
+            <Sparkles aria-hidden className="size-4 text-ai" />
             {t("ideas")}
           </span>
           <div className="grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
@@ -179,7 +180,7 @@ function WriterBody({
                 <div
                   key={idea.title}
                   className={cn(
-                    "flex flex-col gap-2 rounded-inset bg-card px-4 py-3.5",
+                    "flex flex-col gap-2 rounded-inset bg-inlay px-4 py-3.5",
                     used && "shadow-[0_0_0_2px_var(--primary)]"
                   )}
                 >
@@ -231,7 +232,7 @@ function WriterBody({
           placeholder={t("placeholder")}
           onChange={(e) => setTitle(e.target.value)}
           voice="title"
-          className="min-h-0 resize-none bg-card"
+          className="min-h-0 resize-none"
         />
       </div>
 
@@ -242,7 +243,7 @@ function WriterBody({
             value={parentId ?? MINE}
             onValueChange={(id) => setParentId(id === MINE ? null : id)}
           >
-            <SelectTrigger id="plan-goal-toward" className="w-full bg-card">
+            <SelectTrigger id="plan-goal-toward" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -266,7 +267,7 @@ function WriterBody({
         </div>
         <div className="grid content-start gap-2">
           <Label htmlFor="plan-goal-share">{t("share")}</Label>
-          <InputGroup className="bg-card">
+          <InputGroup>
             <InputGroupInput
               id="plan-goal-share"
               inputMode="numeric"

@@ -16,7 +16,7 @@ export const RECORD_PANEL_WIDTH = 480;
 
 /** The frame floating over a stage (the org chart), a step in from its edge. */
 export const recordPanelFloating =
-  "absolute inset-y-3 end-3 z-20 flex max-w-[calc(100%-1.5rem)] cursor-default flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay";
+  "absolute inset-y-3 end-3 z-20 flex h-auto max-w-[calc(100%-1.5rem)] cursor-default flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay";
 
 /** The panel's own element; spread a host's frame (`recordPanelFloating`) through `className`. */
 export function RecordPanel({ className, children, ...rest }: ComponentProps<"aside">) {

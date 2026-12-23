@@ -38,25 +38,15 @@ public sealed class SettingsSectionRegistry(
 
     private static readonly IReadOnlyList<Section> All =
     [
+        // In the order the demo walks them (B-756): brand, then what the HR admin sets up, then the rest.
         // Identity stores the brand and checks the same manage permission on save; its saves are in Identity's audit (B-203).
         new(CoreSettingsSectionIds.Brand, "Brand", null,
             (policy, user) => policy.CanViewOrganizationSettings(user), (policy, user) => policy.CanManageOrganizationSettings(user)),
-        new(CoreSettingsSectionIds.Details, "Details", SettingsSectionIds.Organization,
-            (policy, user) => policy.CanViewOrganizationSettings(user), (policy, user) => policy.CanManageOrganizationSettings(user)),
-        new(CoreSettingsSectionIds.EmployeeFields, "Fields", SettingsSectionIds.PeopleData,
-            (policy, user) => policy.CanViewPeopleDataSettings(user), (policy, user) => policy.CanManagePeopleDataSettings(user)),
-        new(CoreSettingsSectionIds.Lists, "Lists", SettingsSectionIds.Lists,
-            (policy, user) => policy.CanViewPeopleDataSettings(user), (policy, user) => policy.CanManageLists(user)),
-        // The catalogues keep their own history (who added, merged, retired); no settings audit.
-        new(CoreSettingsSectionIds.Jobs, "Jobs", null,
-            (policy, user) => policy.CanViewOrganizationSettings(user) || policy.CanManageJobsAndPlaces(user), (policy, user) => policy.CanManageJobsAndPlaces(user)),
-        new(CoreSettingsSectionIds.Places, "Places", null,
-            (policy, user) => policy.CanViewOrganizationSettings(user) || policy.CanManageJobsAndPlaces(user), (policy, user) => policy.CanManageJobsAndPlaces(user)),
         new(CoreSettingsSectionIds.Roles, "Roles", SettingsSectionIds.AccessPermissions,
             (policy, user) => policy.CanViewAccessProfiles(user), (policy, user) => policy.CanManageAccessProfiles(user)),
         new(CoreSettingsSectionIds.Approvals, "Changes and approvals", SettingsSectionIds.Approvals,
             (policy, user) => policy.CanViewPeopleDataSettings(user), (policy, user) => policy.CanManagePeopleDataSettings(user)),
-        new(CoreSettingsSectionIds.Checklists, "Joining and leaving", null,
+        new(CoreSettingsSectionIds.EmployeeFields, "Fields", SettingsSectionIds.PeopleData,
             (policy, user) => policy.CanViewPeopleDataSettings(user), (policy, user) => policy.CanManagePeopleDataSettings(user)),
         new(CoreSettingsSectionIds.SignIn, "Sign-in", SettingsSectionIds.Provisioning,
             (policy, user) => policy.CanViewProvisioningSettings(user), (policy, user) => policy.CanManageProvisioningSettings(user)),
@@ -67,6 +57,17 @@ public sealed class SettingsSectionRegistry(
             (policy, user) => policy.CanViewOrganizationSettings(user), (policy, user) => policy.CanManageOrganizationSettings(user)),
         new(CoreSettingsSectionIds.ChangeHistory, "Change history", null,
             (policy, user) => policy.CanViewGovernanceSettings(user), null),
+        new(CoreSettingsSectionIds.Lists, "Lists", SettingsSectionIds.Lists,
+            (policy, user) => policy.CanViewPeopleDataSettings(user), (policy, user) => policy.CanManageLists(user)),
+        // The catalogues keep their own history (who added, merged, retired); no settings audit.
+        new(CoreSettingsSectionIds.Jobs, "Jobs", null,
+            (policy, user) => policy.CanViewOrganizationSettings(user) || policy.CanManageJobsAndPlaces(user), (policy, user) => policy.CanManageJobsAndPlaces(user)),
+        new(CoreSettingsSectionIds.Places, "Places", null,
+            (policy, user) => policy.CanViewOrganizationSettings(user) || policy.CanManageJobsAndPlaces(user), (policy, user) => policy.CanManageJobsAndPlaces(user)),
+        new(CoreSettingsSectionIds.Details, "Details", SettingsSectionIds.Organization,
+            (policy, user) => policy.CanViewOrganizationSettings(user), (policy, user) => policy.CanManageOrganizationSettings(user)),
+        new(CoreSettingsSectionIds.Checklists, "Joining and leaving", null,
+            (policy, user) => policy.CanViewPeopleDataSettings(user), (policy, user) => policy.CanManagePeopleDataSettings(user)),
     ];
 
     public IReadOnlyList<FusionSettingsSectionDto> GetVisibleSections(ClaimsPrincipal user)

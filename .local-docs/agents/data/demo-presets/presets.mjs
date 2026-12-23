@@ -26,8 +26,14 @@ export const PRESETS = {
     label: "Fresh",
     summary: "Organization, workforce and accounts (a few invitations still open); competencies set up, no year yet.",
     openInvitations: 12,
-    // Competencies with their ladders, the smallest family left for Nadia to draft live (B-696).
-    plan: (D) => ({ asOf: addDays(D, -30), schedule: (t, ctx) => companySetup(t, ctx, addDays(D, -10)) }),
+    // Nadia adds the sixth rating level and "Client Communication" herself before she sets up the year (B-756).
+    plan: (D) => ({
+      asOf: addDays(D, -30),
+      schedule: (t, ctx) => {
+        companySetup(t, ctx, addDays(D, -10), { live: true });
+        setUpOnStage(t, ctx, addDays(D, -10));
+      },
+    }),
   },
   planning: {
     label: "Planning",

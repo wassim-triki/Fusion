@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { EmployeeFieldSettingsDto, FusionSettingsSection } from "@repo/api";
 
 const mocks = vi.hoisted(() => ({
@@ -18,6 +18,10 @@ vi.mock("@/features/settings/api/use-tenant-settings", () => ({
   useUpdateOrganizationSettings: () => ({ mutateAsync: vi.fn() }),
   useEmployeeFields: () => ({ data: mocks.fields, error: null, refetch: vi.fn() }),
   useUpdateEmployeeFields: () => ({ mutateAsync: vi.fn(), isLoading: false }),
+}));
+vi.mock("@repo/auth", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  useAuth: () => ({ user: null }),
 }));
 vi.mock("@/features/people/api/use-people", () => ({
   usePeople: () => ({ data: { items: [] } }),
@@ -52,25 +56,21 @@ const FIELDS: EmployeeFieldSettingsDto = {
 };
 
 describe("Employee fields", () => {
-  it("shows a view-only reader every value as text, with no inputs or save bar", () => {
+  it("shows a view-only reader who sees each field and who changes it, with nothing to edit", () => {
     mocks.fields = FIELDS;
     render(<EmployeeFieldsSettings section={section("employee-fields", "view")} />);
     expect(screen.getByText("View only")).toBeInTheDocument();
-    expect(screen.queryAllByRole("switch")).toHaveLength(0);
-    expect(screen.getByText("Phone")).toBeInTheDocument();
     expect(screen.getByText("You and HR")).toBeInTheDocument();
-    expect(screen.getByText("Change through Make a change, with a date")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 
-  it("groups fields, exposes audiences, and keeps job facts dated", () => {
+  it("changes a field in its row and adds a ready-made one", () => {
     mocks.fields = FIELDS;
     render(<EmployeeFieldsSettings section={section("employee-fields", "manage")} />);
-    expect(screen.getAllByRole("heading", { name: "About" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: "Personal" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Job" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "New field" })).toBeInTheDocument();
-    expect(screen.getByText("Change through Make a change, with a date")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Required: Phone" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add field" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skills" }));
+    expect(screen.getByRole("button", { name: "Remove Skills" })).toBeInTheDocument();
   });
 });
 

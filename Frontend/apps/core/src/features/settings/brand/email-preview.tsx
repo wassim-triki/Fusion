@@ -16,7 +16,7 @@ export function EmailPreview({
   look,
   label,
   failedLabel,
-  name,
+  to,
   short,
 }: {
   draft: BrandDraftView;
@@ -24,15 +24,15 @@ export function EmailPreview({
   look?: CompanyBrandLookRequest;
   label: string;
   failedLabel: string;
-  /** Shows the viewer's name, which the preview is addressed to, as the field it is for every recipient (B-606). */
-  name?: { from: string; to: string };
+  /** Who it's addressed to: the first person it goes to, greeted by first name, and the line naming everyone. */
+  to?: { first: string; line: string };
   /** Fitted to the email's own height, for a dialog. */
   short?: boolean;
 }) {
   const locale = useLocale();
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
-  const wanted: BrandEmailPreviewRequest = { name: draft.name, color: draft.color, language: draft.language, hasLogo: Boolean(draft.logoSrc), look };
+  const wanted: BrandEmailPreviewRequest = { name: draft.name, color: draft.color, language: draft.language, hasLogo: Boolean(draft.logoSrc), look, recipient: to?.first };
   const key = JSON.stringify(wanted);
   const [request, setRequest] = useState(wanted);
   useEffect(() => {
@@ -49,17 +49,15 @@ export function EmailPreview({
   const logoed = preview.data
     ? preview.data.html.replaceAll(`cid:${preview.data.logoContentId}`, draft.logoSrc ?? "")
     : null;
-  const field = name ? name.to.replace(/[<>&"]/g, "") : "";
-  const html = logoed && name
-    ? logoed.replace(name.from, `<span style="background:#E3EAFC;color:#1D4ED8;border-radius:4px;padding:0 5px;font-weight:600">${field}</span>`)
-    : logoed;
+  const html = logoed;
 
   return (
     <div className="flex flex-col gap-2">
       {preview.data ? (
         <div className="grid min-w-0 gap-0.5" dir={draft.language === "ar" ? "rtl" : "ltr"}>
-          {preview.data.sender ? <p className="truncate type-control-strong">{preview.data.sender}</p> : null}
-          <p className="truncate type-body text-muted-foreground">{preview.data.subject}</p>
+          <p className="truncate type-control-strong">{preview.data.subject}</p>
+          {preview.data.sender ? <p className="truncate type-body text-foreground">{preview.data.sender}</p> : null}
+          {to ? <p className="truncate type-body text-foreground">{to.line}</p> : null}
         </div>
       ) : (
         <Skeleton className="h-10 w-72" />
@@ -77,7 +75,7 @@ export function EmailPreview({
             if (card) setHeight(Math.ceil(card.getBoundingClientRect().bottom) + 18);
           }}
           style={short && height ? { height } : undefined}
-          className={cn("w-full rounded-inset border border-border bg-white", short ? "mx-auto h-[27rem] max-w-[578px]" : "h-[640px]")}
+          className={cn("w-full rounded-inset bg-white", short ? "mx-auto h-[27rem] max-w-[578px]" : "h-[640px]")}
         />
       ) : preview.error ? (
         <p role="alert" className="grid h-[640px] place-items-center rounded-inset border border-border type-body text-muted-foreground">

@@ -123,7 +123,8 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 - **Your menu** (D-82): your face, top right (profile, notifications, language, theme, sign out). The sidebar's foot holds only what earns its place there (B-415).
 - **A record opened from a page** (D-61): a panel over the page it was opened from, Escape and the scrim closing it; the quick look for a record. A goal opens this way in every state, a company goal included.
 - **An entity's panel** (D-122): `RecordPanel` from `@repo/ds/shell`, the Make a change panel's frame: 480 px, a header row (mark, eyebrow, name, one line, close), titled groups under a hairline, actions in a footer. People, open roles and units open in it; on the org chart it floats over the stage in the same frame.
-- **A short task** (D-63): a small dialog over the page (a progress update), saved with a toast and undo.
+- **A short task** (D-63): a small dialog over the page (a progress update), saved with a message and Undo.
+- **A message** (D-191): `toast` from `@repo/ds/toast`, the one dark pill at the bottom centre that says what a click did. One sentence, one at a time, with at most one button (Undo, Retry, Reload). `success` when it went through, `warning` when it went through with something to know or couldn't be done as asked, `error` when it failed. Only for what the page doesn't already show: saving while someone writes is said quietly in the page's header, and speaks up only when it fails. A bar fixed at the bottom of a page carries `data-bottom-bar`, so the pill sits above it. News from someone else is the bell's card, never this.
 - **Steps of a flow** (D-67): where a person stands in a flow they go through (a review round) is a line of its steps, the current one lit with who holds it.
 - **Can't be taken back** (D-72): previewed in place on the page it changes (who it reaches, with faces and counts, and that it's final), then confirmed there. When the press needs a yes first, ask in a dialog (what happens, who is told, the way to keep things as they are); never swap a second button in under the first, where a double click confirms it. **Long work:** a live count as it happens, faces landing as each one is done.
 
@@ -165,7 +166,7 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 
 | Role | Use |
 |---|---|
-| `surface` | cards, grouped settings, standalone rows, alerts, popovers, dialogs, empty states, toasts (size-independent) |
+| `surface` | cards, grouped settings, standalone rows, alerts, popovers, dialogs, empty states (size-independent) |
 | `control` | buttons, inputs, selects, chips, icon buttons, tabs, tooltips, icon wells, containers nested in a padded surface |
 | `control-sm` | controls under 32px tall |
 | `menu` | dropdown, select, combobox, command, navigation-menu panels |
@@ -198,7 +199,7 @@ Controls in one row share a height. A screen doesn't set a control's height or a
 **Actions.** One primary per decision area, visually dominant. Secondary is visibly secondary; quiet actions don't compete; destructive is reserved for real risk and separated from safe actions. Never a row of equal buttons where wording alone sets priority. Icon-only only for conventional actions, always with an accessible name.
 
 **Forms.** Guided, not bureaucratic: meaningful groups, visible labels (placeholders aren't labels), consistent required/optional, validation next to the field. Helper text only for a real constraint, consequence or ambiguity, never to restate the label; a field that keeps needing help needs a better label or control. Long forms use sections, disclosure and steps only for genuine sequential commitment; don't wizard a short form. Make clear whether a change is saved immediately, staged, submitted for approval, destructive or reversible. Reach for conditional fields, inline options, summaries and live previews before stacked `label | input` rows.
-- **Fields are carved in:** an input, textarea or select sits darker than the surface it's on (`Input`, `Textarea` and the DS pickers carry it; never repaint them lighter). (B-227) A picker in a toolbar or a page's header is a control, not a field: `variant="control"` on `SelectTrigger`, `DatePicker` and `DateRangePicker` draws it like a secondary button (B-776).
+- **Fields are carved in:** an input, textarea or select sits darker than the surface it's on (`Input`, `Textarea` and the DS pickers carry it; never repaint them lighter). (B-227) A picker in a toolbar or a page's header is a control, not a field: `variant="control"` on `SelectTrigger`, `DatePicker` and `DateRangePicker` draws it like a quiet (`outline`) button (B-776, B-788).
 - **DS controls only:** dates through `DatePicker` and `Calendar` from `@repo/ds`, never a native `type="date"` input or the browser's calendar (lint-guarded); the same for any primitive the DS has (select, combobox, switch, checkbox).
 
 **Tables.** First-class, built on `<DataTable>` from `@repo/ds/data-table` (TanStack Table v9), never hand-rolled. Use a table when comparison matters; not when hierarchy, sequence or direct manipulation is the point.

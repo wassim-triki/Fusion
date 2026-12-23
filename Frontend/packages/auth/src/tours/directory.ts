@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Home,
   BarChart3,
   CalendarRange,
   FeedbackIcon,
@@ -13,20 +14,23 @@ import {
   Users,
   type IconComponent,
 } from "@repo/ds/icons";
+import { YEAR_SETUP_TOUR } from "../company-setup";
 
-export type TourModule = "core" | "performance";
+/** `home`: the shell's Home, whatever modules the company has. */
+export type TourModule = "home" | "core" | "performance";
 
 /**
  * Who a tour is for, beyond the module: `page`, whoever has its page in the sidebar; `insights`, whoever sees Insights;
- * `coreSettings`, whoever may change Core HR's settings; `manager`, whoever leads a team; `changeManager`, whoever may
- * change or propose someone's manager.
+ * `coreSettings`, whoever may change Core HR's settings; `changeManager`, whoever may change or propose someone's
+ * manager; `yearSetup`, whoever runs the company's years.
  */
 export type TourGate =
+  | "everyone"
   | "page"
   | "insights"
   | "coreSettings"
-  | "manager"
-  | "changeManager";
+  | "changeManager"
+  | "yearSetup";
 
 /**
  * One tour in Learn Fusion and Ask Fusion's list (B-521). The steps live beside the screen, in its app; this is what
@@ -48,6 +52,17 @@ export interface TourEntry {
 }
 
 export const TOUR_DIRECTORY: readonly TourEntry[] = [
+  {
+    id: "home.around",
+    module: "home",
+    page: "/",
+    name: "around",
+    icon: Home,
+    steps: 4,
+    gate: "everyone",
+    about:
+      "Around Fusion, the first tour: the sidebar with every module, search, Ask Fusion, and where to start (the setup guide for an administrator setting the company up, Home for everyone else).",
+  },
   {
     id: "core.change-manager",
     module: "core",
@@ -118,9 +133,19 @@ export const TOUR_DIRECTORY: readonly TourEntry[] = [
     page: "/settings",
     name: "settings",
     icon: Settings,
-    steps: 3,
+    steps: 2,
     gate: "coreSettings",
-    about: "The company's settings: its sections and how to get back.",
+    about: "The company's settings: its sections and the changes made to them.",
+  },
+  {
+    id: YEAR_SETUP_TOUR,
+    module: "performance",
+    page: "/year/setup",
+    name: "yearSetup",
+    icon: CalendarRange,
+    steps: 4,
+    gate: "yearSetup",
+    about: "Set up a performance year: choose the dates, who's in, and the company goals, then launch it.",
   },
   {
     id: "performance.goals",
@@ -149,10 +174,9 @@ export const TOUR_DIRECTORY: readonly TourEntry[] = [
     page: "/feedback",
     name: "feedback",
     icon: FeedbackIcon,
-    steps: 4,
+    steps: 2,
     gate: "page",
-    about:
-      "Feedback: praise, feedback you were asked for, yours, and giving feedback or praise.",
+    about: "Feedback you were asked for, and giving feedback or praise.",
   },
   {
     id: "performance.reviews",
@@ -164,16 +188,6 @@ export const TOUR_DIRECTORY: readonly TourEntry[] = [
     gate: "page",
     about: "Reviews: the reviews you lead, your team's, and review rounds.",
   },
-  {
-    id: "performance.team",
-    module: "performance",
-    page: "/team",
-    name: "performanceTeam",
-    icon: CalendarRange,
-    steps: 2,
-    gate: "manager",
-    about: "The team's performance: the team tree and each person's year.",
-  },
 ];
 
 export const tourEntry = (id: string) =>
@@ -182,5 +196,5 @@ export const tourEntry = (id: string) =>
 /** Where a tour starts from any page: its screen, asked to run it on arrival. */
 export const tourHref = (entry: TourEntry) =>
   entry.page
-    ? `/${entry.module}${entry.page}?tour=${encodeURIComponent(entry.id)}`
+    ? `${entry.module === "home" ? "" : `/${entry.module}`}${entry.page}?tour=${encodeURIComponent(entry.id)}`
     : null;

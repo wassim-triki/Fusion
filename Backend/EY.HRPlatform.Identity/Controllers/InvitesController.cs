@@ -29,6 +29,7 @@ public class InvitesController : ControllerBase
     private readonly IAccessProfileService _accessProfileService;
     private readonly IWorkforceInvitationAcceptanceService _workforceAcceptance;
     private readonly SsoPolicy _ssoPolicy;
+    private readonly Infrastructure.Core.ICoreJoinerTeam _joinerTeam;
 
     public InvitesController(
         AppIdentityDbContext dbContext,
@@ -37,9 +38,11 @@ public class InvitesController : ControllerBase
         ITrainingServiceClient trainingClient,
         IAccessProfileService accessProfileService,
         IWorkforceInvitationAcceptanceService workforceAcceptance,
-        SsoPolicy ssoPolicy)
+        SsoPolicy ssoPolicy,
+        Infrastructure.Core.ICoreJoinerTeam joinerTeam)
     {
         _ssoPolicy = ssoPolicy;
+        _joinerTeam = joinerTeam;
         _dbContext = dbContext;
         _userManager = userManager;
         _configuration = configuration;
@@ -98,6 +101,10 @@ public class InvitesController : ControllerBase
             DeliveryRecordedAt = invite.DeliveryRecordedAt,
             PasswordRequirements = AccountPasswordPolicy.Describe(),
             WaysIn = await _ssoPolicy.WaysInForInvitationAsync(invite.TenantId, invite.Email, administrative: false, HttpContext.RequestAborted),
+            // Only a valid, unused invitation reaches here, and only its own person's team is read.
+            Team = invite.EmployeeId is { } employeeId
+                ? await _joinerTeam.GetAsync(invite.TenantId, employeeId, HttpContext.RequestAborted)
+                : null,
         };
 
         return Ok(ApiResponse<InviteDto>.Success(dto));

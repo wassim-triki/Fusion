@@ -47,22 +47,46 @@ describe("NotificationBell", () => {
     expect(onOpenItem).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
   });
 
-  it("filters by module only when several modules serve notifications", async () => {
-    const core = { key: "core", label: "Core HR", status: "ready" as const };
-    render(
+  it("answers what waits in its row and reacts to praise in place", async () => {
+    const approve = vi.fn();
+    const onReact = vi.fn();
+    const praise = {
+      ...item("3"),
+      kind: "PraiseReceived",
+      badge: "praise" as const,
+      title: "Hana Belhaj praised you",
+      praise: { id: "p1", message: "Thanks for the launch", mine: [] },
+    };
+    const { rerender } = render(
       <NotificationBell
-        items={[item("1"), { ...item("2"), module: "core", title: "Core item" }]}
-        unreadCount={2}
-        modules={[performance, core]}
+        items={[praise]}
+        unreadCount={1}
+        modules={[performance]}
+        waiting={[{ key: "w1", title: "Nour submitted their plan", personName: "Nour Ben Ali", buttons: [{ label: "Approve", primary: true, onClick: approve }] }]}
+        onOpenItem={vi.fn()}
+        onMarkAllRead={vi.fn()}
+        onReact={onReact}
+        now={now}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Notifications/ }));
+    expect(screen.getByText("Waiting on you")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(approve).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: "Celebrate" }));
+    expect(onReact).toHaveBeenCalledWith(expect.objectContaining({ id: "3" }), "Celebrate", true);
+    rerender(
+      <NotificationBell
+        items={[praise]}
+        unreadCount={1}
+        modules={[performance]}
+        waiting={[{ key: "w1", title: "Nour submitted their plan", buttons: [], done: "Plan approved" }]}
         onOpenItem={vi.fn()}
         onMarkAllRead={vi.fn()}
         now={now}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /Notifications/ }));
-    await userEvent.click(screen.getByRole("radio", { name: "Core HR" }));
-    expect(screen.getByText("Core item")).toBeInTheDocument();
-    expect(screen.queryByText("Nour submitted their plan 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Plan approved")).toBeInTheDocument();
   });
 
   it("pops up what arrives and opens it", async () => {

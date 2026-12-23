@@ -74,8 +74,8 @@
   },
   "question": {
     "title": "هل {header} هو {field}؟",
-    "yes": "نعم، هو {field}",
-    "out": "لا، استبعاد {header}",
+    "yes": "نعم",
+    "out": "لا، استبعاده",
     "change": "تغيير",
     "phrase": {
       "employeeNumber": "الرقم الوظيفي",
@@ -102,9 +102,11 @@
       "out": "مستبعد"
     },
     "dates": {
-      "title": "هل يبدأ {example} باليوم؟",
+      "title": "كيف تُكتب التواريخ في {header}؟",
       "dayFirst": "اليوم أولًا",
       "monthFirst": "الشهر أولًا",
+      "dayFirstAs": "اليوم أولًا: {date} هو {reads}",
+      "monthFirstAs": "الشهر أولًا: {date} هو {reads}",
       "dayFirstDone": "تواريخ {header} تبدأ باليوم",
       "monthFirstDone": "تواريخ {header} تبدأ بالشهر"
     },
@@ -192,23 +194,16 @@
     "hint": "انقر على عمود لتغيير معناه"
   },
   "across": {
-    "title": "كيف تترابط الملفات",
-    "managers": "المديرون",
-    "jobs": "الوظائف",
-    "you": "السطر {row} هو أنت",
-    "youDetail": "نفس البريد المهني لحسابك",
-    "places": "المواقع",
+    "title": "ما يصبح عليه ملفك",
     "answered": "إجاباتك",
-    "summary": "{columns} أعمدة · {used} مستخدمة · {out} مستبعدة",
-    "yourFile": "ملفك",
-    "leftOut": "مستبعدة",
-    "inFusion": "في Fusion",
-    "people": "الأشخاص",
-    "units": "الوحدات",
-    "under": "{count} تحت {name}",
-    "atTop": "{name} في القمة",
-    "without": "{count} بدون",
-    "more": "+{count}"
+    "lead": "<f>{people, plural, one {شخص واحد} other {# شخصًا}}</f> في <f>{units, plural, one {قسم واحد} other {# أقسام}}</f>، بقيادة <f>{top}</f>.",
+    "leadNoTop": "<f>{people, plural, one {شخص واحد} other {# شخصًا}}</f> في <f>{units, plural, one {قسم واحد} other {# أقسام}}</f>.",
+    "work": "يعملون في <f>{places}</f> ضمن <f>{jobs, plural, one {وظيفة واحدة} other {# وظيفة}}</f>.",
+    "workNoJobs": "يعملون في <f>{places}</f>.",
+    "out": "<k>{what}</k> {count, plural, one {يبقى} other {تبقى}} خارج الاستيراد.",
+    "count": "{count, plural, one {<b>#</b> شخص} other {<b>#</b> شخصًا}}",
+    "you": "(أنت)",
+    "more": "{count} أخرى"
   },
   "chart": {
     "back": "الملف",
@@ -280,7 +275,10 @@
     "teamAll": "{direct} مباشرون، {total} إجمالاً",
     "teamDirect": "{direct} مباشرون",
     "startsOn": "البدء",
-    "noDate": "لا تاريخ بعد"
+    "noDate": "لا تاريخ بعد",
+    "next": "التالي: {what}",
+    "jobQuestion": "وظيفة واحدة أم اثنتان؟",
+    "holders": "{count, plural, one {شخص واحد} other {# شخصًا}}"
   },
   "check": {
     "theFiles": "الملفات",
@@ -418,7 +416,17 @@
   "settle": {
     "title": "قبل دخولهم",
     "done": "{done} من {total} تمت",
-    "change": "تغيير",
-    "changeOne": "تغيير: {what}"
+    "answered": "تمت الإجابة"
+  },
+  "jobsView": {
+    "families": "عائلات الوظائف",
+    "lead": "رتّب Fusion <f>{titles} مسمّى وظيفيًا</f> في <f>{families} عائلات</f>.",
+    "leadNoFamilies": "وجد Fusion <f>{titles} مسمّى وظيفيًا</f>.",
+    "head": "<b>{jobs}</b> وظيفة، يشغلها <b>{people}</b> شخصًا",
+    "more": "+{count}",
+    "move": "نقل",
+    "moveTo": "نقل {title} إلى",
+    "or": " أو ",
+    "rest": "{count} وظائف أخرى"
   }
 }

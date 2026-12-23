@@ -39,7 +39,7 @@ export function PlanStarters({ starters, taken, onAdd }: {
   return (
     <section className="grid gap-1 rounded-surface bg-card px-6 py-[22px]">
       <div className="flex items-center gap-2 pb-1">
-        <Sparkles aria-hidden className="size-4 text-primary-ink" />
+        <Sparkles aria-hidden className="size-4 text-ai" />
         <h2 className="type-section-title text-foreground">{t("title")}</h2>
         <span className="ms-auto type-body text-muted-foreground">{t("from")}</span>
       </div>

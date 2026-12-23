@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import type { ReactNode } from "react";
-import { performancePaths, type ReviewRoundDto } from "@repo/api";
-import { Button } from "@repo/ds/components/ui/button";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import type { ReviewRoundDto } from "@repo/api";
 import { PageContainer, PageHeader, PageSkeleton, StatusBadge, useBreadcrumbLabel } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
-import { Check, Download, FileText } from "@repo/ds/icons";
+import { FileText } from "@repo/ds/icons";
 import { RecordCycleScope, useWorkspaceContext } from "../../api/use-workspace";
 import { useReviewRound } from "../../api/use-reviews";
 import { ContentUnavailable } from "../content-unavailable";
-import { calibrationHref, reviewHref, withCycle } from "@/lib/performance-routes";
+import { reviewHref, withCycle } from "@/lib/performance-routes";
 import { CountTile, dayLabel } from "./review-parts";
-import { MoveDueDates } from "./move-due-dates";
+import { ExportResults } from "./export-results";
 import { RoundSetup } from "./round-setup";
 import { useRecentRecord } from "@repo/api/react";
 import { useTranslations } from "next-intl";
@@ -23,7 +22,7 @@ import type { Format } from "@repo/ds/lib/use-format";
 import type { Say } from "@/i18n/say";
 import { PageRefusal } from "@repo/auth";
 
-/** One round's page in each state (boards 04–07): setup while Draft, monitoring while running, the outcome once closed. */
+/** One round's page in each state (boards 04–07): setup while Draft, the outcome once closed. While it runs, the Year page. */
 export function RoundPage() {
   const t = useTranslations("reviews.RoundPage");
   const format = useFormat();
@@ -33,35 +32,34 @@ export function RoundPage() {
   const query = useReviewRound(roundId, isAdmin);
   useRecentRecord(
     "performance",
-    query.data ? { label: query.data.name, kind: "Review round", href: `/performance/reviews/rounds/${query.data.id}` } : null,
+    query.data && query.data.state !== "Active" ? { label: query.data.name, kind: "Review round", href: `/performance/reviews/rounds/${query.data.id}` } : null,
   );
   useBreadcrumbLabel(roundId, query.data?.name);
+  // While reviews run, the Year page is where they stand (B-838): old links, search and notifications land there.
+  const router = useRouter();
+  const running = query.data?.state === "Active";
+  const cycleId = query.data?.cycleId ?? null;
+  useEffect(() => { if (running) router.replace(withCycle("/", cycleId)); }, [running, cycleId, router]);
   if (context.isLoading || (isAdmin && query.isLoading)) return <PageSkeleton rows={7} width="wide" label={t("loadingTheRound")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
   if (!isAdmin) return <PageContainer><PageRefusal /></PageContainer>;
   if (query.error) return <ContentUnavailable list="reviews" error={query.error} onRetry={query.refetch} />;
   const round = query.data;
-  if (!round) return <PageSkeleton rows={7} width="wide" label={t("loadingTheRound")} />;
-  const canCalibrate = context.data?.capabilities.canCalibrate ?? false;
+  if (!round || running) return <PageSkeleton rows={7} width="wide" label={t("loadingTheRound")} />;
 
   return (
     <RecordCycleScope cycleId={round.cycleId}>
       <PageContainer width="wide">
         <PageHeader className="mb-4"
-          back={{ href: withCycle("/reviews", round.cycleId), label: t("reviews") }}
+          back={{ href: withCycle("/", round.cycleId), label: round.cycleName }}
           title={<span className="inline-flex flex-wrap items-center gap-3">{round.name}<RoundBadge round={round} /></span>}
           description={describe(round, (key, values) => t(`describe.${key}` as "describe.draft", values as never), format)}
           actions={round.state === "Draft" ? null : (
-            <>
-              {/* The round's results as a spreadsheet (B-434), released or not. */}
-              <Button variant="outline" asChild>
-                <a href={performancePaths.roundResults(round.id)} download><Download className="size-4" aria-hidden />{t("exportResults")}</a>
-              </Button>
-              {round.state === "Active" ? <RunningActions round={round} canCalibrate={canCalibrate} /> : null}
-            </>
+            // The final results as a spreadsheet (B-434); while reviews run, the Year page has the same button.
+            <ExportResults roundId={round.id} name={round.name} />
           )}
         />
-        {round.state === "Draft" ? <RoundSetup round={round} /> : round.state === "Active" ? <RoundRunning round={round} /> : <RoundClosed round={round} />}
+        {round.state === "Draft" ? <RoundSetup round={round} /> : <RoundClosed round={round} />}
       </PageContainer>
     </RecordCycleScope>
   );
@@ -70,88 +68,14 @@ export function RoundPage() {
 /** Sits inside the page title, so it resets to the system face rather than inherit the title's serif. */
 function RoundBadge({ round }: { round: ReviewRoundDto }) {
   const t = useTranslations("reviews.RoundBadge");
-  return round.state === "Active" ? <StatusBadge className="font-sans" tone="warning" dot>{t("running")}</StatusBadge>
-    : round.state === "Draft" ? <StatusBadge className="font-sans" tone="neutral" dot>{t("draft")}</StatusBadge>
+  return round.state === "Draft" ? <StatusBadge className="font-sans" tone="neutral" dot>{t("draft")}</StatusBadge>
     : <StatusBadge className="font-sans" tone="muted" dot>{t("closed")}</StatusBadge>;
 }
 
 function describe(round: ReviewRoundDto, say: Say, format: Format): string {
   if (round.state === "Draft") return say("draft", { cycle: round.cycleName });
-  const people = round.progress ? round.progress.stages.find((s) => s.stage === "ManagerAssessment")?.total ?? 0 : round.outcome?.total ?? 0;
-  if (round.state === "Active")
-    return say("active", { count: people, day: dayLabel(round.launchedAt?.slice(0, 10), format.locale), period: format.range(round.periodStart, round.periodEnd) });
   const period = format.range(round.periodStart, round.periodEnd);
   return round.outcome?.releasedAt ? say("released", { period, day: dayLabel(round.outcome.releasedAt.slice(0, 10), format.locale) }) : period;
-}
-
-// ── Running (board 06) ─────────────────────────────────────────────────────────────
-
-function RunningActions({ round, canCalibrate }: { round: ReviewRoundDto; canCalibrate: boolean }) {
-  const t = useTranslations("reviews.RunningActions");
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <MoveDueDates round={round} />
-      {round.calibrationEnabled && canCalibrate ? (
-        <Button variant="outline" asChild><Link href={withCycle(calibrationHref(round.id), round.cycleId)}>{t("calibration")}</Link></Button>
-      ) : null}
-    </div>
-  );
-}
-
-function RoundRunning({ round }: { round: ReviewRoundDto }) {
-  const tr = useTranslations("reviews.RoundRunning");
-  return (
-    <div className="grid gap-8 lg:grid-cols-2">
-      <section aria-labelledby="activity-heading">
-        <h2 id="activity-heading" className="mb-3 type-meta text-muted-foreground">{tr("roundActivity")}</h2>
-        <Activity round={round} />
-      </section>
-      <section aria-labelledby="config-heading">
-        <h2 id="config-heading" className="mb-3 type-meta text-muted-foreground">{tr("configurationFrozenAtLaunch")}</h2>
-        <FrozenConfiguration round={round} />
-      </section>
-    </div>
-  );
-}
-
-function Activity({ round }: { round: ReviewRoundDto }) {
-  const format = useFormat();
-  const t = useTranslations("reviews.Activity");
-  if (round.activity.length === 0) return <p className="type-body-secondary text-muted-foreground">{t("noActivityYet")}</p>;
-  return (
-    <ol className="space-y-4">
-      {round.activity.slice(0, 6).map((entry, index) => (
-        <li key={`${entry.kind}-${entry.at}-${index}`} className="flex gap-3">
-          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-background"><Check className="size-3" aria-hidden /></span>
-          <div className="min-w-0">
-            <p className="type-label text-foreground">{entry.text}</p>
-            <p className="type-meta text-muted-foreground">{[dayLabel(entry.at.slice(0, 10), format.locale), entry.actorName].filter(Boolean).join(" · ")}</p>
-            {entry.detail ? <p className="mt-0.5 type-body-secondary text-muted-foreground">{entry.detail}</p> : null}
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function FrozenConfiguration({ round }: { round: ReviewRoundDto }) {
-  const t = useTranslations("reviews.FrozenConfiguration");
-  const config = round.configuration;
-  if (!config) return null;
-  const chips: string[] = [
-    ...(config.selfAssessment ? [t("self")] : []),
-    ...(config.peerInput ? [t("peers")] : []),
-    ...(config.objectiveRatings ? [t("objectiveRatings")] : []),
-    ...(config.competencies.length ? [t("competencies", { count: config.competencies.length })] : []),
-    ...(config.questions || config.peerInput ? [t("questions", { length: round.questions.length })] : []),
-    ...(config.potential ? [t("potential")] : []),
-    ...(config.calibration ? [t("calibration")] : []),
-  ];
-  return (
-    <ul className="flex flex-wrap gap-2" aria-label={t("frozenConfiguration")}>
-      {chips.map((chip) => <li key={chip} className="rounded-control bg-card px-2.5 py-1 type-meta-strong text-foreground">{chip}</li>)}
-    </ul>
-  );
 }
 
 // ── Closed (board 07) ──────────────────────────────────────────────────────────────

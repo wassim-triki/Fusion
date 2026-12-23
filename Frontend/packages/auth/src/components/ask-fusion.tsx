@@ -65,6 +65,7 @@ import { useViewAs } from "../view-as";
 import { tourEntry, type TourEntry } from "../tours/directory";
 import { takeTour, useLearnFusion } from "../tours/learn";
 import { useTourBoard } from "../tours/tours";
+import { AROUND_SPOTS } from "../tours/tour-model";
 import {
   buildSuggestions,
   canAskFusion,
@@ -155,11 +156,13 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
   const status = useAssistantStart("", tenantId, userId, true);
   const hello = useMemo(() => pickHello(around.data ?? [], today), [around.data, today]);
 
-  // Home already carries these moments on its own line, so the hello stays off it (B-532).
+  // Home already carries these moments on its own line, so the hello stays off it (B-532); setting the company up
+  // (the import, then inviting people) keeps its corner for its own actions (B-756).
   const pathname = usePathname();
   useEffect(() => {
-    const onHome = window.location.pathname === "/";
-    setHelloHidden(onHome || browserStorage()?.getItem(helloStorageKey(tenantId, userId)) === today);
+    const path = window.location.pathname;
+    const quiet = path === "/" || path.startsWith("/core/import") || path.startsWith("/core/people/invite");
+    setHelloHidden(quiet || browserStorage()?.getItem(helloStorageKey(tenantId, userId)) === today);
   }, [tenantId, userId, today, pathname]);
 
   useEffect(() => {
@@ -201,6 +204,15 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
       : t(short ? "hello.yearsOnShort" : "hello.yearsOn", { name, years: moment.years ?? 1, day: day(moment.date) });
   };
   const showHello = !open && !helloHidden && hello.length > 0 && status.data?.answers === "on";
+  // Once a day: seen on one page, it doesn't follow HR onto the next.
+  useEffect(() => {
+    if (!showHello) return;
+    try {
+      browserStorage()?.setItem(helloStorageKey(tenantId, userId), today);
+    } catch {
+      // Storage blocked: the hello comes back on the next page.
+    }
+  }, [showHello, tenantId, userId, today]);
 
   // The top bar's blurred header is a containing block for `fixed` children, so the bubble, its hello and the window
   // are drawn on the body to sit in the screen's corner (B-507). Nothing to draw on the server.
@@ -248,6 +260,8 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
         type="button"
         aria-label={open && !aside ? t("close") : t("openLabel")}
         aria-expanded={open && !aside}
+        data-tour={AROUND_SPOTS.ask}
+        data-bottom-bar
         onClick={() => {
           if (aside) return setAside(false);
           setOpen((value) => !value);

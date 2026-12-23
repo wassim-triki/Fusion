@@ -22,6 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../components/ui/popover";
+import { Skeleton } from "../components/ui/skeleton";
 import {
   isFilterActive,
   type DataTableDateRange,
@@ -31,6 +32,7 @@ import {
   type DataTableModel,
 } from "./use-data-table";
 import { dateFormatter } from "../lib/dates";
+import { cn } from "../lib/utils";
 
 /*
  * The filter bar: the one way a Fusion table narrows its rows. Every filter is a chip that reads as a
@@ -182,24 +184,34 @@ function FilterChip({
   const [open, setOpen] = useState(false);
   const { operator, text } = describe(field, value, t, locale);
   const FieldIcon = field.icon;
-  const active = field.pinned || isFilterActive(value);
+  const chosen = isFilterActive(value);
+  const active = field.pinned || chosen;
   const valueButton = (
     <button
       type="button"
       disabled={disabled}
       aria-label={active ? t("editFilter", { field: field.label, operator, value: text }) : t("addFilterFor", { field: field.label })}
-      className="disabled:cursor-not-allowed disabled:opacity-50 min-w-0 truncate px-1.5 last:pe-2.5 font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted data-[state=open]:bg-muted"
+      className={cn(
+        "min-w-0 truncate px-1.5 last:pe-2.5 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:bg-muted data-[state=open]:text-foreground",
+        active ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
+      )}
     >
       {active ? text : <span className="inline-flex items-center gap-1.5"><Plus className="size-3.5" aria-hidden />{field.label}</span>}
     </button>
   );
 
   return (
-    <div className={active ? "inline-flex h-control-sm max-w-full items-stretch overflow-hidden rounded-control border border-border bg-card text-sm" : "inline-flex h-control-sm max-w-full items-stretch overflow-hidden rounded-control border border-dashed border-input bg-card text-sm text-muted-foreground"}>
+    // A filter in use sits on a soft tint; the rest stay dashed and quiet.
+    <div
+      className={cn(
+        "inline-flex h-control-sm max-w-full items-stretch overflow-hidden rounded-control border text-sm",
+        chosen ? "border-border bg-primary-tint" : active ? "border-border bg-card" : "border-dashed border-input bg-card"
+      )}
+    >
       {active && <span className="flex items-center gap-1.5 ps-2.5 pe-1.5 text-muted-foreground">
         {FieldIcon ? <FieldIcon className="size-3.5 text-primary-ink" /> : null}
         {field.label}
-        <span className="hidden text-muted-foreground/70 sm:inline">
+        <span className="hidden sm:inline">
           {operator}
         </span>
       </span>}
@@ -234,7 +246,7 @@ function FilterChip({
           type="button"
           aria-label={t("removeFilter", { field: field.label })}
           onClick={() => onChange(undefined)}
-          className="flex w-7 items-center justify-center border-s border-border text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted"
+          className="flex w-7 items-center justify-center text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted"
         >
           <X className="size-3.5" aria-hidden />
         </button>
@@ -364,8 +376,17 @@ function ValueMenu({
           );
         })
       )}
-      {options.length === 0 ? (
-        field.search?.loading ? null : <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("noOptions")}</p>
+      {/* Values already picked show at once; the rest are still on their way. */}
+      {field.search?.loading && options.every((option) => selected.includes(option.value)) ? (
+        <div aria-busy="true">
+          {["w-24", "w-32", "w-20", "w-28", "w-24"].map((width, i) => (
+            <div key={i} className="flex h-9 items-center px-2.5">
+              <Skeleton className={`h-3.5 bg-foreground/15 ${width}`} />
+            </div>
+          ))}
+        </div>
+      ) : options.length === 0 ? (
+        <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("noOptions")}</p>
       ) : total > options.length ? (
         <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("refineOptions", { shown: options.length, total })}</p>
       ) : null}

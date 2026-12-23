@@ -22,15 +22,16 @@ public sealed class CanonicalInvitationRendererTests
     [InlineData(InvitationPurpose.TenantAdministratorRecovery, "Restore administrator access to Atlas Group",
         "Casey, use this link to get your administrator access back.", "Restore access",
         "You received an invitation to restore administrator access to Atlas Group.")]
-    [InlineData(InvitationPurpose.WorkforceAccount, "Welcome to Atlas Group",
-        "Casey, set a password to join your team on Fusion.", "Set up your account",
+    [InlineData(InvitationPurpose.WorkforceAccount, "Welcome to Atlas Group, Casey",
+        "Your team is already on Fusion. Set a password to join them.", "Set up your account",
         "You received an invitation to join Atlas Group.")]
     public void Each_purpose_has_its_own_copy_and_the_same_action_in_both_parts(
         InvitationPurpose purpose, string heading, string lead, string action, string reason)
     {
         var rendered = CanonicalInvitationRenderer.Render(Invite(purpose, recipient: "Casey"));
 
-        Assert.EndsWith(rendered.Subject, heading); // the subject leaves out the name
+        Assert.Contains("Atlas Group", rendered.Subject);
+        Assert.DoesNotContain("Casey", rendered.Subject); // the subject leaves out the name
         Assert.StartsWith(heading, rendered.Text);
         Assert.Contains(lead, rendered.Text);
         Assert.Contains(System.Net.WebUtility.HtmlEncode(lead), rendered.Html);

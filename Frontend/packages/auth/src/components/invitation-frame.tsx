@@ -2,7 +2,9 @@
 
 import { createContext, useContext } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { persistLanguageCookie } from "@repo/api";
+import { persistLanguageCookie, type InviteTeamDto } from "@repo/api";
+import { cn } from "@repo/ds";
+import { personInitials } from "@repo/ds/components/ui/person-avatar";
 import { LanguageMenu } from "@repo/ds/shell";
 import { isLocale } from "@repo/i18n/config";
 import { useSignInBrand } from "../sign-in-brand";
@@ -20,6 +22,7 @@ export function InvitationFrame({
   company,
   companyName = null,
   pending = false,
+  team = null,
   children,
 }: {
   /** The company the address names (B-542). */
@@ -28,6 +31,8 @@ export function InvitationFrame({
   companyName?: string | null;
   /** Still reading the invitation. */
   pending?: boolean;
+  /** Who the person will work with, drawn at the company column's foot (B-756 2.2). */
+  team?: InviteTeamDto | null;
   children: React.ReactNode;
 }) {
   const locale = useLocale();
@@ -41,6 +46,7 @@ export function InvitationFrame({
           (companyName ? { name: companyName, logoUrl: null } : null)
         }
         pending={brand.pending || (pending && Boolean(company))}
+        beside={team ? <InvitationTeam team={team} /> : null}
         language={
           <LanguageMenu
             value={isLocale(locale) ? locale : "en"}
@@ -54,6 +60,63 @@ export function InvitationFrame({
         {children}
       </SignInFrame>
     </JoinHeadingContext.Provider>
+  );
+}
+
+/**
+ * The people waiting for them, on the company's column: the manager by name, then the faces beside them and how many
+ * (or, for someone nobody manages, the people who report to them). Initials only: there's no account yet to load photos.
+ */
+function InvitationTeam({ team }: { team: InviteTeamDto }) {
+  const t = useTranslations("auth.invitation.team");
+  const managerFirst = team.managerName?.trim().split(/\s+/)[0] ?? "";
+  const more = team.peopleCount - team.people.length;
+  return (
+    <div className="flex max-w-[30rem] animate-in flex-col gap-7 fade-in-0 slide-in-from-bottom-2 duration-500 ease-emphasized">
+      {team.managerName ? (
+        <div className="flex items-center gap-4">
+          <TeamFace name={team.managerName} large />
+          <div className="min-w-0">
+            <p className="truncate text-xl font-semibold leading-snug">{team.managerName}</p>
+            <p className="type-body opacity-80">{t("manager")}</p>
+          </div>
+        </div>
+      ) : null}
+      {team.peopleCount > 0 ? (
+        <div className="flex items-center gap-4">
+          <span className="flex -space-x-1 rtl:space-x-reverse">
+            {team.people.map((name) => (
+              <TeamFace key={name} name={name} />
+            ))}
+            {more > 0 ? (
+              <span className="grid size-11 place-items-center rounded-full bg-(--column-fg)/20 text-sm font-semibold tabular-nums ring-[3px] ring-(--column-end)">
+                +{more}
+              </span>
+            ) : null}
+          </span>
+          <p className="text-base leading-snug">
+            {team.reports || !managerFirst
+              ? t(team.reports ? "reports" : "besideNoName", { count: team.peopleCount })
+              : t("beside", { count: team.peopleCount, name: managerFirst })}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function TeamFace({ name, large = false }: { name: string; large?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      title={name}
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full bg-(--column-fg) font-semibold tracking-tight text-(--column) ring-[3px] ring-(--column-end)",
+        large ? "size-16 text-xl" : "size-11 text-sm",
+      )}
+    >
+      {personInitials(name)}
+    </span>
   );
 }
 

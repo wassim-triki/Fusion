@@ -16,8 +16,8 @@ import { SpreadBar } from "../calibration/calibration-spread";
 import { em } from "./year-next";
 import { SeenCard, type SeenCardData } from "./year-round";
 import { ResultsOut } from "./year-launched";
+import { HoldButton } from "@repo/ds/moment";
 
-const HOLD_MS = 1200;
 
 const BATCH = 8;
 
@@ -118,7 +118,7 @@ export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf,
   cards.push({ key: "you", icon: <span className="grid size-7 place-items-center rounded-full bg-card text-muted-foreground"><User aria-hidden className="size-4" /></span>,
     title: t("seen.you"), body: t("seen.youBody") });
   const columns = [
-    { key: "ready", number: out, label: t("ready"), when: t("eachTold"), bar: phase === "running", faces: release.asRatedFaces },
+    { key: "ready", number: Math.min(out, release.asRated), label: t("ready"), when: t("eachTold"), bar: phase === "running", faces: release.asRatedFaces },
     release.lookedAt.length ? { key: "look", number: release.lookedAt.length, label: t("afterALook"),
       when: t("lookedAtSplit", { kept, changed: release.lookedAt.length - kept }) } : null,
     release.toLookAt ? { key: "toLook", number: release.toLookAt, label: t("toLookAt"), when: t("whenLookedAt"),
@@ -149,7 +149,7 @@ export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf,
           </div>
           {phase === "before" ? (
             <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">
-              <HoldButton label={t("hold", { count: affected })} disabled={pending} onHeld={onRelease} />
+              <HoldButton label={t("hold", { count: affected })} aria-label={t("hold", { count: affected })} icon={<Send aria-hidden className="size-4" />} disabled={pending} onHeld={onRelease} className="h-[52px] w-[270px] px-[26px] type-body" />
               {onCancel ? (
                 <Button variant="outline" size="icon" className="size-[52px] rounded-full text-muted-foreground" aria-label={t("notNow")} title={t("notNow")} onClick={onCancel}>
                   <X aria-hidden className="size-[18px]" />
@@ -243,39 +243,6 @@ function Column({ number, label, when, first = false, children }: { number: numb
       {when ? <span className="type-body text-muted-foreground">{when}</span> : null}
       {children ? <div className="mt-3 grid gap-3">{children}</div> : null}
     </div>
-  );
-}
-
-/** Press and hold to confirm something final: the fill runs while held; letting go early stops it. */
-function HoldButton({ label, disabled, onHeld }: { label: string; disabled: boolean; onHeld: () => void }) {
-  const [held, setHeld] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stop = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    setHeld(false);
-  };
-  const start = () => {
-    if (disabled || timer.current) return;
-    setHeld(true);
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      setHeld(false);
-      onHeld();
-    }, HOLD_MS);
-  };
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return (
-    <Button size="lg" disabled={disabled} aria-label={label}
-      className="relative h-[52px] w-[270px] justify-center overflow-hidden px-[26px] type-body select-none touch-none"
-      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
-      onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) { event.preventDefault(); start(); } }}
-      onKeyUp={(event) => { if (event.key === "Enter" || event.key === " ") stop(); }}
-      onContextMenu={(event) => event.preventDefault()}>
-      <i aria-hidden className={cn("absolute inset-0 origin-left bg-black/15 ease-linear rtl:origin-right",
-        held ? "scale-x-100 transition-transform" : "scale-x-0 transition-none")} style={{ transitionDuration: held ? `${HOLD_MS}ms` : undefined }} />
-      <span className="relative inline-flex items-center gap-2"><Send aria-hidden className="size-4" />{label}</span>
-    </Button>
   );
 }
 

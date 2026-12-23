@@ -215,18 +215,16 @@ dotnet run --project EY.HRPlatform.Gateway
 
 > Make sure PostgreSQL is running and the connection strings in `appsettings.Development.json` are correct. Both Identity and Training services auto-migrate and seed on startup.
 
-Before running Gateway locally, set its JWT secret in local user-secrets (not in git):
+Before running the backend locally, create the token key pair. It writes the private key to Identity's `appsettings.Development.json` and the public key to every other service's (none are in git):
 
 ```bash
-cd Backend/EY.HRPlatform.Gateway
-dotnet user-secrets set "Jwt:Secret" "<your-local-dev-secret-min-32-chars>"
+pwsh -File .agents/skills/fusion-dev/scripts/token-keys.ps1
 ```
 
-Before running Identity locally, set its JWT secret and DB connection in local user-secrets (not in git):
+Before running Identity locally, set its DB connection in local user-secrets (not in git):
 
 ```bash
 cd Backend/EY.HRPlatform.Identity
-dotnet user-secrets set "Jwt:Secret" "<your-local-dev-secret-min-32-chars>"
 dotnet user-secrets set "ConnectionStrings:IdentityDb" "Host=localhost;Port=5432;Database=fusion_identity;Username=postgres;Password=root"
 ```
 

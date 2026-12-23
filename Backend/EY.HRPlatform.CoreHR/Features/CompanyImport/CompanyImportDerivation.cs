@@ -273,6 +273,17 @@ public static class CompanyImportDerivation
                     if (parentless.Count > 1) facts.Add(new CompanyImportFact("rootAdded", parentless.Count, 0, snapshot.CompanyName, []));
                 }
             }
+            // The file's own top row for the company the tenant already has (typed Company, or named like it) is that
+            // company, not a unit inside it: its children and people land on the company's top (B-783).
+            else if (parentless.Count == 1 && rows.First(item => item.Key == parentless[0]).Row is var top && IsCompanyRow(top.Type, top.Name, snapshot.CompanyName))
+            {
+                var topKey = parentless[0];
+                units.Remove(topKey);
+                foreach (var unit in units.Values.Where(unit => unit.ParentKey == topKey).ToList()) units[unit.Key] = unit with { ParentKey = rootKey };
+                foreach (var reference in byRef.Where(pair => pair.Value == topKey).Select(pair => pair.Key).ToList()) byRef[reference] = rootKey;
+                rows = rows.Select(item => item.Key == topKey ? (item.Row, rootKey) : item).ToList();
+                parentless.Clear();
+            }
             foreach (var key in parentless) units[key] = units[key] with { ParentKey = rootKey };
             BreakUnitLoops();
             unitHeadRefs = rows.Where(item => item.Row.HeadRef is not null).ToDictionary(item => item.Key, item => item.Row.HeadRef!);
@@ -579,8 +590,10 @@ public static class CompanyImportDerivation
             {
                 var closest = Closest(reference, managerChoices);
                 var options = new List<CheckOption>();
-                if (closest is not null && closest.Value.Key != row.Key) options.Add(new(closest.Value.Key, closest.Value.Name, "closest", false));
-                options.Add(new("none", "none", null, true));
+                // A near match is most likely a misspelling of that person (B-785): Fusion suggests them.
+                var near = closest is not null && closest.Value.Key != row.Key;
+                if (near) options.Add(new(closest!.Value.Key, closest.Value.Name, "closest", true));
+                options.Add(new("none", "none", null, !near));
                 checks.Add(new ProposedCheck($"manager|{row.Key}", "managerMissing", row.Key, row.FullName, reference,
                     options, decisions.Answers.GetValueOrDefault($"manager|{row.Key}")));
             }
@@ -711,8 +724,12 @@ public static class CompanyImportDerivation
                     var key = $"twice|{same.Key}|{field}";
                     var answer = decisions.Answers.GetValueOrDefault(key);
                     if (!checks.Any(check => check.Key == key))
+                    {
+                        // Two files name theirs; in one file the later row is most likely the newer entry, so it's suggested (B-785).
+                        var oneFile = had.Origin.FileId == value.Origin.FileId;
                         checks.Add(new ProposedCheck(key, "twice", same.Key, same.FullName, field,
-                            [new("a", had.Value, $"{had.Origin.FileName}", false), new("b", value.Value, $"{value.Origin.FileName}", false)], answer));
+                            [new("a", had.Value, oneFile ? null : had.Origin.FileName, false), new("b", value.Value, oneFile ? null : value.Origin.FileName, oneFile)], answer));
+                    }
                     if (answer == "b") same.Values[field] = value;
                 }
             }
@@ -893,7 +910,26 @@ public static class CompanyImportDerivation
         => rows.Select(row => Clean(CompanyImportReader.Cell(row, index))).OfType<string>()
             .GroupBy(value => value, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
 
+    private static bool IsCompanyRow(string? type, string name, string company)
+    {
+        if (type is not null && CompanyImportFields.Key(type) is "company" or "societe" or "entreprise" or "group" or "groupe") return true;
+        var (row, ours) = (CatalogName.Normalize(name), CatalogName.Normalize(company));
+        return row.Length > 0 && (ours.StartsWith(row, StringComparison.Ordinal) || row.StartsWith(ours, StringComparison.Ordinal));
+    }
+
+    /// <summary>A name word typed in capitals (BEN AMMAR) in normal case (Ben Ammar); mixed case stays as typed (B-784).</summary>
+    private static string? Cased(string? name)
+        => name is null ? null : string.Join(' ', name.Split(' ').Select(word =>
+            word.Count(char.IsLetter) < 2 || word.Any(char.IsLower) ? word
+                : string.Concat(word.Select((letter, index) => index == 0 || !char.IsLetter(word[index - 1]) ? letter : char.ToLowerInvariant(letter)))));
+
     private static (string? First, string? Last) Names(string? first, string? last, string? full)
+    {
+        var (one, two) = RawNames(first, last, full);
+        return (Cased(one), Cased(two));
+    }
+
+    private static (string? First, string? Last) RawNames(string? first, string? last, string? full)
     {
         if (first is not null || last is not null) return (first, last);
         if (full is null) return (null, null);

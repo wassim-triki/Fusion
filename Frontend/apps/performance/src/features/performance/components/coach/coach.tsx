@@ -19,9 +19,8 @@ export function CoachTrigger({
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="ai"
       size="sm"
-      className="h-7 gap-1.5 px-2 text-primary-ink hover:text-primary-ink"
       onClick={onRun}
       disabled={running}
     >
@@ -59,11 +58,11 @@ export function CoachSuggestion({
       className="mt-2 flex animate-in items-start gap-3 rounded-control border border-border bg-inlay px-3 py-2.5 fade-in-0"
     >
       <Sparkles
-        className="mt-0.5 size-4 shrink-0 text-primary-ink"
+        className="mt-0.5 size-4 shrink-0 text-ai"
         aria-hidden
       />
       <div className="min-w-0 flex-1">
-        <p className="type-meta text-primary-ink">{t("suggested", { label })}</p>
+        <p className="type-meta text-ai">{t("suggested", { label })}</p>
         <div className="mt-0.5 type-body text-foreground">{children}</div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -71,7 +70,7 @@ export function CoachSuggestion({
           type="button"
           size="xs"
           variant="ghost"
-          className="text-primary-ink hover:text-primary-ink"
+          className="text-ai hover:text-ai"
           onClick={onApply}
         >
           {t("apply")}<span className="sr-only"> {t("suggested2", { label })}</span>
@@ -127,7 +126,7 @@ export function CoachField({
           children && "border-t border-border"
         )}
       >
-        <Sparkles className="size-3.5 shrink-0 text-primary-ink" aria-hidden />
+        <Sparkles className="size-3.5 shrink-0 text-ai" aria-hidden />
         <div className="min-w-0 flex-1 type-body text-foreground">
           {suggestion}
         </div>
@@ -135,7 +134,7 @@ export function CoachField({
           type="button"
           size="xs"
           variant="ghost"
-          className="text-primary-ink hover:text-primary-ink"
+          className="text-ai hover:text-ai"
           onClick={onApply}
         >
           {t("apply")}<span className="sr-only"> {t("suggested", { label })}</span>
@@ -172,7 +171,7 @@ export function CoachNothing() {
 export function AiSuggestedTag() {
   const t = useTranslations("coach.AiSuggestedTag");
   return (
-    <span className="ms-1.5 inline-flex items-center gap-1 type-meta text-primary-ink">
+    <span className="ms-1.5 inline-flex items-center gap-1 type-meta text-ai">
       <Sparkles className="size-3" aria-hidden />
       {t("aiSuggested")}
     </span>

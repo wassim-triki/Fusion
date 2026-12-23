@@ -1,190 +1,119 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
-import type { CompanyImportDto, CompanyImportField } from "@repo/api";
+import { useLocale, useTranslations } from "next-intl";
+import type { CompanyImportDto } from "@repo/api";
 import { PersonAvatar, cn } from "@repo/ds";
-import { Spark } from "./import-parts";
-
-/** Where each of the files' meanings lands in Fusion: people, units, managers, jobs, places. */
-const LANDS: Partial<Record<CompanyImportField, number>> = {
-  employeeNumber: 0, personId: 0, firstName: 0, lastName: 0, fullName: 0, preferredName: 0, workEmail: 0, startDate: 0, endDate: 0, status: 0,
-  unit: 1, unitCode: 1, unitName: 1, parentUnit: 1, unitType: 1, unitHead: 1,
-  manager: 2,
-  jobTitle: 3, jobLevel: 3, jobFamily: 3,
-  place: 4,
-};
-const HUE = ["var(--identity-1)", "var(--identity-2)", "var(--identity-3)", "var(--identity-4)", "var(--identity-5)"];
-
-interface Source { key: string; header: string; sample: string | null; to: number | null; ai: boolean }
 
 /**
- * How the files became Fusion (B-600): every column of the files, with a value from the viewer's row, wired to what
- * Fusion made of it; the columns left out say so. Hovering a column or a result follows its wires.
+ * What the file becomes (B-756): one sentence with the company's facts, then its top drawn as people, the head
+ * joined to the leaders under them with their teams' sizes. Hovering a leader follows their line to the top.
  */
 export function FitsFlow({ data }: { data: CompanyImportDto }) {
   const t = useTranslations("companyImport.across");
-  const sources = useMemo(() => {
-    const list: Source[] = [];
-    for (const file of data.files)
-      for (const sheet of file.sheets) {
-        if (sheet.kind === "Unknown") continue;
-        const row = sheet.preview.find((item) => item.me) ?? sheet.preview[0];
-        for (const column of sheet.columns) {
-          if (column.state === "empty") continue;
-          const to = column.field && column.state !== "out" ? LANDS[column.field] ?? null : null;
-          list.push({ key: `${file.id}|${sheet.name}|${column.index}`, header: column.header ?? "", sample: row?.cells[column.index] ?? null, to, ai: column.state === "ai" });
-        }
-      }
-    return list;
-  }, [data.files]);
-  const used = sources.filter((source) => source.to !== null);
-  const out = sources.filter((source) => source.to === null);
+  const locale = useLocale();
+  const { people, units, jobs, rootKey } = data.chart;
 
-  const people = data.chart.people;
-  const faces = [...people].sort((a, b) => b.totalCount - a.totalCount).slice(0, 6);
-  const root = data.chart.units.find((unit) => unit.key === data.chart.rootKey);
-  const underRoot = data.chart.units.filter((unit) => unit.parentKey === data.chart.rootKey).length;
-  const managers = data.facts.find((fact) => fact.kind === "managers");
-  const top = managers?.names[0] ?? null;
-  const families = countBy(data.chart.jobs.map((job) => [job.family, job.count] as const));
-  const places = countBy(people.map((person) => [person.place, 1] as const));
-  const you = people.find((person) => person.you);
-  const suggested = data.chart.jobs.some((job) => job.familySuggested);
-
-  const results: { title: string; count: number; body: ReactNode }[] = [
-    {
-      title: t("people"),
-      count: people.length,
-      body: (
-        <>
-          <span className="flex">{faces.map((face) => <span key={face.key} className="-ms-1.5 rounded-full ring-2 ring-inlay first:ms-0"><PersonAvatar name={face.name} size="xs" /></span>)}</span>
-          {people.length > faces.length ? <span className="type-meta text-muted-foreground">+{people.length - faces.length}</span> : null}
-        </>
-      ),
-    },
-    { title: t("units"), count: data.chart.units.length, body: root ? <span className="type-meta text-muted-foreground">{t("under", { count: underRoot, name: root.name })}</span> : null },
-    {
-      title: t("managers"),
-      count: managers?.count ?? 0,
-      body: top ? (
-        <>
-          <PersonAvatar name={top} size="xs" />
-          <span className="type-meta text-muted-foreground">{t("atTop", { name: top })}{managers && managers.of > managers.count ? ` · ${t("without", { count: managers.of - managers.count })}` : ""}</span>
-        </>
-      ) : null,
-    },
-    { title: t("jobs"), count: data.chart.jobs.length, body: <Pills items={families.map(([name]) => name)} more={(count) => t("more", { count })} /> },
-    { title: t("places"), count: places.length, body: <Pills items={places.map(([name, count]) => `${name} ${count}`)} more={(count) => t("more", { count })} /> },
-  ];
+  const top = useMemo(() => {
+    const roots = people.filter((person) => person.managerKey === null);
+    return roots.sort((a, b) => b.totalCount - a.totalCount)[0] ?? null;
+  }, [people]);
+  const leaders = useMemo(
+    () => (top ? people.filter((person) => person.managerKey === top.key).sort((a, b) => b.totalCount - a.totalCount) : []),
+    [people, top],
+  );
+  // The first level that splits: a file whose company sits inside itself has one unit under the top.
+  const divisions = useMemo(() => {
+    let parent = rootKey, under = units.filter((unit) => unit.parentKey === parent);
+    for (let step = 0; under.length === 1 && step < units.length; step++) [parent, under] = [under[0]!.key, units.filter((unit) => unit.parentKey === under[0]!.key)];
+    return under.length || 1;
+  }, [units, rootKey]);
+  const places = data.chart.places.length ? data.chart.places : [...new Set(people.map((person) => person.place).filter((place): place is string => !!place))];
+  const out = data.files.flatMap((file) => file.sheets.flatMap((sheet) => sheet.columns.filter((column) => column.state === "out" && column.header).map((column) => column.header!)));
+  const list = (items: string[]) => new Intl.ListFormat(locale, { type: "conjunction" }).format(items.length > 3 ? [...items.slice(0, 2), t("more", { count: items.length - 2 })] : items);
+  const fact = (chunks: ReactNode) => <span className="rounded-control-sm bg-primary-tint px-2 whitespace-nowrap text-primary-ink [box-decoration-break:clone]">{chunks}</span>;
+  const kept = (chunks: ReactNode) => <span className="rounded-control-sm bg-inlay px-2 text-foreground [box-decoration-break:clone]">{chunks}</span>;
+  const largest = leaders[0]?.totalCount || 1;
 
   const box = useRef<HTMLDivElement>(null);
-  const [wires, setWires] = useState<{ d: string; to: number }[]>([]);
+  const [lines, setLines] = useState<{ base: string; each: string[] } | null>(null);
   const [lit, setLit] = useState<number | null>(null);
   useLayoutEffect(() => {
     const frame = box.current;
     if (!frame) return;
     const draw = () => {
       const at = frame.getBoundingClientRect();
-      const ends = [...frame.querySelectorAll<HTMLElement>("[data-result]")].map((node) => node.getBoundingClientRect());
-      setWires([...frame.querySelectorAll<HTMLElement>("[data-to]")].flatMap((node) => {
-        const to = Number(node.dataset.to);
-        const a = node.getBoundingClientRect();
-        const b = ends[to];
-        if (!b || !a.width) return [];
-        const x1 = a.right - at.left, y1 = a.top + a.height / 2 - at.top, x2 = b.left - at.left, y2 = b.top + b.height / 2 - at.top, mid = (x1 + x2) / 2;
-        return [{ d: `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`, to }];
-      }));
+      const head = frame.querySelector<HTMLElement>("[data-head]")?.getBoundingClientRect();
+      const faces = [...frame.querySelectorAll<HTMLElement>("[data-face]")].map((node) => node.getBoundingClientRect());
+      // One row only: a wrapped row (narrow screens) is shown without lines.
+      if (!head || !faces.length || faces.some((face) => Math.abs(face.top - faces[0]!.top) > 2)) return setLines(null);
+      const x0 = head.left + head.width / 2 - at.left, y0 = head.bottom - at.top + 10, y1 = faces[0]!.top - at.top - 8, mid = Math.round((y0 + y1) / 2), r = 12;
+      const xs = faces.map((face) => face.left + face.width / 2 - at.left);
+      const left = xs[0]!, right = xs.at(-1)!;
+      // One trunk and one rail; the outer drops turn with a soft corner, the inner ones meet the rail straight.
+      let base = `M${x0} ${y0}V${mid}`;
+      if (xs.length === 1) base += `H${left}V${y1}`;
+      else {
+        base += `M${left} ${y1}V${mid + r}Q${left} ${mid} ${left + r} ${mid}H${right - r}Q${right} ${mid} ${right} ${mid + r}V${y1}`;
+        xs.slice(1, -1).forEach((x) => (base += `M${x} ${mid}V${y1}`));
+      }
+      const each = xs.map((x, index) => {
+        const dir = Math.sign(x - x0), edge = xs.length > 1 && (index === 0 || index === xs.length - 1);
+        return `M${x0} ${y0}V${mid}${edge ? `H${x - dir * r}Q${x} ${mid} ${x} ${mid + r}` : `H${x}`}V${y1}`;
+      });
+      setLines({ base, each });
     };
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(frame);
     return () => observer.disconnect();
-  }, [sources, data.chart]);
+  }, [leaders]);
 
   return (
-    <section className="grid gap-4 rounded-surface bg-card px-[1.375rem] pt-5 pb-6" aria-labelledby="fits-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="fits-title" className="type-section-title text-foreground">{t("title")}</h2>
-        <span className="type-meta text-muted-foreground">{t("summary", { columns: sources.length, used: used.length, out: out.length })}</span>
+    <section className="grid gap-7 rounded-surface bg-card px-7 pt-6 pb-7" aria-labelledby="fits-title">
+      <div className="grid gap-4">
+        <h2 id="fits-title" className="font-editorial text-xl font-medium text-foreground">{t("title")}</h2>
+        <p className="font-editorial text-[1.625rem] leading-[1.55] font-medium text-pretty text-foreground max-md:text-xl">
+          {t.rich(top ? "lead" : "leadNoTop", { people: people.length, units: divisions, top: top?.name ?? "", f: fact })}
+          {places.length ? <> {t.rich(jobs.length ? "work" : "workNoJobs", { places: list(places), jobs: jobs.length, f: fact })}</> : null}
+          {out.length ? <> {t.rich("out", { what: list(out), count: out.length, k: kept })}</> : null}
+        </p>
       </div>
-      <div ref={box} className="relative grid grid-cols-[minmax(0,15rem)_minmax(3rem,1fr)_minmax(0,22rem)] items-start max-md:grid-cols-1" onMouseLeave={() => setLit(null)}>
-        <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible max-md:hidden">
-          {wires.map((wire, index) => (
-            <path key={index} d={wire.d} fill="none" stroke={HUE[wire.to]} strokeWidth={2}
-              className="transition-opacity" opacity={lit === null ? 0.45 : lit === wire.to ? 0.9 : 0.08} />
-          ))}
-        </svg>
-        <div className="relative grid gap-1.5">
-          <Heading>{t("yourFile")}</Heading>
-          {used.map((source) => (
-            <div key={source.key} data-to={source.to} onMouseEnter={() => setLit(source.to)}
-              className={cn("flex min-w-0 items-center gap-2 rounded-control-sm bg-inlay px-2.5 py-1.5 transition-opacity", lit !== null && lit !== source.to && "opacity-40")}>
-              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: HUE[source.to!] }} />
-              <span className="type-code shrink-0 text-xs text-foreground">{source.header}</span>
-              {source.sample ? <span className="min-w-0 truncate type-meta text-muted-foreground">{source.sample}</span> : null}
-              {source.ai ? <Spark className="ms-auto size-3 shrink-0" /> : null}
-            </div>
-          ))}
-          {out.length ? (
-            <>
-              <Heading className="mt-2.5">{t("leftOut")}</Heading>
-              {out.map((source) => (
-                <div key={source.key} className="flex min-w-0 items-center gap-2 rounded-control-sm px-2.5 py-1.5 shadow-[inset_0_0_0_1px_var(--border)]">
-                  <span className="type-code shrink-0 text-xs text-muted-foreground line-through">{source.header}</span>
-                  {source.sample ? <span className="min-w-0 truncate type-meta text-muted-foreground">{source.sample}</span> : null}
-                </div>
-              ))}
-            </>
+
+      {top && leaders.length ? (
+        <div ref={box} className="relative" onMouseLeave={() => setLit(null)}>
+          {lines ? (
+            <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
+              <path d={lines.base} fill="none" strokeWidth={1.5} strokeLinecap="round" className="stroke-border" />
+              {lit !== null && lines.each[lit] ? <path d={lines.each[lit]} fill="none" strokeWidth={1.5} strokeLinecap="round" className="stroke-foreground" /> : null}
+            </svg>
           ) : null}
+          <div className={cn("relative mx-auto flex w-max flex-col items-center text-center", lines ? "mb-12" : "mb-6")}>
+            <span className="rounded-full ring-[5px] ring-card"><PersonAvatar name={top.name} size="xl" /></span>
+            <span className="mt-2.5 text-base font-semibold text-foreground">{top.name}{top.you ? ` ${t("you")}` : ""}</span>
+            <span className="type-meta text-foreground">{top.title}</span>
+            <span data-head className="mt-2 type-meta text-foreground">{t.rich("count", { count: top.totalCount, b: (chunks) => <b className="font-semibold tabular-nums">{chunks}</b> })}</span>
+          </div>
+          <div className="relative grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, 9rem), 1fr))` }}>
+            {leaders.map((leader, index) => (
+              <div key={leader.key} onMouseEnter={() => setLit(index)}
+                className="group flex flex-col items-center rounded-control px-1.5 pt-1 pb-2.5 text-center transition-colors hover:bg-inlay">
+                <span data-face className={cn("rounded-full transition-shadow", leader.you ? "shadow-[0_0_0_2px_var(--color-primary),0_0_0_7px_var(--color-card)] group-hover:shadow-[0_0_0_2px_var(--color-primary),0_0_0_7px_var(--color-inlay)]" : "shadow-[0_0_0_5px_var(--color-card)] group-hover:shadow-[0_0_0_5px_var(--color-inlay)]")}>
+                  <PersonAvatar name={leader.name} size="lg" />
+                </span>
+                <span className="mt-2.5 type-label font-semibold text-foreground">{leader.name}{leader.you ? ` ${t("you")}` : ""}</span>
+                <span className="mt-0.5 type-meta text-foreground">{leader.unitKey === rootKey ? leader.title : leader.unit}</span>
+                <span className="mt-auto flex flex-col items-center gap-2 pt-3.5 type-meta text-foreground">
+                  <span>{t.rich("count", { count: leader.totalCount, b: (chunks) => <b className="font-semibold tabular-nums">{chunks}</b> })}</span>
+                  <span aria-hidden className="h-[3px] w-[4.75rem] overflow-hidden rounded-full bg-border">
+                    <span className="block h-full rounded-full bg-primary" style={{ width: `${(leader.totalCount / largest) * 100}%` }} />
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
-        <div />
-        <div className="relative grid gap-2 max-md:mt-4">
-          <Heading>{t("inFusion")}</Heading>
-          {results.map((result, index) => (
-            <div key={result.title} data-result onMouseEnter={() => setLit(index)}
-              className={cn("grid gap-2 rounded-control bg-inlay px-3.5 py-3 transition-[opacity,box-shadow]", lit !== null && lit !== index && "opacity-40")}
-              style={lit === index ? { boxShadow: `0 0 0 2px ${HUE[index]}` } : undefined}>
-              <span className="flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tabular-nums" style={{ color: HUE[index] }}>{result.count}</span>
-                <span className="type-label font-semibold text-foreground">{result.title}</span>
-                {index === 3 && suggested ? <Spark className="size-3" /> : null}
-              </span>
-              {result.body ? <span className="flex min-w-0 flex-wrap items-center gap-2">{result.body}</span> : null}
-            </div>
-          ))}
-          {you ? (
-            <div className="mt-1 flex items-center gap-2.5 rounded-control px-3.5 py-2.5 shadow-[inset_0_0_0_1px_var(--border)]">
-              <PersonAvatar name={you.name} size="sm" />
-              <span className="grid">
-                <span className="type-label font-semibold text-foreground">{t("you", { row: you.from.split(" · ").at(-1) ?? "" })}</span>
-                <span className="type-meta text-muted-foreground">{t("youDetail")}</span>
-              </span>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      ) : null}
     </section>
   );
-}
-
-function Heading({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase", className)}>{children}</span>;
-}
-
-/** Four names, then how many more. */
-function Pills({ items, more }: { items: string[]; more: (count: number) => string }) {
-  return (
-    <>
-      {items.slice(0, 4).map((item) => <span key={item} className="rounded-full bg-card px-2 py-0.5 type-meta text-foreground">{item}</span>)}
-      {items.length > 4 ? <span className="type-meta text-muted-foreground">{more(items.length - 4)}</span> : null}
-    </>
-  );
-}
-
-/** Totals per name, largest first; nameless ones dropped. */
-function countBy(pairs: (readonly [string | null, number])[]): [string, number][] {
-  const totals = new Map<string, number>();
-  for (const [name, count] of pairs) if (name) totals.set(name, (totals.get(name) ?? 0) + count);
-  return [...totals].sort((a, b) => b[1] - a[1]);
 }

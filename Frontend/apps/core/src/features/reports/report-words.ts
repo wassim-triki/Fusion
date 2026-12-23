@@ -16,7 +16,7 @@ export function useReportWords(fields: ReportFieldDto[] = []) {
     const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const field = (key: string) => {
       const known = fields.find((f) => f.key === key);
-      if (key.startsWith("field:") || isPerformanceField(key)) return known?.label ?? key.replace(/^field:/, "");
+      if (key.startsWith("field:")) return known?.label ?? key.replace(/^field:/, "");
       // The server names this one with the company's own word for its top level.
       if (key === "division" && known) return t(`field.${known.label.toLowerCase() as "division"}`);
       return t(`field.${key as "name"}`);

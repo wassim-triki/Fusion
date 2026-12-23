@@ -68,3 +68,12 @@ it("someone who can't set it up reads why, sees the stops without dates, and has
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
 });
+
+it("hands the Year tour over to the setup tour", () => {
+  m.running = "performance.year";
+  render(<NoYear draftName={null} administers />);
+
+  expect(screen.getByRole("link", { name: "Set up the year" }).getAttribute("href")).toBe(
+    "/year/setup?tour=performance.year-setup"
+  );
+});

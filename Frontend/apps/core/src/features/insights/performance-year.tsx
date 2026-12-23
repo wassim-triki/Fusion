@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, PersonAvatar } from "@repo/ds";
+import { Button } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { Bell, Check } from "@repo/ds/icons";
 import { useFormat } from "@repo/ds/lib/use-format";
@@ -23,7 +23,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Figure, InsightCard, useTip } from "./insights-frame";
+import { Figure, InsightCard, InsightFace, useTip } from "./insights-frame";
 
 type Open = (title: string, query: InsightsPeopleQuery) => void;
 
@@ -95,11 +95,13 @@ export function endFindings(end: InsightsEndDto) {
 export function PerformanceYear({
   data,
   open,
+  openGoal,
   refetch,
   scoped,
 }: {
   data: InsightsDto;
   open: Open;
+  openGoal: (goalId: string) => void;
   refetch: () => void;
   scoped: boolean;
 }) {
@@ -161,6 +163,8 @@ export function PerformanceYear({
       : []),
     { date: data.endDate, label: t("pinEnd", { date: day(data.endDate) }) },
   ];
+  // Results can go out before the year's last day: until then a goal is on pace or not, never missed.
+  const over = data.asOf.slice(0, 10) > data.endDate.slice(0, 10);
   const companyMet = data.companyGoals.filter((g) => g.grade >= 1).length;
   const ahead = data.companyGoals.filter(
     (g) => g.progress !== null && g.progress >= g.pace
@@ -218,8 +222,10 @@ export function PerformanceYear({
               />
               {data.companyGoals.length ? (
                 <Figure
-                  value={companyMet}
-                  what={t("figCompanyMet", { count: data.companyGoals.length })}
+                  value={over ? companyMet : ahead}
+                  what={t(over ? "figCompanyMet" : "figCompanyOnPace", {
+                    count: data.companyGoals.length,
+                  })}
                 />
               ) : null}
               <Figure
@@ -227,6 +233,7 @@ export function PerformanceYear({
                 what={t("figCalibration", { count: end.calibration.changed })}
                 people={changed.map((r) => ({
                   key: r.employeeId,
+                  employeeId: r.employeeId,
                   name: r.name,
                 }))}
               />
@@ -273,10 +280,18 @@ export function PerformanceYear({
         </div>
       </section>
 
-      {data.companyGoals.length ? <CompanyGoals data={data} /> : null}
+      {data.companyGoals.length ? (
+        <CompanyGoals data={data} openGoal={openGoal} />
+      ) : null}
       {end && end.rated.length ? <Ratings end={end} open={open} /> : null}
       <GoalsGot data={data} clock={clock} open={open} />
-      <WorthALook data={data} open={open} refetch={refetch} scoped={scoped} />
+      <WorthALook
+        data={data}
+        open={open}
+        openGoal={openGoal}
+        refetch={refetch}
+        scoped={scoped}
+      />
       {end && !scoped ? <NextYear data={data} /> : null}
     </>
   );
@@ -516,7 +531,13 @@ function YearLine({
 }
 
 /** The company's goals as rows: owner, goal and its teams, its line through the year, where it stands. */
-function CompanyGoals({ data }: { data: InsightsDto }) {
+function CompanyGoals({
+  data,
+  openGoal,
+}: {
+  data: InsightsDto;
+  openGoal: (goalId: string) => void;
+}) {
   const t = useTranslations("insights.performance.story");
   const format = useFormat();
   return (
@@ -558,22 +579,28 @@ function CompanyGoals({ data }: { data: InsightsDto }) {
             >
               <span className="flex min-w-0 items-center gap-2.5 type-label font-semibold">
                 {goal.ownerName ? (
-                  <PersonAvatar name={goal.ownerName} size="sm" />
+                  <InsightFace
+                    name={goal.ownerName}
+                    employeeId={goal.ownerId}
+                    size="sm"
+                  />
                 ) : null}
                 <span className="truncate">{goal.ownerName}</span>
               </span>
               <div className="min-w-0 space-y-2">
-                <a
-                  href={`/performance/goals?cycle=${data.cycleId}&objective=${goal.id}`}
-                  className="type-panel-title outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                <button
+                  type="button"
+                  onClick={() => openGoal(goal.id)}
+                  className="rounded-detail text-start type-panel-title outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {goal.title}
-                </a>
+                </button>
                 {goal.teams.length ? (
                   <span className="flex items-center gap-2.5 type-label font-medium">
                     <span className="flex -space-x-1.5">
                       {goal.teams.slice(0, 4).map((team) => (
-                        <PersonAvatar
+                        <InsightFace
+                          employeeId={team.ownerId}
                           key={`${team.ownerId}-${team.name}`}
                           name={team.ownerName ?? team.name}
                           size="xs"
@@ -1141,11 +1168,13 @@ function GoalsGot({
 function WorthALook({
   data,
   open,
+  openGoal,
   refetch,
   scoped,
 }: {
   data: InsightsDto;
   open: Open;
+  openGoal: (goalId: string) => void;
   refetch: () => void;
   scoped: boolean;
 }) {
@@ -1183,7 +1212,7 @@ function WorthALook({
         {t("reminded")}
       </span>
     ) : (
-      <Button
+      <Button pending={sent[key] === "busy"}
         size="sm"
         disabled={sent[key] === "busy"}
         onClick={() => void send(key, who)}
@@ -1201,26 +1230,40 @@ function WorthALook({
     key: string;
     figure: string;
     text: string;
-    faces?: string[];
+    faces?: { name: string; id: string }[];
     action?: ReactNode;
   }[] = [];
   const end = data.end;
   if (end) {
     const found = endFindings(end);
+    const waiting = data.participants - end.acknowledgements.released;
+    if (waiting > 0) {
+      rows.push({
+        key: "waiting",
+        figure: String(waiting),
+        text: t("findWaiting", { count: waiting }),
+        action: (
+          <Button size="sm" variant="outline" asChild>
+            <a href="/performance/year">{t("openYear")}</a>
+          </Button>
+        ),
+      });
+    }
     if (found.team) {
+      const kept = found.team.members.filter((m) => m.keptInCalibration).length;
       rows.push({
         key: "team",
         figure: format.number(found.team.average, { maximumFractionDigits: 1 }),
-        text: t(
-          found.team.average > found.company ? "findTeamHigh" : "findTeamLow",
-          {
-            name: found.team.name,
-            company: format.number(found.company, { maximumFractionDigits: 1 }),
-          }
-        ),
+        text: t(kept ? "findTeamKept" : "findTeam", {
+          name: found.team.name,
+          company: format.number(found.company, { maximumFractionDigits: 1 }),
+          count: kept,
+        }),
         faces: [
-          found.team.name,
-          ...found.team.members.slice(0, 3).map((m) => m.name),
+          { name: found.team.name, id: found.team.managerId },
+          ...found.team.members
+            .slice(0, 3)
+            .map((m) => ({ name: m.name, id: m.employeeId })),
         ],
         action: see(t("seeTeam"), () =>
           open(t("teamOf", { name: found.team!.name }), {
@@ -1282,7 +1325,10 @@ function WorthALook({
           count: people.length,
           managers: data.notUpdatedByManager.length,
         }),
-        faces: data.notUpdatedByManager.slice(0, 4).map((m) => m.name),
+        faces: data.notUpdatedByManager.slice(0, 4).map((m) => ({
+          name: m.name,
+          id: m.managerId,
+        })),
         action: remind("updates", t("remindThem", { count: people.length }), {
           employeeIds: people,
         }),
@@ -1307,14 +1353,17 @@ function WorthALook({
             .map((r) => r.team.name)
             .join(", "),
         }),
-        faces: risky.slice(0, 4).map((r) => r.team.ownerName ?? r.team.name),
+        faces: risky.slice(0, 4).map((r) => ({
+          name: r.team.ownerName ?? r.team.name,
+          id: r.team.ownerId,
+        })),
         action: (
-          <Button size="sm" variant="outline" asChild>
-            <a
-              href={`/performance/goals?cycle=${data.cycleId}&objective=${goal.id}`}
-            >
-              {t("openGoal")}
-            </a>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => openGoal(goal.id)}
+          >
+            {t("openGoal")}
           </Button>
         ),
       });
@@ -1347,10 +1396,11 @@ function WorthALook({
               <p className="type-body font-medium">{row.text}</p>
               {row.faces?.length ? (
                 <span className="flex -space-x-1.5">
-                  {row.faces.map((name) => (
-                    <PersonAvatar
-                      key={name}
-                      name={name}
+                  {row.faces.map((face) => (
+                    <InsightFace
+                      key={face.id}
+                      name={face.name}
+                      employeeId={face.id}
                       size="xs"
                       className="ring-2 ring-card"
                     />

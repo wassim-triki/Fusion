@@ -7,6 +7,10 @@ export interface WelcomePersonDto {
   displayName: string;
   jobTitle: string | null;
   photoUrl: string | null;
+  /** What they wrote about themselves. */
+  about?: string | null;
+  /** When their employment began (ISO date). */
+  startedOn?: string | null;
 }
 /** The one message HR writes for every joiner, and who wrote it. */
 export interface WelcomeMessageDto {

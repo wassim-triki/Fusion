@@ -149,7 +149,7 @@ export function Segmented<T extends string>({
           className={cn(
             "inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
             views
-              ? "h-control rounded-full px-3.5 type-label hover:bg-foreground/5 data-[state=checked]:bg-primary-tint data-[state=checked]:text-primary-ink data-[state=checked]:[&_svg]:text-primary-ink [&_svg]:size-4"
+              ? "h-control rounded-full px-3.5 type-label hover:bg-foreground/5 data-[state=checked]:bg-primary-tint data-[state=checked]:font-semibold data-[state=checked]:text-primary-ink data-[state=checked]:hover:bg-primary-tint data-[state=checked]:[&_svg]:text-primary-ink [&_svg]:size-4"
               : cn(
                   "data-[state=checked]:bg-primary data-[state=checked]:font-semibold data-[state=checked]:text-primary-foreground data-[state=checked]:[&_svg]:text-primary-foreground group-data-[placed=true]/segmented:data-[state=checked]:bg-transparent",
                   size === "sm"

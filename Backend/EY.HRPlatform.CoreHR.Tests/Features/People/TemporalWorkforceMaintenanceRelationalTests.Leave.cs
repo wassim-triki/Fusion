@@ -138,6 +138,15 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             var applies = await requests.ProposeAsync(ctx.KarimKey, new ProposeChangeRequest(
                 Leave: new LeaveChangeRequest(annual, Today.AddDays(40), Today.AddDays(41))), AminaProposes(ctx), default);
             Assert.NotNull(applies.Value.Change);
+
+            // Karim hears each leave; Amina, who asked for the approved one, hears only of its approval until HR cancels it.
+            async Task<List<(Guid, CoreNotificationKind)>> ToldAsync(Guid changeId) => (await db.Notifications.AsNoTracking()
+                .Where(item => item.ChangeId == changeId).ToListAsync()).Select(item => (item.RecipientEmployeeId, item.Kind)).ToList();
+            var leaveId = approved.Value.AppliedChangeId!.Value;
+            Assert.Equal([(ctx.KarimId, CoreNotificationKind.YourLeave)], await ToldAsync(leaveId));
+            Assert.True((await CancelAsync(db, ctx, leaveId)).IsSuccess);
+            Assert.Equal(new[] { ctx.AminaId, ctx.KarimId }.Order(), (await ToldAsync(leaveId))
+                .Where(item => item.Item2 == CoreNotificationKind.ChangeCancelled).Select(item => item.Item1).Order());
         });
 
     private static Guid LeaveType(CoreHRDbContext db, Guid tenantId, string label)

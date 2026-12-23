@@ -133,6 +133,8 @@ export interface FusionNotification {
   occurredAt: string;
   href: string;
   readAt?: string | null;
+  /** On praise notifications while the praise stands: its words and the reader's own reactions (B-808). */
+  praise?: { id: string; message: string; mine: string[] } | null;
 }
 
 export interface FusionNotificationPage {

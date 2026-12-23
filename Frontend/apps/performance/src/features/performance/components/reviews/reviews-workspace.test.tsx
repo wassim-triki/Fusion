@@ -1,15 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewsWorkspaceDto } from "@repo/api";
 import { ReviewsWorkspace } from "./reviews-workspace";
 
-const state = vi.hoisted(() => ({ data: null as ReviewsWorkspaceDto | null, error: null as Error | null }));
+const state = vi.hoisted(() => ({ data: null as ReviewsWorkspaceDto | null, error: null as Error | null, remind: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../api/use-workspace", () => ({ useSelectedCycleId: () => "cycle-1" }));
 vi.mock("../../api/use-review-work", () => ({
   useReviewsWorkspace: () => ({ data: state.data, error: state.error, refetch: vi.fn() }),
   useDownloadReviewPdf: () => vi.fn(),
-  useReviewActions: () => ({ nudge: { mutateAsync: vi.fn(), isLoading: false } }),
+  useRemindSelfReviews: () => ({ mutateAsync: state.remind, isLoading: false }),
 }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
 
@@ -59,25 +59,27 @@ describe("Reviews workspace", () => {
     expect(screen.getByText("Exceeds expectations")).toBeTruthy();
   });
 
-  it("heads a reviewer's page with where their reviews stand and lists the team with one action each", () => {
+  it("heads a reviewer's page with the next review and their own, and reminds everyone still to send theirs", async () => {
     state.data = workspace({
       own: { ...own, reviewerName: "Amira Khelifi" },
       toWrite: [
         row("Aicha Bouazizi", { state: "ManagerAssessment", selfStep: "Submitted", selfSubmittedAt: "2099-09-08T10:00:00Z", reviewStep: "ReadyToWrite", nextAction: "WriteReview", peerAnswered: 3 }),
-        row("Tarek Ayari", { daysLate: 2 }),
+        row("Tarek Ayari"),
+        row("Salma Mrad"),
       ],
     });
     render(<ReviewsWorkspace />);
     expect(screen.getByText(/^Year-end review, due /)).toBeTruthy();
-    expect(screen.getByText(/1 waiting on a self-review/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Write Aicha's" }).getAttribute("href")).toContain("/reviews/r-Aicha%20Bouazizi");
-    expect(screen.getByText(/^Not in, due /)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Nudge" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Write" }).getAttribute("href")).toContain("/reviews/r-Aicha%20Bouazizi");
+    expect(screen.getByRole("heading", { name: "Your self-review" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remind all 2" }));
+    await waitFor(() => expect(state.remind).toHaveBeenCalledWith(["r-Tarek Ayari", "r-Salma Mrad"]));
   });
 
-  it("leads HR's page with the running round and lists the cycle's rounds", () => {
+  it("shows HR their own review, not the company's (B-838)", () => {
     state.data = workspace({
-      canAdminister: true,
+      canAdminister: true, own,
+      sessions: [{ roundId: "round-1", roundName: "Year-end review", toLookAt: 6 }],
       rounds: [{
         roundId: "round-1", name: "Year-end review", state: "Active", launchedAt: "2099-09-01T08:00:00Z", periodStart: "2098-10-01", periodEnd: "2099-08-31",
         people: 142, components: 7, calibrationEnabled: true, selfAssessmentDue: "2099-09-15", peerInputDue: "2099-09-15", managerAssessmentDue: "2099-09-22",
@@ -91,8 +93,8 @@ describe("Reviews workspace", () => {
       }],
     });
     render(<ReviewsWorkspace />);
-    expect(screen.getByRole("heading", { name: "Year-end review" })).toBeTruthy();
-    expect(screen.getByText("54 still open")).toBeTruthy();
-    expect(screen.getByText("38 ready to write")).toBeTruthy();
+    expect(screen.queryByText("54 still open")).toBeNull();
+    expect(screen.queryByText("6 ratings to check")).toBeNull();
+    expect(screen.getAllByRole("link").some((link) => link.getAttribute("href")?.includes("/reviews/r-aicha"))).toBe(true);
   });
 });

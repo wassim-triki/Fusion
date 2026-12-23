@@ -146,9 +146,7 @@
     "couldNotWithdrawTheRequest": "تعذّر سحب الطلب."
   },
   "RequestBand": {
-    "askedForAnUpdate": "طلب {requestedByName} تحديثًا",
-    "recordingProgressAnswersIt": "تسجيل التقدم يجيب عنه.",
-    "recordProgress": "تسجيل التقدم"
+    "askedForAnUpdate": "طلب {requestedByName} تحديثًا"
   },
   "ObjectiveRequestMarker": {
     "asked": "طلب {value} · {formatDate}"

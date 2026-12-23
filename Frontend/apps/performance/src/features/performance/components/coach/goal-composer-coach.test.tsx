@@ -9,7 +9,7 @@ const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("../../api/use-performance", () => ({ useApis: () => ({ performance: { coachObjective } }) }));
 vi.mock("../../api/use-workspace", () => ({ useWorkspaceContext: () => ({ data: { capabilities } }) }));
 vi.mock("@/features/performance/api/performance-failure", () => ({ reportPerformanceFailure: vi.fn() }));
-vi.mock("sonner", () => ({ toast }));
+vi.mock("@repo/ds/toast", () => ({ toast }));
 
 const cycle = {
   id: "c1", name: "FY2026", startDate: "2026-01-01", endDate: "2026-12-31", planningDeadline: "2026-02-01",

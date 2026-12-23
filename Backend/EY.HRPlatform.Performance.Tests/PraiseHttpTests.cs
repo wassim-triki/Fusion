@@ -80,6 +80,12 @@ public sealed class PraiseHttpTests
         Assert.Equal("Leila Baccouche praised Nour Trabelsi and Sami Kefi for Ownership", karims.EnglishTitle());
         Assert.Equal($"/performance/feedback?tab=praise#praise-{id}", karims.Href);
         Assert.DoesNotContain(notifications, n => n.RecipientEmployeeId == w.Leila);
+        // The bell quotes the praise and carries the reader's own reaction, so it's reacted to in place (B-808).
+        Assert.Equal(HttpStatusCode.OK, (await w.As(w.Nour).PutAsync($"/api/performance/praise/{id}/reactions/Celebrate", null)).StatusCode);
+        var bell = (await w.As(w.Nour).GetFromJsonAsync<JsonElement>("/api/performance/notifications")).GetProperty("data")
+            .GetProperty("items").EnumerateArray().Single().GetProperty("praise");
+        Assert.Equal("You ran the cut-over with zero downtime", bell.GetProperty("message").GetString());
+        Assert.Equal(["Celebrate"], bell.GetProperty("mine").EnumerateArray().Select(kind => kind.GetString()).ToArray());
         // Removing the value later keeps its name on praise already given.
         var value = await db.CompanyValues.SingleAsync(c => c.Id == w.Ownership);
         value.Remove(DateTime.UtcNow);

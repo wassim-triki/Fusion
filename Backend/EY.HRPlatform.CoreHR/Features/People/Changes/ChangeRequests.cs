@@ -364,12 +364,14 @@ public sealed class ChangeRequestService(
                 var staged = request.Kind switch
                 {
                     WorkforceChangeRequestKind.JobChange => await changes.StageJobChangeAsync(subject,
-                        JsonSerializer.Deserialize<JobChangeRequest>(request.PayloadJson, Json)!, requester, canManageEmployees: true, cancellationToken),
+                        JsonSerializer.Deserialize<JobChangeRequest>(request.PayloadJson, Json)!, requester, canManageEmployees: true, cancellationToken,
+                        request.RequestedByEmployeeId),
                     WorkforceChangeRequestKind.Leave => await changes.StageLeaveAsync(subject,
                         JsonSerializer.Deserialize<LeaveChangeRequest>(request.PayloadJson, Json)!, requester, cancellationToken,
                         request.RequestedByEmployeeId),
                     _ => await changes.StageEndEmploymentAsync(subject,
-                        JsonSerializer.Deserialize<EndEmploymentChangeRequest>(request.PayloadJson, Json)!, requester, cancellationToken),
+                        JsonSerializer.Deserialize<EndEmploymentChangeRequest>(request.PayloadJson, Json)!, requester, cancellationToken,
+                        request.RequestedByEmployeeId),
                 };
                 if (staged.IsFailure)
                 {

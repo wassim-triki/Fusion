@@ -83,7 +83,7 @@ public static class ReviewPdfRenderer
 
                     column.Item().Column(head =>
                     {
-                        head.Item().Text(subject ? $"Your {review.ReviewRoundName}" : $"{review.SubjectDisplayName}'s {review.ReviewRoundName}")
+                        head.Item().Text(subject ? review.ReviewRoundName : $"{review.SubjectDisplayName}'s {review.ReviewRoundName}")
                             .FontSize(24).SemiBold().LineHeight(1.1f);
                         var role = string.Join(", ", new[] { review.SubjectJobTitle, review.SubjectOrgUnitName }.Where(v => !string.IsNullOrWhiteSpace(v)));
                         // A copy is printed and passed on: it always says whose it is.
@@ -139,7 +139,7 @@ public static class ReviewPdfRenderer
                         Section(column, subject ? "Your goals" : $"{person}'s goals", body =>
                         {
                             body.Spacing(12);
-                            foreach (var goal in goals)
+                            foreach (var goal in goals.OrderByDescending(Grade))
                                 body.Item().ShowEntire().Column(entry =>
                                 {
                                     entry.Item().Text(goal.Title).SemiBold();
@@ -163,7 +163,7 @@ public static class ReviewPdfRenderer
                         }, graded ? $"{Math.Round(PlanGrade(goals, Grade) * 100)}%" : null);
 
                     if (competencies.Count > 0)
-                        Section(column, subject ? "How you worked" : $"How {person} worked", body =>
+                        Section(column, subject ? "Your skills" : $"{person}'s skills", body =>
                         {
                             foreach (var (item, index) in competencies.Select((item, index) => (item, index)))
                                 body.Item().BorderTop(index > 0 ? 0.5f : 0).BorderColor(Rule).PaddingVertical(8).Row(row =>

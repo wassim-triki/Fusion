@@ -2,53 +2,33 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { FusionWorkItem } from "@repo/api";
-import { usePhoto } from "@repo/api/query";
-import { Button, PersonAvatar } from "@repo/ds";
+import { Button } from "@repo/ds";
 import { Pencil } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
-import { firstName } from "./welcome-model";
+import { BandLine } from "./home-band";
 
 /** The work item that says the viewer's self-review is open (D-160, D-184). */
 export const selfReviewItem = (items: FusionWorkItem[]) => items.find((item) => item.kind === "self-assessment");
 
-/** The band's lead the day the round opens (D-184): the self-review, when it's due, who reads it next, and the way in. */
-export function SelfReviewLead({ item, managerName }: { item: FusionWorkItem; managerName: string | null | undefined }) {
-  const t = useTranslations("home.selfReview");
-  const locale = useLocale();
-  const due = item.dueOn ? dateFormatter({ weekday: "short", day: "numeric", month: "short" }, locale).format(new Date(`${item.dueOn}T12:00:00`)) : null;
-  const manager = managerName ? firstName(managerName) : null;
-  return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-inset bg-inlay py-[18px] ps-[22px] pe-[18px]">
-      <Pencil aria-hidden className="size-[18px] shrink-0 text-primary-ink" />
-      <div className="grid min-w-0 flex-1 gap-1">
-        <p className="font-editorial text-2xl leading-tight text-foreground">{t("title")}</p>
-        <p className="type-label font-semibold text-foreground">{[due ? t("due", { due }) : null, manager ? t("after", { manager }) : null].filter(Boolean).join(" ")}</p>
-      </div>
-      <Button asChild>
-        <a href={item.href}>{t("start")}</a>
-      </Button>
-    </div>
-  );
-}
-
 /** The work item that says the viewer's released result waits to be read and acknowledged (D-188). */
 export const resultItem = (items: FusionWorkItem[]) => items.find((item) => item.kind === "acknowledge-result");
 
-/** The band's lead on results day (D-188): the manager's face, that the review is out, and the way in. */
-export function ResultLead({ item, manager }: { item: FusionWorkItem; manager: { displayName: string; photoUrl: string | null } | null | undefined }) {
-  const t = useTranslations("home.result");
-  const photo = usePhoto(manager?.photoUrl ?? null);
-  const round = item.title.replace(/^.*? your /, "");
+/** The band's line for the thing that is only theirs: the self-review and when it's due, or their result. */
+export function OwnLead({ item }: { item: FusionWorkItem }) {
+  const t = useTranslations("home");
+  const locale = useLocale();
+  if (item.kind === "acknowledge-result") return <BandLine>{t("result.title", { round: item.title.replace(/^.*? your /, "") })}</BandLine>;
+  const due = item.dueOn ? dateFormatter({ weekday: "short", day: "numeric", month: "short" }, locale).format(new Date(`${item.dueOn}T12:00:00`)) : null;
+  return <BandLine>{due ? t("selfReview.titleDue", { due }) : t("selfReview.title")}</BandLine>;
+}
+
+/** Its way in, the band's main button. */
+export function OwnLeadButton({ item }: { item: FusionWorkItem }) {
+  const t = useTranslations("home");
+  const result = item.kind === "acknowledge-result";
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-inset bg-inlay py-[18px] ps-[22px] pe-[18px]">
-      {manager ? <PersonAvatar name={manager.displayName} photo={photo} size="md" /> : null}
-      <div className="grid min-w-0 flex-1 gap-1">
-        <p className="font-editorial text-2xl leading-tight text-foreground">{t("title", { round })}</p>
-        {manager ? <p className="type-label font-semibold text-foreground">{t("from", { manager: firstName(manager.displayName) })}</p> : null}
-      </div>
-      <Button asChild>
-        <a href={item.href}>{t("read")}</a>
-      </Button>
-    </div>
+    <Button asChild>
+      <a href={item.href}>{result ? null : <Pencil data-icon="inline-start" aria-hidden />}{result ? t("result.read") : t("selfReview.start")}</a>
+    </Button>
   );
 }

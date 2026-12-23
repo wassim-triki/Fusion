@@ -30,7 +30,7 @@ public static class RoleHolderRules
     private static bool MatchesOne(AccessProfileRuleCondition condition, CoreRoleFact fact)
         => condition.Kind switch
         {
-            AccessProfileRuleKinds.Department or AccessProfileRuleKinds.Unit => fact.UnitChain.Contains(condition.TargetId),
+            AccessProfileRuleKinds.Unit => fact.UnitChain.Contains(condition.TargetId),
             AccessProfileRuleKinds.Job => fact.JobId == condition.TargetId,
             AccessProfileRuleKinds.Place => fact.PlaceId == condition.TargetId,
             _ => false,

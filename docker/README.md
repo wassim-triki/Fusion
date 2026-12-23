@@ -7,9 +7,7 @@ Docker setup for local development of the EY HR Platform.
 ```bash
 # 1. Copy environment file and configure it
 cp .env.example .env
-# IMPORTANT: Edit .env and set JWT_SECRET to a strong random value
-# Linux/macOS: openssl rand -base64 48
-# Windows PowerShell: [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 }))
+# IMPORTANT: add the token key pair to .env (see Environment Variables below)
 
 # 2. Start all services (use 'docker compose' or 'docker-compose')
 docker compose up -d
@@ -133,17 +131,17 @@ Copy `.env.example` to `.env` and customize:
 |----------|---------|-------------|
 | `POSTGRES_USER` | `fusion` | PostgreSQL username |
 | `POSTGRES_PASSWORD` | `FusionDev123!` | PostgreSQL password |
-| `JWT_SECRET` | `CHANGE_ME` | JWT signing key (min 32 chars) - **must be set** |
+| `JWT_PRIVATE_KEY` | none | Signs user tokens; only Identity gets it - **must be set, never commit it** |
+| `JWT_PUBLIC_KEY` | none | Checks user tokens; every other service gets it - **must be set** |
 | `GATEWAY_PORT` | `5000` | Gateway host port |
 | `FRONTEND_SHELL_PORT` | `3000` | Frontend shell host port |
 
-**Important:** Generate a strong JWT secret before starting:
+**Important:** Generate the token key pair before starting (Git Bash, Linux or macOS):
 ```bash
-# Linux/macOS
-openssl rand -base64 48
-
-# Windows PowerShell
-[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 }))
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out identity.pem
+echo "JWT_PRIVATE_KEY=$(openssl pkcs8 -topk8 -nocrypt -in identity.pem -outform DER | base64 | tr -d '\n')" >> .env
+echo "JWT_PUBLIC_KEY=$(openssl pkey -in identity.pem -pubout -outform DER | base64 | tr -d '\n')" >> .env
+rm identity.pem
 ```
 
 ## Adding a New Service

@@ -13,15 +13,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        // Quiet beside the primary: a hairline on whatever it sits on, filled only under the pointer (B-776).
+        // Quiet beside the primary, never lost in the page: a raised face with its own edge on any surface (B-788).
         outline:
-          "border-border bg-transparent hover:bg-secondary hover:text-foreground aria-expanded:bg-secondary aria-expanded:text-foreground",
+          "border-raised-border bg-raised text-foreground shadow-xs hover:bg-accent aria-expanded:bg-accent",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-foreground/5 hover:text-foreground aria-expanded:bg-foreground/5 aria-expanded:text-foreground",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        // AI writes or suggests: a soft flat tint of its own hue, full strength while it works.
+        ai: "border-ai/25 bg-ai/10 text-ai hover:bg-ai/16 focus-visible:border-ai/50 focus-visible:ring-ai/25 disabled:opacity-100 dark:bg-ai/14 dark:hover:bg-ai/22",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -76,8 +78,11 @@ function Button({
         disabled
         aria-busy
       >
-        <Spinner aria-hidden />
-        {children}
+        <Spinner data-icon="inline-start" aria-hidden />
+        {/* The spinner takes the leading icon's place. */}
+        {React.Children.toArray(children).filter(
+          (child) => !(React.isValidElement<{ "data-icon"?: string }>(child) && child.props["data-icon"] === "inline-start")
+        )}
       </button>
     )
   }

@@ -36,7 +36,7 @@ import {
 } from "@repo/ds/icons";
 import { PersonInitials } from "../people";
 import { ObjectiveStatusBadge } from "../objective-status";
-import { PlanChain, planShares, teamGoalOf } from "./plan-chain";
+import { PlanChain, planShares, teamGoalOf, type GoalOwner } from "./plan-chain";
 
 type Decided = "approved" | "sentBack" | null;
 
@@ -78,7 +78,7 @@ export function PlanPanel({
   planId: string;
   onClose: () => void;
   /** After an approval or a send-back, for the host to refresh what it shows. */
-  onDecided?: () => void;
+  onDecided?: (kind: Exclude<Decided, null>) => void;
   /** Opened to send it back: the note is already open. */
   sendingBack?: boolean;
   actions?: (plan: EmployeePlanDto) => ReactNode;
@@ -120,6 +120,10 @@ export function PlanPanel({
             ? teamGoalOf(map.data.nodes, { goals: plan.objectives })
             : null
         }
+        ownerOf={(objectiveId) => {
+          const node = map.data?.nodes.find((x) => x.id === objectiveId);
+          return node ? { id: node.ownerEmployeeId, name: node.ownerName } : null;
+        }}
         sendingBack={sendingBack}
         onDecided={onDecided}
         actions={actions}
@@ -155,14 +159,16 @@ export function PlanPanel({
 function PlanBody({
   plan,
   team,
+  ownerOf,
   sendingBack,
   onDecided,
   actions,
 }: {
   plan: EmployeePlanDto;
   team: ReturnType<typeof teamGoalOf>;
+  ownerOf: (objectiveId: string) => GoalOwner | null;
   sendingBack: boolean;
-  onDecided?: () => void;
+  onDecided?: (kind: Exclude<Decided, null>) => void;
   actions?: (plan: EmployeePlanDto) => ReactNode;
 }) {
   const first = firstOf(plan.employee.name) || plan.employee.name || "";
@@ -180,12 +186,13 @@ function PlanBody({
         sendingBack={sendingBack}
         onDecided={(kind) => {
           setDecided(kind);
-          onDecided?.();
+          onDecided?.(kind);
         }}
         actions={actions}
       />
       <PlanChain
         team={team}
+        ownerOf={ownerOf}
         goals={plan.objectives}
         shares={planShares(plan.objectives)}
         openId={openId}

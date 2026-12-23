@@ -98,7 +98,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
     private static readonly IReadOnlyDictionary<string, string> ActionLabels = new Dictionary<string, string>
     {
         ["team-goal"] = "Write the team's goal",
-        ["plan-write"] = "Continue your plan",
+        ["plan-write"] = "Write your plan",
         ["plan-revise"] = "Revise your plan",
         ["plan-decision"] = "Read it",
         ["goals-off-track"] = "Open the plan",
@@ -112,7 +112,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         ["peer-input"] = "Give input",
         ["acknowledge-result"] = "Read it",
         ["carried-goal"] = "Look",
-        ["calibration"] = "Look at them",
+        ["calibration"] = "Check them",
         ["round-release"] = "Release results",
     };
 
@@ -411,7 +411,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
                           join objective in db.Objectives.AsNoTracking() on request.ObjectiveId equals objective.Id into targets
                           from objective in targets.DefaultIfEmpty()
                           orderby request.RequestedAt descending
-                          select new { request.Id, request.PlanId, request.ObjectiveId, request.RequestedByEmployeeId, request.RequestedByName, request.RequestedAt, Title = objective == null ? null : objective.Title })
+                          select new { request.Id, request.PlanId, request.ObjectiveId, request.Note, request.RequestedByEmployeeId, request.RequestedByName, request.RequestedAt, Title = objective == null ? null : objective.Title })
             .ToListAsync(token);
         items.AddRange(open.Select(r => new FusionWorkItemDto(Id("update-request", r.Id), Module, "update-request",
             r.ObjectiveId is null ? "Update progress on your plan" : $"Update progress on {r.Title}",
@@ -419,7 +419,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
             r.ObjectiveId is Guid objectiveId
                 ? PerformanceNotificationTemplates.ObjectivePath(cycle.Id, objectiveId, record: true)
                 : PerformanceNotificationTemplates.PlanPath(cycle.Id, r.PlanId),
-            new FusionWorkSubjectDto(r.RequestedByName, r.RequestedByEmployeeId), Sections.Plan, WaitingSince: r.RequestedAt)));
+            new FusionWorkSubjectDto(r.RequestedByName, r.RequestedByEmployeeId), Sections.Plan, WaitingSince: r.RequestedAt) { Quote = r.Note }));
     }
 
     /// <summary>Feedback the caller was asked for and hasn't answered or declined, while the request is open. Not cycle-bound.</summary>
@@ -607,7 +607,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         var count = state.Reviews.Count(r => state.ToLookAt(r) && r.SubjectEmployeeId != actor.EmployeeId);
         if (count > 0)
             items.Add(new FusionWorkItemDto(Id("calibration", round.Id), Module, "calibration",
-                count == 1 ? "1 review waits on a look" : $"{count} reviews wait on a look", round.Name, null,
+                count == 1 ? "1 rating to check before results go out" : $"{count} ratings to check before results go out", round.Name, null,
                 PerformanceNotificationTemplates.CalibrationPath(round.Id), Section: Sections.Reviews));
         return Task.CompletedTask;
     }

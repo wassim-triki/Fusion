@@ -79,7 +79,7 @@ import {
   Delete02Icon,
   Download04Icon,
   DragDropVerticalIcon,
-  Edit02Icon,
+  Edit03Icon,
   FavouriteIcon,
   File01Icon,
   File02Icon,
@@ -138,8 +138,6 @@ import {
   PackageIcon,
   PaintBoardIcon,
   PartyIcon,
-  PencilEdit01Icon,
-  PencilEdit02Icon,
   PercentIcon,
   PieChart02Icon,
   PauseIcon,
@@ -176,6 +174,7 @@ import {
   TaskDone01Icon,
   TextFontIcon,
   ThumbsUpIcon,
+  VolumeHighIcon,
   Tick02Icon,
   TradeDownIcon,
   TradeUpIcon,
@@ -300,9 +299,9 @@ export const CirclePlus = icon(AddCircleIcon, "CirclePlus");
 export const Minus = icon(MinusSignIcon, "Minus");
 export const MinusIcon = Minus;
 export const Trash2 = icon(Delete02Icon, "Trash2");
-export const Pencil = icon(PencilEdit02Icon, "Pencil");
-export const PencilLine = icon(PencilEdit01Icon, "PencilLine");
-export const SquarePen = icon(Edit02Icon, "SquarePen");
+export const Pencil = icon(Edit03Icon, "Pencil");
+export const PencilLine = icon(Edit03Icon, "PencilLine");
+export const SquarePen = icon(Edit03Icon, "SquarePen");
 export const Search = icon(Search01Icon, "Search");
 export const SearchIcon = Search;
 export const SearchX = icon(SearchRemoveIcon, "SearchX");
@@ -459,6 +458,7 @@ export const FeedbackIcon = MessagesSquare;
 export const OneOnOnes = icon(Chatting01Icon, "OneOnOnes");
 export const Bell = icon(Notification03Icon, "Bell");
 export const ThumbsUp = icon(ThumbsUpIcon, "ThumbsUp");
+export const Volume2 = icon(VolumeHighIcon, "Volume2");
 export const Clapping = icon(Clapping01Icon, "Clapping");
 export const Party = icon(PartyIcon, "Party");
 export const PartyPopper = Party;

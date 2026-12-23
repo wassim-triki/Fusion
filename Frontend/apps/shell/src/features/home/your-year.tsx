@@ -72,31 +72,25 @@ function Line({ goal, height }: { goal: PersonSummaryObjectiveDto; height: numbe
   );
 }
 
-/** One goal as a column (D-180): its title and state, its line against the pace, its progress, when it was last updated and the way to update it. */
-function YearColumn({ cycle, goal }: { cycle: Cycle; goal: PersonSummaryObjectiveDto }) {
+/** One goal as a card: how far it is and its state, its title, its line against the pace, and the way to update it. The rows line up across the cards. */
+function YearColumn({ cycle, goal, first }: { cycle: Cycle; goal: PersonSummaryObjectiveDto; first: boolean }) {
   const t = useTranslations("home.year");
   const tRow = useTranslations("home.row");
   const locale = useLocale();
-  const day = dateFormatter({ weekday: "short", day: "numeric", month: "short" }, locale);
-  const words = goal.measure?.includes("→") && goal.current !== null ? t("numeric", { current: goal.current, measure: goal.measure }) : null;
+  const day = dateFormatter({ day: "numeric", month: "short" }, locale);
+  // An update can leave the progress where it was (a milestone not reached yet), so the line's last point counts too.
+  const updatedAt = goal.lastProgressAt ?? goal.line.at(-1)?.at;
   return (
-    <li className="grid content-start gap-2.5">
-      <div className="flex min-w-0 items-start gap-2.5">
-        <a href={goalHref(cycle, goal)} className="min-w-0 flex-1 font-editorial text-[17px] leading-snug text-foreground hover:underline">{goal.title}</a>
+    <li className="row-span-4 grid grid-rows-subgrid gap-y-3 rounded-inset bg-inlay p-[18px]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-editorial text-[28px] leading-none tabular-nums text-foreground">{formatPercent(Math.round(goal.progress ?? 0) / 100, undefined, locale)}</span>
         {goal.status ? <StateWord tone={TONE[goal.status]}>{t(`state.${goal.status}`)}</StateWord> : null}
       </div>
-      <Line goal={goal} height={40} />
-      <div className="flex items-baseline gap-2 text-[13px]">
-        <span className="min-w-0 flex-1 text-muted-foreground">{words}</span>
-        <span className="font-semibold tabular-nums text-foreground">
-          {goal.progress === null ? "–" : formatPercent(Math.round(goal.progress) / 100, undefined, locale)}
-        </span>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 text-[13px] text-muted-foreground">
-          {goal.lastProgressAt ? tRow("updated", { day: day.format(new Date(goal.lastProgressAt)) }) : tRow("noUpdate")}
-        </span>
-        <Button asChild size="sm" variant="secondary">
+      <a href={goalHref(cycle, goal)} className="font-editorial text-[17px] leading-snug text-balance text-foreground hover:underline">{goal.title}</a>
+      <Line goal={goal} height={64} />
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span className="type-label text-foreground">{updatedAt ? tRow("updated", { day: day.format(new Date(updatedAt)) }) : tRow("noUpdate")}</span>
+        <Button asChild size="sm" variant={first ? "default" : "outline"}>
           <a href={updateHref(cycle.cycleId, goal)}>{t("update")}</a>
         </Button>
       </div>
@@ -135,23 +129,23 @@ function yearFigure(goals: PersonSummaryObjectiveDto[]): { done: number; pace: n
   return { done: weighted((goal) => goal.progress ?? 0), pace: weighted((goal) => paceOn(goal.startDate, goal.endDate, today)) };
 }
 
-/** Where the plan stands before it's approved, with the way to write it. */
+/** Where the plan stands before it has a goal, as one line, with the way to write it. */
 function PlanState({ cycle }: { cycle: Cycle }) {
   const t = useTranslations("home.year");
   const status = cycle.planStatus ?? "NotStarted";
   const writes = status === "NotStarted" || status === "Draft" || status === "ReturnedForChanges";
   return (
-    <div className="grid gap-3">
-      <div className="grid gap-1">
-        <p className="font-editorial text-[16.5px] text-foreground">{t(`plan.${status}`)}</p>
-        {cycle.reviewerName ? <p className="type-meta text-muted-foreground">{t("approves", { name: cycle.reviewerName })}</p> : null}
-      </div>
+    <section id="your-year" data-slot="section" aria-labelledby="your-year-title" className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-surface bg-card px-surface py-4">
+      <h2 id="your-year-title" className="font-editorial text-[19px] font-medium text-foreground">{t("title")}</h2>
+      <p className="min-w-0 flex-1 type-body text-foreground">{t(`plan.${status}`)}</p>
       {writes ? (
-        <Button asChild variant="outline" size="sm" className="justify-self-start">
-          <a href={GOALS}>{status === "NotStarted" ? t("start") : t("continue")}</a>
+        <Button asChild variant="outline" size="sm">
+          <a href={GOALS}>{t("start")}</a>
         </Button>
-      ) : null}
-    </div>
+      ) : (
+        <HomeLink href={GOALS}>{t("goals")}</HomeLink>
+      )}
+    </section>
   );
 }
 
@@ -159,12 +153,17 @@ function PlanState({ cycle }: { cycle: Cycle }) {
  * Your year on Home (D-112, drawn by D-148): each of your goals as a column, its title, its line over the year and its
  * state with its measure in words; a goal opens its drawer. Before the plan is approved it says where the plan stands.
  */
-export function YourYear({ employeeId, enabled }: { employeeId: string | null | undefined; enabled: boolean }) {
+/**
+ * `quiet`: under a band that already reads whole, nothing shows until the year is known (no skeleton that then vanishes).
+ * `asked`: Needs you already asks for the plan, so with no goal yet there's nothing to add here.
+ */
+export function YourYear({ employeeId, enabled, quiet = false, asked = false }: { employeeId: string | null | undefined; enabled: boolean; quiet?: boolean; asked?: boolean }) {
   const t = useTranslations("home.year");
   const locale = useLocale();
   const summary = useMyYear(employeeId, enabled);
   if (!enabled || !employeeId) return null;
   if (summary.isPending) {
+    if (quiet) return null;
     return (
       <HomeCard title={t("title")}>
         <div aria-label={t("loading")} className="grid gap-7 sm:grid-cols-3"><Skeleton className="h-24 rounded-inset" /><Skeleton className="h-24 rounded-inset" /><Skeleton className="h-24 rounded-inset" /></div>
@@ -180,10 +179,10 @@ export function YourYear({ employeeId, enabled }: { employeeId: string | null | 
   }
   const cycle = summary.data.currentCycle;
   if (!cycle?.isParticipant) return null;
-  const meta = [cycle.cycleName, cycle.phase ? t(`phase.${cycle.phase}`) : null].filter(Boolean).join(" · ");
+  const meta = cycle.cycleName;
   const link = <HomeLink href={GOALS}>{t("goals")}</HomeLink>;
   if (cycle.objectives.length === 0)
-    return <HomeCard id="your-year" title={t("title")} meta={meta} link={link} className="px-7 py-6"><PlanState cycle={cycle} /></HomeCard>;
+    return asked ? null : <PlanState cycle={cycle} />;
   // While the plan is written (D-171): the same columns, each goal's share of the plan where its line will be.
   if (cycle.planStatus !== "Approved") {
     const shares = planShares(cycle.objectives);
@@ -215,11 +214,14 @@ export function YourYear({ employeeId, enabled }: { employeeId: string | null | 
   }
 
   const figure = yearFigure(cycle.objectives);
+  // The one goal to update first stands out, only when it is behind.
+  const next = goalToUpdate(cycle.objectives);
+  const behind = next?.status === "OffTrack" || next?.status === "AtRisk" ? next : null;
   const percent = (value: number) => formatPercent(value / 100, undefined, locale);
   return (
-    <HomeCard id="your-year" title={t("title")} meta={figure ? t("figure", { done: percent(figure.done), pace: percent(figure.pace) }) : meta} link={link} className="px-7 py-6">
-      <ul className="grid gap-7 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
-        {cycle.objectives.map((goal) => <YearColumn key={goal.objectiveId} cycle={cycle} goal={goal} />)}
+    <HomeCard id="your-year" title={t("title")} meta={figure ? <span className="text-foreground">{t("figure", { done: percent(figure.done), pace: percent(figure.pace) })}</span> : meta} link={link} className="px-7 py-6">
+      <ul className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
+        {cycle.objectives.map((goal) => <YearColumn key={goal.objectiveId} cycle={cycle} goal={goal} first={goal === behind} />)}
       </ul>
     </HomeCard>
   );

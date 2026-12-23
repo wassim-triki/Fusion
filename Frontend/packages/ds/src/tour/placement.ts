@@ -18,7 +18,8 @@ export function placeCard(
   spot: Box,
   card: { width: number; height: number },
   view: { width: number; height: number },
-  rtl = false
+  rtl = false,
+  obstacles: readonly Box[] = []
 ): { top: number; left: number } {
   const right = spot.left + spot.width;
   const bottom = spot.top + spot.height;
@@ -36,5 +37,35 @@ export function placeCard(
   else top = view.height - EDGE - card.height;
   top = Math.max(EDGE, top);
 
-  return { top, left };
+  const preferred = { top, left };
+  if (!obstacles.length) return preferred;
+
+  const clearance = 8;
+  const maxTop = Math.max(EDGE, view.height - EDGE - card.height);
+  const columns = [left, EDGE, maxLeft];
+  const rows = [top, EDGE, maxTop];
+  for (const box of obstacles) {
+    columns.push(box.left - card.width - clearance, box.left + box.width + clearance);
+    rows.push(box.top - card.height - clearance, box.top + box.height + clearance);
+  }
+
+  let best = preferred;
+  let distance = Infinity;
+  for (const x of columns) {
+    if (x < EDGE || x > maxLeft) continue;
+    for (const y of rows) {
+      if (y < EDGE || y > maxTop) continue;
+      const offset = Math.hypot(x - left, y - top);
+      if (offset >= distance) continue;
+      const overlaps = obstacles.some((box) =>
+        x < box.left + box.width + clearance && x + card.width + clearance > box.left &&
+        y < box.top + box.height + clearance && y + card.height + clearance > box.top
+      );
+      if (!overlaps) {
+        best = { top: y, left: x };
+        distance = offset;
+      }
+    }
+  }
+  return best;
 }

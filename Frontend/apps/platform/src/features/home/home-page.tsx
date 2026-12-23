@@ -3,7 +3,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import {
   AlertTriangle,
   ArrowRight,

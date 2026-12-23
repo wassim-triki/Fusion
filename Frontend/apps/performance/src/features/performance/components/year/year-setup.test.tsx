@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { YearSetupDto } from "@repo/api";
 import { YearSetupPage } from "./year-setup";
+import { useYearSetupTour } from "./year-setup-tour";
 
 const m = vi.hoisted(() => ({
   setup: null as YearSetupDto | null,
@@ -11,9 +12,11 @@ const m = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: m.push }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
-vi.mock("@repo/auth", () => ({ PageRefusal: () => <div>Refused</div>, tourStepDone: vi.fn() }));
+vi.mock("@repo/auth", () => ({
+  PageRefusal: () => <div>Refused</div>, tourStepDone: vi.fn(), YEAR_SETUP_TOUR: "performance.year-setup",
+}));
 vi.mock("@repo/api/query", () => ({
   useCompanyWorkWeek: () => ({ data: { workingDays: [1, 2, 3, 4, 5], country: "TN" } }),
   usePhotos: () => new Map(),
@@ -99,15 +102,35 @@ const hold = async (name: string) => {
 };
 
 describe("Setting up a year", () => {
+  it("offers the setup tour with all nine cards", () => {
+    const { result } = renderHook(useYearSetupTour);
+    expect(result.current.offer).toBeTruthy();
+    expect(result.current.auto).toBeUndefined();
+    expect(result.current.path.test("/performance/year/setup")).toBe(true);
+    expect(result.current.steps.map((step) => step.anchor)).toEqual([
+      "year-setup.when.goals", "year-setup.when.check-in", "year-setup.when.reviews",
+      "year-setup.who.chart", "year-setup.who.picked", "year-setup.who.count", "year-setup.who.joiners",
+      "year-setup.goals", "year-setup.launch",
+    ]);
+  });
+
   it("launches what was set up, leaving a dropped company goal behind, and lands on the Year", async () => {
-    render(<YearSetupPage />);
+    const { container } = render(<YearSetupPage />);
+    const spot = () => container.querySelectorAll("[data-tour^='year-setup.']");
     expect(screen.getByRole("heading", { name: "When does FY2028 run?" })).toBeTruthy();
+    expect(Array.from(spot(), (element) => element.getAttribute("data-tour"))).toEqual(["year-setup.when.goals", "year-setup.when.check-in", "year-setup.when.reviews"]);
     goTo("Who's in");
+    expect(Array.from(spot(), (element) => element.getAttribute("data-tour"))).toEqual([
+      "year-setup.who.chart", "year-setup.who.count", "year-setup.who.picked", "year-setup.who.joiners",
+    ]);
     goTo("Company goals");
+    expect(Array.from(spot(), (element) => element.getAttribute("data-tour"))).toEqual(["year-setup.goals"]);
     expect(screen.getByText("41 unfinished goals")).toBeTruthy();
 
     fireEvent.click(within(screen.getByText("Grow repeat business with our clients").parentElement!).getByRole("button", { name: "Kept" }));
     goTo("Launch");
+    expect(Array.from(spot(), (element) => element.getAttribute("data-tour"))).toEqual(["year-setup.launch"]);
+    expect(spot()[0]).toBe(screen.getByRole("button", { name: "Hold to launch for 5 people" }));
     await hold("Hold to launch for 5 people");
 
     await waitFor(() => expect(m.launch).toHaveBeenCalledWith({ cycleId: "fy28", version: 3 }));
@@ -134,7 +157,6 @@ describe("Setting up a year", () => {
     fireEvent.change(within(composer).getByLabelText("Today"), { target: { value: "4" } });
     fireEvent.change(within(composer).getByLabelText("Target"), { target: { value: "12" } });
     fireEvent.change(within(composer).getByLabelText("What's counted"), { target: { value: "public tenders won" } });
-    fireEvent.click(within(composer).getByRole("button", { name: "In percent" })); // a count, not a share
     expect((within(composer).getByRole("button", { name: "Add to FY2028" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(within(composer).getByRole("combobox", { name: "Choose an owner" }));
     fireEvent.click(await screen.findByRole("option", { name: /Aicha Bouazizi/ }));

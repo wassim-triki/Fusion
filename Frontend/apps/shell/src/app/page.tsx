@@ -5,6 +5,7 @@ import { useAuth, useHydratedWorkspaceAccess } from "@repo/auth";
 import { resolveShellEntryState } from "@/lib/shell-entry";
 import { FusionHomeContent } from "@/features/home/fusion-home";
 import { HomeFrame } from "@/features/home/home-frame";
+import { AroundFusion } from "@/features/home/around-tour";
 import { HomeSkeleton } from "@/features/home/home-skeleton";
 
 export default function HomePage() {
@@ -22,7 +23,7 @@ export default function HomePage() {
   }, [destination]);
 
   if (state.kind === "home") {
-    return <HomeFrame><FusionHomeContent /></HomeFrame>;
+    return <HomeFrame><FusionHomeContent /><AroundFusion /></HomeFrame>;
   }
 
   if (state.kind !== "no-usable-context") {

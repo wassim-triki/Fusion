@@ -11,7 +11,7 @@ import { tourStepDone, useAuth } from "@repo/auth";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
 import { Section, Said } from "@repo/ds/shell";
 import { ArrowRight, BarChart3, BriefcaseBusiness, Inbox, MapPin, Users } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useRefusal } from "@/i18n/words";
 import { usePeople, usePeopleFields, useUpdatePeopleAbout } from "../../api/use-people";
 import { Monogram } from "../workforce-ui";
@@ -190,17 +190,16 @@ export function OverviewTab({
       fields={(fields.data ?? []).filter((field) => field.area === "About")}
     />
   ) : null;
-  // Beside About: what is coming (a card per change, then the other modules' dates).
-  const side = [
-    ...changes,
-    ...(rows.length > 0 ? [
-      <Section key="coming-up" title={t("comingUp")} flush>
-        <ul className="divide-y divide-border">
+  const comingUp = changes.length > 0 || rows.length > 0 ? (
+    <Section title={t("comingUp")} flush>
+      {changes.length > 0 ? <div className="grid gap-5 p-surface">{changes}</div> : null}
+      {rows.length > 0 ? (
+        <ul className={cn("divide-y divide-border", changes.length > 0 && "border-t border-border")}>
           {rows.map((row) => <UpcomingRow key={row.key} item={row} />)}
         </ul>
-      </Section>,
-    ] : []),
-  ];
+      ) : null}
+    </Section>
+  ) : null;
 
   const history = (
     <Section title={t("jobAndHistory")} action={jobHref ? <SectionLink href={jobHref}>{t("openJob")}</SectionLink> : undefined}>
@@ -232,7 +231,7 @@ export function OverviewTab({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="grid min-w-0 gap-5">
-        {side}
+        {comingUp}
         {about}
         <WhereTheySit view={view} teammates={teammates} />
         {checklist}
@@ -433,7 +432,7 @@ function AboutSection({
             onChange={(event) => setDraft(event.target.value)}
           />
           <div className="flex items-center gap-2">
-            <Button writes type="submit" size="sm" disabled={update.isLoading}>{update.isLoading ? t("saving") : t("save")}</Button>
+            <Button pending={update.isLoading} writes type="submit" size="sm" disabled={update.isLoading}>{update.isLoading ? t("saving") : t("save")}</Button>
             <Button type="button" size="sm" variant="ghost" disabled={update.isLoading} onClick={() => setEditing(false)}>{t("cancel")}</Button>
             <span className="ms-auto type-meta tabular-nums text-muted-foreground">{draft.length}/{ABOUT_MAX}</span>
           </div>

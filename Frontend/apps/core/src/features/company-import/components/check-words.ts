@@ -3,6 +3,13 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { CheckDto, CompanyImportDto } from "@repo/api";
 
+/**
+ * Whether Fusion suggests this choice (✦, filled): only where it inferred the answer (a near match, the later row, one
+ * job). A plain default, like today's date for a missing start, is offered as a choice, not suggested (B-785).
+ */
+const DEFAULT_ONLY = new Set(["noStart", "noTitle"]);
+export const suggested = (check: CheckDto, option: CheckDto["options"][number]) => option.lean && !DEFAULT_ONLY.has(check.kind);
+
 /** What a check asks, what each choice does, and who it's about, in words. */
 export function useCheckWords(data: CompanyImportDto) {
   const t = useTranslations("companyImport.check");

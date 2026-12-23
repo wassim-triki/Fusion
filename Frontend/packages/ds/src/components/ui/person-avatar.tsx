@@ -30,11 +30,11 @@ export function personHue(seed: string): 1 | 2 | 3 | 4 | 5 {
 }
 
 /**
- * Initials stay neutral (B-548): a face already says "a person", so colour goes to the kind of information instead
+ * Initials stay neutral (B-548), a clear step off every surface they sit on (card and inlay alike): a face already says "a person", so colour goes to the kind of information instead
  * (`KindMark`). Spread `style` and `className` on the circle.
  */
 export function personHueProps(_seed: string): { style: CSSProperties; className: string } {
-  return { style: {}, className: "border border-border bg-inlay text-foreground" }
+  return { style: {}, className: "bg-[color-mix(in_oklab,var(--foreground)_13%,var(--card))] text-foreground dark:bg-[color-mix(in_oklab,var(--foreground)_20%,var(--card))]" }
 }
 
 /**

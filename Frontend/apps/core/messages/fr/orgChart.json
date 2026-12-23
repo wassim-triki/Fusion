@@ -1,9 +1,7 @@
 {
-  "meta": "{people, plural, one {# personne} other {# personnes}}, {units}{open, plural, =0 {} one {, # poste ouvert} other {, # postes ouverts}}",
   "views": {
     "label": "Vue",
     "aroundYou": "Autour de vous",
-    "aroundName": "Autour de {name}",
     "company": "Toute l'entreprise"
   },
   "search": {
@@ -12,10 +10,10 @@
     "searching": "Recherche…"
   },
   "lens": {
-    "label": "Couleur par",
+    "label": "Couleur",
     "division": "Division",
     "location": "Site",
-    "none": "Aucune",
+    "none": "Sans couleur",
     "leadership": "Direction",
     "filter": "Afficher seulement {label}",
     "tenure": "Ancienneté",
@@ -44,50 +42,49 @@
   "card": {
     "you": "Vous",
     "new": "Nouveau",
-    "since": "depuis {year}",
-    "team": "<b>{direct}</b> en direct",
-    "teamAll": "<b>{direct}</b> en direct, <b>{total}</b> au total",
-    "copyEmail": "Copier l'e-mail professionnel",
+    "since": "Depuis {year}",
     "copied": "E-mail professionnel copié",
-    "drag": "Glisser vers un nouveau responsable",
+    "drag": "Glisser vers une autre équipe",
     "showTeam": "Afficher l'équipe",
     "foldTeam": "Replier l'équipe",
     "more": "{count, plural, one {# autre personne} other {# autres personnes}}",
-    "moreDetail": "Hors de votre partie de l'organigramme",
-    "dotted": "Lien fonctionnel vers {name}",
     "join": "Arrive le {date}",
     "leave": "Part le {date}",
     "move": "Change le {date}",
-    "open": ", <b>{count}</b> {count, plural, one {ouvert} other {ouverts}}",
     "moreLoad": "Les afficher",
-    "loadingTeam": "Chargement de l'équipe"
+    "loadingTeam": "Chargement de l'équipe",
+    "people": "{count, plural, one {# personne} other {# personnes}}",
+    "openRoles": "{count, plural, one {# poste ouvert} other {# postes ouverts}}",
+    "moveHere": "Déplacer ici",
+    "teamFailed": "Échec du chargement. Réessayer",
+    "waiting": "En attente d’approbation",
+    "waitingFor": "En attente de {name}",
+    "onLeave": "En congé, retour {date}",
+    "onLeaveOpen": "En congé",
+    "restOf": "{count, plural, one {# autre personne} other {# autres personnes}}"
   },
   "panel": {
     "close": "Fermer",
-    "unit": "Unité",
-    "manager": "Manager",
-    "top": "Sommet de l'entreprise",
-    "dotted": "Lien fonctionnel",
-    "team": "Équipe",
-    "teamCount": "{direct} en direct",
-    "teamCountAll": "{direct} en direct, {total} au total",
-    "noReports": "Aucun collaborateur",
-    "location": "Site",
-    "since": "Présent depuis",
-    "email": "E-mail professionnel",
-    "joined": "Arrivé en {year}",
-    "centre": "Centrer ici",
+    "since": "Ici depuis {year}",
     "openProfile": "Ouvrir le profil",
-    "upcoming": {
-      "join": "Arrive le {date}",
-      "leave": "Dernier jour le {date}",
-      "move": "Rattaché à {manager} à partir du {date}"
-    },
     "addRole": "Ajouter un poste ouvert",
     "invite": "Inviter {name} sur Fusion",
     "invited": "{name} est invité(e) sur Fusion",
     "notInvited": "{name} n'a pas été invité(e). Réessayez depuis Personnes.",
-    "notInFusion": "Pas encore invité(e)"
+    "more": "Plus",
+    "around": "Centrer l’organigramme sur {name}",
+    "reportsTo": "Responsable",
+    "alsoReportsTo": "Rend aussi compte à",
+    "leads": "Dirige {count, plural, one {# personne} other {# personnes}}",
+    "leadsAll": "Dirige {count, plural, one {# personne} other {# personnes}}, dont {direct} directement",
+    "worksWith": "Travaille avec",
+    "unitIn": "{unit}, {division}",
+    "movesTo": "Rejoint l’équipe de {name}",
+    "waiting": "En attente d’approbation",
+    "waitingFor": "En attente de {name}",
+    "seeDay": "Voir ce jour",
+    "copyEmail": "Copier l’e-mail professionnel",
+    "restOfTeam": "{count, plural, one {# autre personne} other {# autres personnes}}"
   },
   "states": {
     "empty": "Personne n'est encore dans l'organigramme.",
@@ -102,25 +99,20 @@
       "description": "Votre entreprise le réserve aux managers et aux RH."
     }
   },
-  "showInChart": "Voir dans l'organigramme",
   "role": {
-    "hiring": "Recrutement",
-    "hiringFrom": "Recrutement · dès {date}",
     "onHold": "En pause",
     "kind": "Poste ouvert",
     "new": "Nouveau poste ouvert",
     "untitled": "Nouveau poste",
     "inTeam": "Dans l'équipe de {name}",
     "close": "Fermer",
-    "team": "Équipe",
-    "targetStart": "Arrivée prévue",
-    "noStart": "Non définie",
     "edit": "Modifier le poste",
     "jobTitle": "Intitulé du poste",
     "reportsTo": "Rattaché à",
     "unit": "Unité",
     "optional": "Facultatif",
     "clear": "Effacer",
+    "targetStart": "Date de prise de poste prévue",
     "pickDate": "Choisir une date",
     "statusLabel": "Statut",
     "status": {
@@ -146,12 +138,9 @@
     "failed": "Le poste n'a pas été enregistré.",
     "place": "Lieu",
     "starts": "Arrivée dans le poste",
-    "filledBy": "Pourvu par"
-  },
-  "levelCount": {
-    "Division": "{count, plural, =0 {aucune division} one {# division} other {# divisions}}",
-    "Department": "{count, plural, =0 {aucun département} one {# département} other {# départements}}",
-    "Unit": "{count, plural, =0 {aucune unité} one {# unité} other {# unités}}"
+    "filledBy": "Pourvu par",
+    "openFrom": "Ouvert à partir de {date}",
+    "willReportTo": "Sera rattaché à"
   },
   "dock": {
     "label": "Qui afficher",
@@ -159,7 +148,9 @@
     "joining": "Arrivent bientôt",
     "leave": "En congé",
     "roles": "Postes ouverts",
-    "uninvited": "Pas encore invités",
-    "dropHere": "Déposer pour placer sous {name}"
+    "uninvited": "Pas encore invités"
+  },
+  "hand": {
+    "to": "Vers {name}"
   }
 }

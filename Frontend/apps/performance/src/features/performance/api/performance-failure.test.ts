@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@repo/api";
 import { performanceFailure, reportPerformanceFailure, recoverPerformanceFailure } from "./performance-failure";
-import { toast } from "sonner";
-import { showStatus } from "@repo/ds/components/ui/status-pill";
+import { toast } from "@repo/ds/toast";
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
-vi.mock("@repo/ds/components/ui/status-pill", () => ({ showStatus: vi.fn() }));
+vi.mock("@repo/ds/toast", () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
 
 describe("Performance failure recovery", () => {
   it("refreshes stale and invalid-state records and treats forbidden content as unavailable", () => {
@@ -17,10 +15,10 @@ describe("Performance failure recovery", () => {
     expect(performanceFailure(new Error("Ordinary failure"))).toMatchObject({ refresh: false, kind: null, message: "Ordinary failure" });
   });
 
-  it("says a record changed under you in a quiet pill, not an error toast (B-456)", () => {
+  it("says a record changed under you as a notice, not an error (B-456)", () => {
     vi.mocked(toast.error).mockClear();
     reportPerformanceFailure(new ApiError(409, "Conflict", ["Server stale message"], null, { kind: "Stale" }));
-    expect(showStatus).toHaveBeenCalledWith("This changed since you opened it", { tone: "notice" });
+    expect(toast.warning).toHaveBeenCalledWith("This changed since you opened it");
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

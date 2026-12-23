@@ -246,8 +246,10 @@ public sealed class SubmitProgressHandler(PerformanceDbContext db, ICoreWorkforc
             db.ProgressUpdates.Add(update);
             if (plan is not null)
             {
-                await EY.HRPlatform.Performance.Features.Plans.UpdateRequests.SatisfyAsync(db, audit, notifications, plan, objective, update, cancellationToken);
-                if (enteredRisk && plan.State == PlanLifecycleState.Approved)
+                var tellsRisk = enteredRisk && plan.State == PlanLifecycleState.Approved;
+                await EY.HRPlatform.Performance.Features.Plans.UpdateRequests.SatisfyAsync(db, audit, notifications, plan, objective, update,
+                    tellsRisk ? plan.ResponsibleManagerId : null, cancellationToken);
+                if (tellsRisk)
                     notifications.EnqueueObjectiveAtRisk(plan, objective, status, update.Id);
             }
             var after = new { objective.CurrentPercentage, objective.CurrentActual };

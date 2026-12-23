@@ -1,20 +1,20 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth, PageFailure } from "@repo/auth";
 import type { CycleSummaryDto, EmployeePlanDto, PlanObjectiveDto, PlanStarterDto, UpdateRequestDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
-import { ArrowUp, Clock, Plus, Send, TrendingUp } from "@repo/ds/icons";
+import { ArrowUp, Send, TrendingUp } from "@repo/ds/icons";
 import { AsyncButton, Said } from "@repo/ds/shell";
-import { PersonInitials, PlanChain, planShares, type TeamGoal } from "@repo/performance-ui";
+import { chainHues, CompanyGoal, PersonInitials, PlanChain, planShares, TeamHead, type TeamGoal } from "@repo/performance-ui";
 import { useAlignmentTargets, useMyPlan, useObjectiveProgress, usePlanMutations } from "../../api/use-performance";
 import { useUpdateRequests } from "../../api/use-update-requests";
 import { reportPerformanceFailure } from "../../api/performance-failure";
-import { GoalLine, positionIn, STATUS_STROKE } from "@repo/performance-ui";
+import { GoalLine, positionIn } from "@repo/performance-ui";
 import { valueIn } from "../objective-record/goal-panel";
 import { GoalState } from "../objective-record/goal-state";
 import { useObjectiveRecord } from "../objective-record/use-objective-record";
@@ -22,12 +22,12 @@ import { OwnerChangeRequest } from "../plan/change-requests";
 import { DevelopmentSection } from "../plan/development-section";
 import { activeReturn } from "../plan/plan-lib";
 import { openRequestsFor } from "../update-requests/update-requests";
-import { dayMonth, firstName, fullDay } from "../year/year-words";
+import { dayMonth, firstName } from "../year/year-words";
 import { CarriedFrom } from "./carried-from";
 import { PlanGoalWriter } from "./plan-goal-writer";
 import { PlanStarters, usePlanStarters } from "./plan-starters";
 import { GOALS_SPOTS } from "./goals-tour";
-import { TeamGoalStrip } from "./team-goal-strip";
+import { TeamGoalSoon } from "./team-goal-soon";
 
 export const todayIso = () => {
   const now = new Date();
@@ -48,7 +48,7 @@ export function nextToUpdate<T extends Pick<PlanObjectiveDto, "canUpdateProgress
   return [...open].sort((a, b) => (a.lastProgressAt ?? "").localeCompare(b.lastProgressAt ?? ""))[0] ?? null;
 }
 
-const LANE = "grid grid-cols-[320px_minmax(0,1fr)_150px] items-center gap-[26px]";
+const LANE = "grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 @3xl:grid-cols-[3.5rem_minmax(0,17rem)_minmax(0,1fr)_9.5rem]";
 
 /**
  * Goals, You (D-83): the plan as one bar by weight, then each goal on the year against its pace. While the plan is
@@ -149,18 +149,6 @@ export function GoalsYou({ cycle, header, team }: {
           onCancel={() => setComposing(false)}
         />
   ) : null;
-  
-  const addLane = canAdd ? (
-    composing ? (
-      <div className="pt-4">{writer}</div>
-    ) : (
-      <button type="button" onClick={() => setComposing(true)}
-        className="-mx-3.5 flex items-center gap-2.5 rounded-inset px-3.5 py-4 text-start text-muted-foreground hover:bg-foreground/[0.035] hover:text-foreground">
-        <Plus aria-hidden className="size-4" />
-        {t("addAGoal")}
-      </button>
-    )
-  ) : null;
   const askFor = (goal: PlanObjectiveDto) => {
     const asked = returned?.changeRequests.find((request) => request.objectiveId === goal.id);
     return returned && asked && plan ? (
@@ -190,8 +178,7 @@ export function GoalsYou({ cycle, header, team }: {
       <>
         {header(actions)}
         {team === null ? (
-          <TeamGoalStrip team={null} lead={reviewer ? { name: reviewer, id: reviewerId } : null} dueOn={teamGoalsDueOn(cycle)}
-            under={0} total={goals.length} onOpen={(objectiveId) => record.open(refFor(objectiveId))} />
+          <TeamGoalSoon lead={reviewer ? { name: reviewer, id: reviewerId } : null} dueOn={teamGoalsDueOn(cycle)} />
         ) : null}
         <section data-tour={GOALS_SPOTS.plan} className="grid gap-5 rounded-surface bg-card px-6 py-[22px]">
           <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} reviewerId={reviewerId} today={today} />
@@ -214,6 +201,10 @@ export function GoalsYou({ cycle, header, team }: {
               below={askFor}
               adding={addingAt}
               writer={writer}
+              ownerOf={(objectiveId) => {
+                const target = targets.data?.find((x) => x.id === objectiveId);
+                return target ? { id: target.accountablePersonId, name: target.accountablePersonName } : null;
+              }}
               onAddUnder={canAdd && team ? () => setComposing({ title: "", parentObjectiveId: team.goal.id, parentTitle: team.goal.title, measure: null }) : undefined}
               onAddCompany={canAdd ? () => setComposing({ title: "", parentObjectiveId: team?.parent?.id ?? (targets.data ?? []).find((x) => x.ownershipScope === "Company")?.id ?? null, parentTitle: null, measure: null }) : undefined}
               onAdd={canAdd ? () => setComposing({ title: "", parentObjectiveId: null, parentTitle: null, measure: null }) : undefined}
@@ -232,113 +223,62 @@ export function GoalsYou({ cycle, header, team }: {
     );
   }
 
+  const hueOf = chainHues(team ?? null, goals);
+  const toward = team ? goals.filter((goal) => goal.parentObjectiveId === team.goal.id) : [];
+  const others = goals.filter((goal) => !toward.includes(goal));
+  const lanes = (list: PlanObjectiveDto[], hanging: boolean) => (
+    <>
+      <Axis start={cycle.startDate} end={cycle.endDate} today={today} lane={cn(LANE, "hidden px-4 pt-2 @3xl:grid")}
+        lead={hanging ? <span className="-mb-7 w-0.5 justify-self-center self-stretch bg-foreground/30" /> : <span />} />
+      {list.map((goal) => (
+        <div key={goal.id} data-tour={goal === goals[0] ? GOALS_SPOTS.lanes : undefined}>
+          <Lane
+            goal={goal}
+            cycleId={cycle.id}
+            share={shares.get(goal.id)!}
+            hue={hueOf(goal.id)}
+            today={today}
+            open={record.isOpen(refFor(goal.id))}
+            requests={requests.data}
+            serves={!hanging}
+            onOpen={() => record.open(refFor(goal.id))}
+          />
+          {askFor(goal)}
+        </div>
+      ))}
+    </>
+  );
   return (
     <>
       {header(actions)}
-      {team !== undefined && (team || !running) ? (
-        <TeamGoalStrip
-          team={team}
-          lead={reviewer ? { name: reviewer, id: reviewerId } : null}
-          dueOn={teamGoalsDueOn(cycle)}
-          under={team ? goals.filter((goal) => goal.parentObjectiveId === team.goal.id).length : 0}
-          total={goals.length}
-          onOpen={(objectiveId) => record.open(refFor(objectiveId))}
-          onStart={team && drafting && canAuthor ? () => setComposing({ title: "", parentObjectiveId: team.goal.id, parentTitle: team.goal.title, measure: null }) : undefined}
-        />
-      ) : null}
-      <section data-tour={GOALS_SPOTS.plan} className="grid gap-1.5 rounded-surface bg-card px-6 py-[22px]">
+      {/* The plan keeps the shape it was written in (B-753), each goal now with its line over the year. */}
+      <section data-tour={GOALS_SPOTS.plan} className="@container grid gap-5 rounded-surface bg-card p-surface">
         <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} reviewerId={reviewerId} today={today} />
-        {returned ? (
-          <div className="mt-2 flex items-start gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
-            <PersonInitials name={returned.actorName} id={returned.actorEmployeeId} size="xs" />
-            <div className="grid gap-0.5">
-              <span className="type-control text-muted-foreground">{t("asked", { name: firstName(returned.actorName) || t("yourReviewer"), day: dayMonth(returned.decidedAt, locale) })}</span>
-              {returned.feedback ? <Said>{returned.feedback}</Said> : null}
-            </div>
+        <div className="flex h-3.5 gap-1">
+          {goals.map((goal) => (
+            <button
+              key={goal.id}
+              type="button"
+              onClick={() => record.open(refFor(goal.id))}
+              title={t("ofYourPlan", { title: goal.title, weight: Math.round(shares.get(goal.id)!) })}
+              className="relative h-full min-w-2 overflow-hidden rounded-detail outline-none first:rounded-s-full last:rounded-e-full focus-visible:ring-2 focus-visible:ring-ring"
+              style={{ flex: shares.get(goal.id), background: `color-mix(in oklab, ${hueOf(goal.id)} 22%, var(--card))` }}
+            >
+              <i className="absolute inset-y-0 start-0 transition-[width] duration-700" style={{ width: `${Math.min(100, goal.derivedProgress)}%`, background: hueOf(goal.id) }} />
+            </button>
+          ))}
+        </div>
+        {team && toward.length ? (
+          <div className="overflow-hidden rounded-inset pb-2" style={{ background: `color-mix(in oklab, ${team.hue} 8%, var(--inlay))` }}>
+            {team.parent ? (
+              <CompanyGoal title={team.parent.title} owner={{ id: team.parent.ownerEmployeeId, name: team.parent.ownerName }} />
+            ) : null}
+            <TeamHead team={team} linked onOpen={() => record.open(refFor(team.goal.id))} />
+            {lanes(toward, true)}
           </div>
         ) : null}
-        <div className="h-3" />
-        {goals.length ? (
-          <>
-            <div className="flex h-3.5 gap-[3px]">
-              {goals.map((goal) => (
-                <button
-                  key={goal.id}
-                  type="button"
-                  onClick={() => record.open(refFor(goal.id))}
-                  title={t("ofYourPlan", { title: goal.title, weight: Math.round(shares.get(goal.id)!) })}
-                  className={cn("relative h-full min-w-2 overflow-hidden rounded-detail first:rounded-s-full last:rounded-e-full",
-                    running && goal.derivedProgress <= 0 ? "bar-stripes" : "bg-inlay")}
-                  style={{ flex: shares.get(goal.id) }}
-                >
-                  <i className="absolute inset-y-0 start-0 transition-[width] duration-700"
-                    style={{ width: `${running ? Math.min(100, goal.derivedProgress) : 100}%`, background: running ? STATUS_STROKE[goal.status ?? "none"] : "color-mix(in oklab, var(--muted-foreground) 45%, transparent)" }} />
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-[3px]">
-              {goals.map((goal) => (
-                <div key={goal.id} className="grid min-w-0 gap-px pt-2" style={{ flex: shares.get(goal.id) }}>
-                  <b className="truncate type-control-strong">{goal.title}</b>
-                  <span className="truncate type-control tabular-nums text-muted-foreground">
-                    {running
-                      ? t("weightDone", { weight: Math.round(shares.get(goal.id)!), progress: Math.round(goal.derivedProgress) })
-                      : `${Math.round(shares.get(goal.id)!)}%`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="bar-stripes h-3.5 rounded-full" aria-hidden />
-        )}
+        {others.length ? <div className="overflow-hidden rounded-inset bg-inlay py-2">{lanes(others, false)}</div> : null}
       </section>
-
-      <section className="grid gap-1 rounded-surface bg-card px-6 pb-[22px] pt-[18px]">
-        <Axis start={cycle.startDate} end={cycle.endDate} today={today} />
-        {goals.length ? (
-          <div className="grid">
-            {goals.map((goal, index) => {
-              return (
-                <div key={goal.id} data-tour={index === 0 ? GOALS_SPOTS.lanes : undefined} className={cn(index > 0 && "border-t border-border")}>
-                  <Lane
-                    goal={goal}
-                    cycleId={cycle.id}
-                    share={shares.get(goal.id)!}
-                    even={even}
-                    running={running}
-                    today={today}
-                    open={record.isOpen(refFor(goal.id))}
-                    requests={requests.data}
-                    onOpen={() => record.open(refFor(goal.id))}
-                  />
-                  {askFor(goal)}
-                </div>
-              );
-            })}
-            {addLane ? <div className="border-t border-border">{addLane}</div> : null}
-          </div>
-        ) : (
-          // D-48: before a goal exists, the shape of what fills in, and the way to start.
-          <div className="grid">
-            {[46, 62].map((width) => (
-              <div key={width} aria-hidden className={cn(LANE, "border-b border-border px-0 py-4")}>
-                <div className="grid gap-2">
-                  <span className="h-3.5 rounded-full bg-muted-foreground/20" style={{ width: `${width}%` }} />
-                  <span className="h-2.5 w-[72%] rounded-full bg-muted-foreground/15" />
-                </div>
-                <GoalLine start={cycle.startDate} end={cycle.endDate} today={today} updates={[]} status={null} height={56} ghost />
-                <span className="h-3 w-12 justify-self-end rounded-full bg-muted-foreground/15" />
-              </div>
-            ))}
-            {addLane}
-          </div>
-        )}
-      </section>
-
-      {drafting && !composing && goals.length === 0 && starters.data?.length ? (
-        <PlanStarters starters={starters.data} taken={goals.map((goal) => goal.title)} onAdd={setComposing} />
-      ) : null}
 
       {user?.employeeId ? (
         <div id="development" className="scroll-mt-6">
@@ -362,15 +302,11 @@ function PlanTop({ plan, cycle, even, reviewer, reviewerId, today }: {
   const locale = useLocale();
   if (plan?.isLocked) {
     return (
-      <div className="flex flex-wrap items-end gap-4">
-        <span className="type-metric-lg tabular-nums text-foreground">
-          {Math.round(plan.planProgress)}%
-          <small className="ms-1.5 type-subsection-title text-muted-foreground">{t("ofYourPlanDone")}</small>
-        </span>
-        <span className="pb-[3px] type-control text-muted-foreground">{t("ofTheYearGone", { share: Math.round(positionIn(cycle.startDate, cycle.endDate, today) * 100) })}</span>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="type-moment-figure tabular-nums text-foreground">{Math.round(plan.planProgress)}%</span>
+        <span className="type-section-title text-foreground">{t("doneExpected", { share: Math.round(positionIn(cycle.startDate, cycle.endDate, today) * 100) })}</span>
         {plan.approvedAt ? (
-          <span className="ms-auto flex items-center gap-2 type-control text-muted-foreground">
-            <PersonInitials name={reviewer} id={reviewerId} size="xs" />
+          <span className="ms-auto type-label text-foreground">
             {reviewer ? t("approvedBy", { name: firstName(reviewer), day: dayMonth(plan.approvedAt, locale) }) : t("approvedOn", { day: dayMonth(plan.approvedAt, locale) })}
           </span>
         ) : null}
@@ -379,16 +315,8 @@ function PlanTop({ plan, cycle, even, reviewer, reviewerId, today }: {
   }
   const waiting = plan?.state === "Submitted";
   return (
-    <div className="flex flex-wrap items-end gap-[18px]">
-      <div className="grid gap-1.5">
-        <span className="type-narrative text-foreground">{t("yourPlan", { year: cycle.name })}</span>
-        {cycle.planningDeadline ? (
-          <span className="inline-flex items-center gap-1.5 type-control text-muted-foreground">
-            <Clock aria-hidden className="size-[15px]" />
-            {t("planningEnds", { day: fullDay(cycle.planningDeadline, locale) })}
-          </span>
-        ) : null}
-      </div>
+    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+      <h2 className="type-page-title text-foreground">{t("yourPlan", { year: cycle.name })}</h2>
       {waiting ? (
         // D-49: who it's with, and since when.
         <span className="ms-auto flex items-center gap-2.5 rounded-full bg-primary/10 py-1.5 ps-1.5 pe-4 type-control-strong text-primary-ink">
@@ -397,15 +325,22 @@ function PlanTop({ plan, cycle, even, reviewer, reviewerId, today }: {
             ? t("withSince", { name: firstName(reviewer) || t("yourReviewer"), day: dayMonth(plan.submittedAt, locale) })
             : t("with", { name: firstName(reviewer) || t("yourReviewer") })}
         </span>
-      ) : even ? (
-        <span className="ms-auto type-meta text-muted-foreground">{t("weightsSharedEvenly")}</span>
-      ) : null}
+      ) : (
+        <span className="ms-auto flex flex-wrap items-baseline gap-x-6 gap-y-1 type-label text-foreground">
+          {even ? <span>{t("weightsSharedEvenly")}</span> : null}
+          {cycle.planningDeadline ? (
+            <time dateTime={cycle.planningDeadline}>
+              {t("sendBy", { day: dateFormatter({ weekday: "short", day: "numeric", month: "long" }, locale).format(new Date(`${cycle.planningDeadline.slice(0, 10)}T12:00:00`)) })}
+            </time>
+          ) : null}
+        </span>
+      )}
     </div>
   );
 }
 
 /** The year's months over the lanes, with today marked; `lane` is the lanes' grid so the months sit over their lines. */
-export function Axis({ start, end, today, lane = LANE }: { start: string; end: string; today: string; lane?: string }) {
+export function Axis({ start, end, today, lane, lead }: { start: string; end: string; today: string; lane: string; lead?: ReactNode }) {
   const t = useTranslations("goals.You");
   const locale = useLocale();
   const name = dateFormatter({ month: "short" }, locale);
@@ -422,6 +357,7 @@ export function Axis({ start, end, today, lane = LANE }: { start: string; end: s
   const now = positionIn(start, end, today) * 100;
   return (
     <div aria-hidden className={cn(lane, "pb-0.5")}>
+      {lead}
       <span />
       <div className="relative h-[18px]">
         {months.map((m) => {
@@ -443,72 +379,46 @@ export function Axis({ start, end, today, lane = LANE }: { start: string; end: s
   );
 }
 
-/** One goal on the year: what it is and what it supports, its line against the pace, and where it stands. */
-function Lane({ goal, cycleId, share, even, running, today, open, requests, onOpen }: {
+/** One goal on the year: its share in its colour, what it is, its line against the pace, and where it stands. */
+function Lane({ goal, cycleId, share, hue, today, open, requests, serves, onOpen }: {
   goal: PlanObjectiveDto;
   cycleId: string;
   share: number;
-  even: boolean;
-  running: boolean;
+  hue: string;
   today: string;
   open: boolean;
   requests: UpdateRequestDto[] | undefined;
+  /** Says the goal it counts toward; off where that goal heads the block. */
+  serves: boolean;
   onOpen: () => void;
 }) {
   const t = useTranslations("goals.You");
   const locale = useLocale();
-  const progress = useObjectiveProgress(running ? cycleId : null, running ? goal.id : null).data;
+  const progress = useObjectiveProgress(cycleId, goal.id).data;
   const updates = [...(progress?.history ?? [])].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
   const milestones = goal.measurement?.method === "WeightedMilestones";
   const asked = openRequestsFor(requests, goal.id)[0];
-  const parent = goal.directionPath.at(-1);
-
-  let right: ReactNode;
-  if (!running) {
-    right = (
-      <>
-        <span className="type-subsection-title tabular-nums">{Math.round(share)}%</span>
-        {!even ? null : <span className="type-meta text-muted-foreground">{t("sharedEvenly")}</span>}
-      </>
-    );
-  } else {
-    const done = goal.measurement?.milestones.filter((m) => m.isCompleted).length ?? 0;
-    right = (
-      <>
-        {goal.status ? <GoalState status={goal.status} since={goal.statusSince} /> : null}
-        <span className="type-control text-muted-foreground">
-          {milestones
-            ? t("milestonesDone", { done, count: goal.measurement!.milestones.length })
-            : goal.lastProgressAt
-              ? t("valueOn", { value: goal.currentActual != null ? valueIn(goal.measurement, goal.currentActual) : `${Math.round(goal.currentPercentage ?? goal.derivedProgress)}%`, day: dayMonth(goal.lastProgressAt, locale) })
-              : t("noUpdateYet")}
-        </span>
-        {asked ? (
-          <span className="flex items-center justify-end gap-1.5 type-control text-foreground">
-            <PersonInitials name={asked.requestedByName} id={asked.requestedByEmployeeId} size="xs" />
-            {t("askedOn", { day: dayMonth(asked.requestedAt, locale) })}
-          </span>
-        ) : null}
-      </>
-    );
-  }
-
+  const parent = serves ? goal.directionPath.at(-1) : null;
+  const done = goal.measurement?.milestones.filter((m) => m.isCompleted).length ?? 0;
   return (
     <button type="button" onClick={onOpen}
-      className={cn(LANE, "-mx-3.5 w-[calc(100%+1.75rem)] rounded-inset px-3.5 py-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      className={cn(LANE, "w-full rounded-inset px-4 py-3.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring",
         open ? "bg-primary/[0.07]" : "hover:bg-foreground/[0.035]")}>
+      <span className="grid h-control-sm place-items-center rounded-control-sm type-control-strong tabular-nums text-background" style={{ background: hue }}>
+        {Math.round(share)}%
+      </span>
       <div className="grid min-w-0 gap-1">
-        <span className="type-narrative text-foreground">{goal.title}</span>
-        <span className="type-control text-muted-foreground">{goal.measurementSummary}</span>
+        <span className="type-section-title text-balance text-foreground">{goal.title}</span>
         <CarriedFrom goal={goal} />
         {parent ? (
-          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 type-meta text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-1.5 type-body-secondary text-foreground">
             <ArrowUp aria-hidden className="size-3.5 shrink-0" />
-            <b className="truncate font-medium text-foreground">{parent}</b>
+            <span className="truncate">{parent}</span>
           </span>
         ) : null}
       </div>
       <GoalLine
+        className="col-start-2 @3xl:col-start-auto"
         start={goal.startDate}
         end={goal.endDate}
         today={today}
@@ -516,9 +426,18 @@ function Lane({ goal, cycleId, share, even, running, today, open, requests, onOp
         milestones={milestones ? progress?.milestones : undefined}
         status={goal.status}
         height={56}
-        ghost={!running}
       />
-      <div className="grid justify-items-end gap-[3px] text-end">{right}</div>
+      <div className="col-start-2 grid gap-1 type-body-secondary text-foreground @3xl:col-start-auto @3xl:justify-items-end @3xl:text-end">
+        {goal.status ? <GoalState status={goal.status} since={null} /> : null}
+        <span>
+          {milestones
+            ? t("milestonesDone", { done, count: goal.measurement!.milestones.length })
+            : goal.lastProgressAt
+              ? t("valueOn", { value: goal.currentActual != null ? valueIn(goal.measurement, goal.currentActual) : `${Math.round(goal.currentPercentage ?? goal.derivedProgress)}%`, day: dayMonth(goal.lastProgressAt, locale) })
+              : t("noUpdateYet")}
+        </span>
+        {asked ? <span>{t("askedBy", { name: firstName(asked.requestedByName), day: dayMonth(asked.requestedAt, locale) })}</span> : null}
+      </div>
     </button>
   );
 }

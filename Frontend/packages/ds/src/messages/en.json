@@ -49,13 +49,6 @@
       "reload": "Reload",
       "breadcrumb": "Breadcrumb",
       "notificationModes": {
-        "required": "Required",
-        "on": "On",
-        "off": "Off",
-        "requiredHint": "Always emailed; people can't turn it off",
-        "onHint": "Emailed unless a person turns it off",
-        "offHint": "Not emailed unless a person turns it on",
-        "emailFor": "Email for {group}",
         "groups": {
           "team-and-job-changes": {
             "name": "Team and job changes",
@@ -82,12 +75,7 @@
             "summary": "Something due soon or late"
           }
         },
-        "consequence": "Choices people made stay; a required group's email can't be turned off.",
-        "notSaved": "Notification settings weren't saved. Try again.",
-        "group": "Group",
-        "requiredShort": "Always emailed",
-        "onShort": "People can turn off",
-        "offShort": "People can turn on"
+        "notSaved": "Notification settings weren't saved. Try again."
       },
       "saving": "Saving…",
       "retry": "Retry",
@@ -127,26 +115,70 @@
       "title": "Notifications",
       "trigger": "{count, plural, =0 {Notifications} other {Notifications, # unread}}",
       "markAllRead": "Mark all read",
-      "filterByModule": "Filter by module",
       "all": "All",
-      "empty": "No notifications yet",
+      "empty": "Nothing new",
       "unread": "Unread",
-      "moduleFailed": "{module} notifications couldn't be loaded",
+      "moduleFailed": "{module}'s notifications didn't load",
       "stamp": {
         "now": "now",
         "minutes": "{count}m",
         "hours": "{count}h",
         "yesterday": "Yesterday"
       },
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "earlier": "Earlier",
       "settings": "Notification settings",
       "popup": {
         "open": "Open",
         "show": "Show",
         "dismiss": "Dismiss",
-        "many": "{count, plural, other {# new notifications}}"
+        "many": "{count, plural, other {# new}}",
+        "from": "from {names}"
+      },
+      "show": "Show",
+      "waiting": "Waiting on you",
+      "upToDate": "You're up to date",
+      "seeAll": "See all",
+      "retry": "Try again",
+      "teamPraise": "{count, plural, other {# praise for your team}}",
+      "day": {
+        "today": "Today",
+        "week": "This week",
+        "earlier": "Earlier"
+      },
+      "lands": {
+        "plan": "Plans",
+        "feedback": "Requests",
+        "praise": "Praise",
+        "meeting": "1:1s",
+        "team": "Team changes"
+      },
+      "reactions": {
+        "label": "React",
+        "Applause": "Applause",
+        "Celebrate": "Celebrate",
+        "Insightful": "Insightful",
+        "ThankYou": "Thank you"
+      },
+      "answer": {
+        "approve": "Approve",
+        "open": "Open",
+        "done": "Done"
+      },
+      "samples": {
+        "plans-and-goals": "Your manager approved your plan",
+        "reviews-and-calibration": "Your self-review is open until Friday",
+        "one-on-ones": "A task was added for you in your 1:1",
+        "feedback-and-praise": "A teammate praised you",
+        "deadline-reminders": "Update your goals' progress by Friday",
+        "team-and-job-changes": "Someone new joins your team on Monday"
+      },
+      "choice": {
+        "fusionOnly": "Fusion only",
+        "fusionAndEmail": "Fusion and email",
+        "peopleChoose": "Email, people choose",
+        "alwaysEmail": "Always email",
+        "alwaysEmailed": "Always emailed",
+        "emailFor": "Email for {group}",
+        "turnedOff": "{count, plural, other {# turned email off}}"
       }
     },
     "work": {
@@ -287,6 +319,11 @@
       "clearFilters": "Clear filters",
       "searched": "Nothing found for “{query}”."
     },
+    "toast": {
+      "close": "Close",
+      "retry": "Retry",
+      "messages": "Messages"
+    },
     "tour": {
       "count": "{step} of {total}",
       "close": "Close the tour",
@@ -294,7 +331,9 @@
       "back": "Back",
       "nextTo": "Next: {step}",
       "finish": "Finish the tour",
-      "skip": "Skip"
+      "skip": "Skip",
+      "next": "Next",
+      "done": "Done"
     },
     "logo": {
       "placeLogo": "Place the logo",
@@ -320,7 +359,7 @@
       "zoom": {
         "in": "Zoom in",
         "out": "Zoom out",
-        "fit": "Fit to screen"
+        "fit": "Show everything"
       }
     }
   }

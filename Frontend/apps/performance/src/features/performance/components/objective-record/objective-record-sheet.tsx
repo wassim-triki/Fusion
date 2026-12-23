@@ -64,14 +64,14 @@ export function ObjectiveRecordSheet({
       >
         {state.status === "ready" ? (
           <>
-            <div className="border-b border-border p-5 pe-12">{header(state.record)}</div>
+            <div className="p-5 pe-14 pb-1">{header(state.record)}</div>
             <SheetDescription className="sr-only">{t("objectiveRecordFor", { title: state.record.title })}</SheetDescription>
             {(
               <>
-                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+                <div className="min-h-0 flex flex-1 flex-col gap-5 overflow-y-auto p-5">
                   {resolveSections(state.record).map((row) =>
                     typeof row === "string" ? (
-                      <div key={row}>{renderSection(row, state.record)}</div>
+                      <div key={row} className="empty:hidden">{renderSection(row, state.record)}</div>
                     ) : (
                       <div key={row.join("+")} className="grid grid-cols-2 gap-4">
                         {row.map((id) => (

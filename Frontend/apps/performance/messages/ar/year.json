@@ -27,7 +27,8 @@
       "launchRound": "بدء جولة التقييم",
       "release": "إصدار النتائج"
     },
-    "theRound": "الجولة ›"
+    "setUpReviews": "إعداد التقييمات",
+    "finalResults": "النتائج النهائية"
   },
   "NextStep": {
     "quietAsk": "{count, plural, one {شخص لم يحدّث هدفًا منذ 30 يومًا} other {أشخاص لم يحدّثوا هدفًا منذ 30 يومًا}}",
@@ -73,8 +74,8 @@
     "reviewsDue": "المراجعات مستحقة في {day}، {count, plural, =0 {اليوم} one {بعد يوم} two {بعد يومين} few {بعد # أيام} other {بعد # يومًا}}",
     "nudgeTheCount": "{count, plural, one {تذكيره} other {تذكير الـ #}}",
     "nudgedManagers": "{count, plural, one {تم تذكير مدير واحد} other {تم تذكير # مديرين}}",
-    "toLookAt": "{count, plural, one {<em># تقييم</em> ينتظر} other {<em># تقييمات</em> تنتظر}} نظرة",
-    "lookAtThem": "مراجعتها",
+    "toLookAt": "{count, plural, one {<em>تقييم واحد</em> يحتاج} other {<em># تقييمات</em> تحتاج}} إلى مراجعة قبل نشر النتائج",
+    "lookAtThem": "افتح المعايرة",
     "resultsDueOut": "موعد نشر النتائج {day}",
     "releaseCount": "{count, plural, one {نشر نتيجة واحدة} other {نشر # نتائج}}",
     "canGetTheirYear": "{count, plural, one {<em># شخص</em> يمكنه استلام سنته} other {<em># أشخاص</em> يمكنهم استلام سنتهم}}",
@@ -120,8 +121,8 @@
     "release": {
       "ready": "جاهزة",
       "eachTold": "يُبلَّغ كل شخص عند النشر",
-      "afterALook": "بعد نظرة",
-      "flagged": "أشارت إليها المعايرة",
+      "afterALook": "بعد المراجعة",
+      "flagged": "يجب مراجعة التقييم أولًا",
       "stillWriting": "قيد الكتابة",
       "follow": "تلحق بعد كتابتها"
     },
@@ -172,10 +173,10 @@
       "peersOfDeclined": "من {total}، {declined} اعتذروا",
       "written": "التقييمات المكتوبة",
       "toGo": "{count} متبقية",
-      "flagged": "المُعلَّمة حتى الآن",
+      "flagged": "تقييمات للمراجعة حتى الآن",
       "calibrationOn": "المعايرة في {day}",
       "checkedAsCame": "تُفحص عند وصول كل تقييم",
-      "lookAt": "الاطلاع عليها ›"
+      "lookAt": "مراجعتها ›"
     }
   },
   "MovePreview": {
@@ -237,7 +238,7 @@
     "approved": "معتمدة",
     "stillPlanning": "ما زالوا يخططون",
     "updated": "حُدّث هذا الشهر",
-    "notInRound": "خارج هذه الجولة",
+    "notInRound": "لا تقييم مفتوح",
     "selfReview": "يكتبون تقييمهم الذاتي",
     "yoursToWrite": "عليك كتابتها",
     "reviewed": "تم تقييمهم",
@@ -246,7 +247,7 @@
     "acknowledged": "تم تأكيدها",
     "closedWithoutResult": "أُغلقت دون نتيجة",
     "andMore": "و{count} آخرون",
-    "flaggedForALook": "مُعلَّمة للمراجعة",
+    "flaggedForALook": "تقييمات للمراجعة",
     "lastMonth": "الشهر الماضي",
     "earlier": "قبل ذلك",
     "never": "أبدًا",
@@ -308,8 +309,8 @@
     "out": {
       "title": "صدرت {count} نتيجة",
       "told": "تم إبلاغ كل شخص ومديره بالبريد وعلى الصفحة الرئيسية.",
-      "lookedAtLabel": "روجعت في المعايرة",
-      "lookedAt": "{count}، غُيّر {changed}",
+      "lookedAtLabel": "تغيّرت في المعايرة",
+      "lookedAt": "{changed} من {count}",
       "writingLabel": "ما زالت قيد الكتابة",
       "seeHow": "عرض النتائج"
     }
@@ -500,13 +501,13 @@
     "teamsWrite": "يكتب كل قائد فريق هدف فريقه تحت هذه",
     "ideas": {
       "1": {
-        "title": "اعتماد كل موقع وفق ISO 45001",
-        "unit": "4 مراحل حتى الاعتماد",
+        "title": "الحفاظ على سلامة كل موقع",
+        "unit": "4 مراحل، آخرها تدقيق",
         "milestones": {
-          "1": "تدقيق كل موقع وفق المعيار",
-          "2": "تدريب فريق كل موقع",
-          "3": "إجراء التدقيق الداخلي",
-          "4": "اجتياز تدقيق الاعتماد"
+          "1": "فحص كل موقع",
+          "2": "تدريب كل فريق",
+          "3": "إصلاح ما وجدناه",
+          "4": "اجتياز تدقيق السلامة"
         }
       },
       "2": {
@@ -562,25 +563,39 @@
       "selfReview": "يكتب تقييمه الذاتي",
       "withManager": "{dated, select, yes {التقييم لدى {manager} منذ {day}} other {التقييم لدى {manager}}}",
       "reviewed": "تم التقييم",
-      "flagged": "بحاجة إلى نظرة",
+      "flagged": "تقييم للمراجعة",
       "released": "{dated, select, yes {صدرت النتائج {day}، لم تُقرأ بعد} other {لم تُقرأ بعد}}",
       "acknowledged": "{dated, select, yes {تم الإقرار {day}} other {تم الإقرار}}",
       "closed": "أُغلق بلا نتيجة"
     }
   },
   "SetupTour": {
-    "from": "دليل الإعداد: سنتك الأولى",
-    "finished": "تم إعداد سنتك الأولى",
-    "whenTitle": "متى يحدث كل شيء",
-    "whenBody": "الأهداف والمراجعة المرحلية والتقييمات، كلٌّ في تاريخه. انقل أيًّا منها.",
-    "whoTitle": "من يشارك",
-    "whoBody": "الجميع، أو من تختارهم. يمكن للمنضمين الجدد الانضمام لاحقًا.",
-    "launchTitle": "أطلق السنة",
-    "launchBody": "يتلقى كل مشارك خطته ليكتبها.",
-    "launchWait": "استخدم إطلاق",
-    "launched": "تم الإطلاق",
-    "launchedNote": "لدى كل مشارك خطته ليكتبها",
-    "name": "إعداد السنة"
+    "name": "إعداد السنة",
+    "finished": "انتهت جولة إعداد السنة",
+    "goalsPhaseTitle": "الأهداف",
+    "goalsPhaseBody": "متى يكتب كل شخص خطته ويوافق عليها مديره.",
+    "checkInTitle": "مراجعة منتصف السنة",
+    "checkInBody": "حديث في منتصف السنة عن سير العمل. يمكنك حذفه.",
+    "reviewsTitle": "التقييمات",
+    "reviewsBody": "متى يراجع الموظفون والمديرون السنة.",
+    "whenWait": "اضغط على التالي",
+    "whoChartTitle": "شركتك بالكامل",
+    "whoChartBody": "ابحث عن شخص، أو اضغط على شخص أو فريق.",
+    "whoPickedTitle": "استبعاد شخص",
+    "whoPickedBody": "يظهر هنا من تختاره. يمكنك استبعاده أو إعادته.",
+    "whoCountTitle": "من يشارك؟",
+    "whoCountBody": "يتغير العدد مع اختياراتك. اضغط على أحد الأقسام لعرضه.",
+    "whoJoinersTitle": "من ينضمون لاحقًا",
+    "whoJoinersBody": "اختر إن كان الموظفون الجدد سيشاركون هذه السنة أم السنة المقبلة.",
+    "whoWait": "اضغط على التالي عندما تكون جاهزًا",
+    "goalsTitle": "أهداف الشركة",
+    "goalsBody": "حدّد أهدافًا مشتركة لتعرف الفرق ما تسعى إلى تحقيقه.",
+    "goalsWait": "اضغط على التالي",
+    "launchTitle": "الإطلاق",
+    "launchBody": "عند الإطلاق يحصل كل مشارك على خطة.",
+    "launchWait": "اضغط مطولًا للإطلاق",
+    "launched": "تم إطلاق السنة",
+    "launchedNote": "يمكن لكل مشارك البدء في كتابة خطته."
   },
   "NoYear": {
     "dates": "{start} – {end}",
@@ -610,7 +625,9 @@
   "ReviewersToSettle": {
     "whoReviews": "من يقيّم {names}؟",
     "stillWaiting": "{count, plural, one {تقييم شخص واحد لم يُفتح} other {تقييمات # أشخاص لم تُفتح}}: اختر من يقيّم",
-    "changedManager": "انتقال من فريق {recorded} إلى فريق {suggested}",
+    "opensOnceChosen": "يُفتح التقييم فور اختيارك",
+    "managerNow": "المدير الحالي",
+    "managerBefore": "المدير السابق",
     "reviewerLeft": "لم يعد {recorded} يعمل هنا",
     "nobody": "لم يُحدَّد أي مقيِّم",
     "addsView": "يُطلب رأي {recorded} أيضًا",

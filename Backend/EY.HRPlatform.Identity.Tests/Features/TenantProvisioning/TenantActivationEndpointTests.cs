@@ -241,7 +241,7 @@ public sealed class TenantActivationEndpointTests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:IdentityDb", _connectionString);
-            builder.UseSetting("Jwt:Secret", "integration-test-secret-please-change-please");
+            builder.UseSetting("Jwt:PrivateKey", TestAccessTokens.PrivateKey);
             builder.UseSetting("Jwt:Issuer", "fusion-tests");
             builder.UseSetting("Jwt:Audience", "fusion-tests");
             builder.UseSetting("Jwt:ExpirationInMinutes", "30");

@@ -28,6 +28,12 @@ vi.mock("@repo/auth", async (importOriginal) => ({
   useAuth: () => ({ user: { fullName: "Amira Khelifi" } }),
 }));
 
+// The brand studio reads the signer from inside @repo/auth.
+vi.mock("../../../../../packages/auth/src/auth-context", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useAuth: () => ({ user: { fullName: "Amira Khelifi" } }),
+}));
+
 vi.mock("@repo/api", async (importOriginal) => {
   const actual = await importOriginal<typeof Api>();
   return {
@@ -39,6 +45,7 @@ vi.mock("@repo/api", async (importOriginal) => {
 
 import { IntlTestProvider } from "@repo/ds/testing";
 import dsEn from "@repo/ds/messages/en.json";
+import authEn from "@repo/auth/messages/en.json";
 import { loadCoreMessages } from "@/i18n/messages";
 import { BrandSettings } from "./sections/brand";
 
@@ -82,7 +89,7 @@ function section(access: "view" | "manage"): FusionSettingsSection {
 function renderStudio(access: "view" | "manage") {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <IntlTestProvider messages={{ ...dsEn, ...en }}>
+      <IntlTestProvider messages={{ ...dsEn, ...authEn, ...en }}>
         <BrandSettings section={section(access)} />
       </IntlTestProvider>
     </QueryClientProvider>,
@@ -144,7 +151,7 @@ describe("Brand editor", () => {
   it("shows a view-only reader the brand without anything to change", () => {
     renderStudio("view");
     expect(screen.getByText("View only")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Home" })).toHaveTextContent("Carthage Digital Group");
+    expect(screen.getByRole("img", { name: "Insights" })).toHaveTextContent("Carthage Digital Group");
     expect(screen.queryByRole("button", { name: "Sidebar" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   });

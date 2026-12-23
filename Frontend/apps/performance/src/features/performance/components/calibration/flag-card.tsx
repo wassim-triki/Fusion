@@ -17,10 +17,7 @@ export interface FlagActions {
   onChange: (card: CalibrationCardDto, rating: number, reason: string) => Promise<unknown>;
 }
 
-/** A level the page may be previewing for the open review, before the change is confirmed. */
-export interface Preview { reviewId: string; to: number }
-
-/** The words for a flagged review: its level, the one fact that put it here (a queue row) and the case in a sentence. */
+/** The words for a flagged review: its level, and the one fact that put it here. */
 export function useCaseWords(scale: CalibrationLevelDto[]) {
   const t = useTranslations("calibration.Case");
   const locale = useLocale();
@@ -30,24 +27,17 @@ export function useCaseWords(scale: CalibrationLevelDto[]) {
   const fact = (card: CalibrationCardDto) => {
     const f = card.flag;
     const args = { level: level(card.rating), name: firstName(card.reviewerName) };
-    if (f.kind === "goals") return t("fact.goals", { ...args, grade: grade(card) });
+    if (f.kind === "goals") return t(gradeGap(card, scale) >= 0 ? "fact.highLow" : "fact.lowHigh", { ...args, grade: grade(card) });
     if (f.kind === "moved") return t(f.lastRating! > card.rating ? "fact.down" : "fact.up", { ...args, last: level(f.lastRating!) });
     return t(f.kind === "ratesHigh" ? "fact.ratesHigh" : "fact.ratesLow", args);
   };
-  const headline = (card: CalibrationCardDto) => {
-    const f = card.flag;
-    const args = { manager: firstName(card.reviewerName), name: firstName(card.name), level: level(card.rating) };
-    if (f.kind === "goals") return t("headline.goals", { ...args, grade: grade(card) });
-    if (f.kind === "moved") return t(f.lastRating! > card.rating ? "headline.down" : "headline.up", { ...args, last: level(f.lastRating!), cycle: f.lastCycle ?? "" });
-    return t(f.kind === "ratesHigh" ? "headline.ratesHigh" : "headline.ratesLow", {
-      ...args, average: one.format(card.where.managerAverage), everyone: one.format(card.where.everyoneAverage),
-    });
-  };
-  /** Whether the person agrees: their own level against the manager's, in a sentence; null when they weren't asked. */
-  const own = (card: CalibrationCardDto) => card.selfRating === null ? null
-    : card.selfRating === card.rating ? t("ownSame", { name: firstName(card.name) })
-      : t("own", { name: firstName(card.name), level: level(card.selfRating) });
-  return { level, fact, headline, own, one };
+  return { level, fact, one };
+}
+
+/** How far a rating's place on the scale sits above the goals' grade; below it, negative. */
+export function gradeGap(card: CalibrationCardDto, scale: CalibrationLevelDto[]) {
+  const place = Math.max(0, scale.findIndex((l) => l.value === card.rating)) / Math.max(1, scale.length - 1);
+  return place - (card.flag.grade ?? card.where.grade ?? 0);
 }
 
 /**
@@ -58,19 +48,13 @@ export function gapOf(card: CalibrationCardDto, scale: CalibrationLevelDto[]) {
   const span = Math.max(1, scale.length - 1);
   const at = (value: number) => Math.max(0, scale.findIndex((l) => l.value === value)) / span;
   const f = card.flag;
-  if (f.kind === "goals") return Math.abs(at(card.rating) - (f.grade ?? card.where.grade ?? 0));
+  if (f.kind === "goals") return Math.abs(gradeGap(card, scale));
   if (f.kind === "moved") return Math.abs(at(card.rating) - at(f.lastRating ?? card.rating));
   return Math.abs(card.where.managerAverage - card.where.everyoneAverage) / span;
 }
 
-/** The manager's average if this one review moved to `to`: what a change does to the pattern behind the flag. */
-export function averageIf(card: CalibrationCardDto, to: number) {
-  const { managerAverage, managerPeople } = card.where;
-  return managerPeople ? managerAverage + (to - card.rating) / managerPeople : managerAverage;
-}
-
 /**
- * Another level and why: picking a level previews it on the page (the scale, the manager's average, the spread) before
+ * Another level and why: picking a level previews it on the page (the manager's rating) before
  * anything is saved; the manager reads the reason.
  */
 export function ChangeForm({ card, actions, onPick, onCancel }: {
@@ -105,12 +89,7 @@ export function ChangeForm({ card, actions, onPick, onCancel }: {
           </button>
         ))}
       </div>
-      {moved ? (
-        <p className="type-body text-foreground">
-          {t("effect", { from: words.level(card.rating), to: words.level(pick), manager, before: words.one.format(card.where.managerAverage), after: words.one.format(averageIf(card, pick)) })}
-        </p>
-      ) : null}
-      <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <form className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <Textarea voice="narrative" value={why} onChange={(event) => setWhy(event.target.value)} maxLength={2000} rows={2}
           onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submit(); } }}
           placeholder={t("whyPlaceholder", { name: manager })} aria-label={t("why")} />

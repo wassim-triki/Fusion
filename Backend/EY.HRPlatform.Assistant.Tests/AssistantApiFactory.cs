@@ -3,6 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -19,7 +20,7 @@ namespace EY.HRPlatform.Assistant.Tests;
 /// <summary>The real HTTP, JWT and policy pipeline, with the Gateway and the AI provider faked at the wire.</summary>
 public sealed class AssistantApiFactory : WebApplicationFactory<Program>
 {
-    private const string Secret = "assistant-http-tests-only-signing-key-0123456789";
+    private static readonly RSA Rsa = RSA.Create(2048);
     private const string Issuer = "fusion-assistant-tests";
     private const string Audience = "fusion-assistant-api-tests";
 
@@ -29,7 +30,7 @@ public sealed class AssistantApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("Jwt:Secret", Secret);
+        builder.UseSetting("Jwt:PublicKey", Convert.ToBase64String(Rsa.ExportSubjectPublicKeyInfo()));
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);
         builder.UseSetting("Urls", "http://localhost");
@@ -66,7 +67,7 @@ public sealed class AssistantApiFactory : WebApplicationFactory<Program>
         claims.AddRange((modules ?? [ModuleEntitlements.CoreHR, ModuleEntitlements.Assistant]).Select(module => new Claim(CustomClaimTypes.ModuleEntitlement, module)));
         if (viewing) claims.Add(new(CustomClaimTypes.ViewSession, Guid.NewGuid().ToString()));
         var token = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddMinutes(10),
-            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)), SecurityAlgorithms.HmacSha256));
+            signingCredentials: new SigningCredentials(new RsaSecurityKey(Rsa.ExportParameters(true)), SecurityAlgorithms.RsaSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

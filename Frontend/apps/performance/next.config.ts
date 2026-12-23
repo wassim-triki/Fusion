@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   // `pnpm --filter <app> build:checked`), one at a time, so a build on the 13.9 GB dev machine isn't killed for memory.
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
+  // The packaged build for the server: only the files it needs to run.
+  output: process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined,
   // `pnpm build` is `turbo build` across every app, and a production build
   // writes the same `.next` a running `next dev` is serving from — which
   // replaces the dev server's chunks with hashed production ones it never asks

@@ -11,84 +11,33 @@
     "trySavingAgain": "إعادة محاولة الحفظ",
     "empty": "(فارغ)"
   },
-  "RhythmScale": {
-    "today": "اليوم"
-  },
-  "RhythmStrip": {
-    "heldMissedInTheLast": "{label}: {held} عُقدت، {missed} فاتت خلال الأسابيع الستة الأخيرة"
-  },
   "Workspace": {
     "n11s": "اللقاءات الفردية",
     "youHaveNoManagerOr": "ليس لديك مدير أو مرؤوسون مباشرون في الموارد البشرية الأساسية.",
     "yourReportingLineCouldntBe": "تعذّر تحميل خط تبعيتك. أعد المحاولة قريبًا.",
-    "yourTeam": "فريقك",
-    "withYourManager": "مع مديرك",
     "yourReportingLineCouldntBe2": "تعذّر تحميل خط تبعيتك، فلا يمكن بدء شيء جديد حتى يُحمّل.",
-    "notMeetingYet": "لا لقاءات بعد",
-    "noManagerInCoreHr": "لا مدير في الموارد البشرية الأساسية",
     "actionsYouOwe": "إجراءات عليك",
     "inYourCalendar": "في تقويمك",
-    "comingUp": "القادم"
+    "otherOneOnOnes": "لقاءاتك الأخرى",
+    "yourOneOnOnes": "لقاءاتك"
   },
   "NextUp": {
     "nextUp": "لقاؤك الفردي القادم",
     "open11": "فتح اللقاء الفردي",
-    "onTheAgenda": "على جدول الأعمال",
-    "nothingYet": "لا شيء بعد",
-    "more": "+{value} أخرى",
-    "sinceYouMet": "منذ لقائكما · {lastMetAt}",
-    "readyToDiscuss": "جاهز للنقاش",
-    "nothingNew": "لا جديد",
-    "yourManager": "مديرك",
-    "since": {
-      "Objective": "{count, plural, one {هدف واحد في خطر} two {هدفان في خطر} other {# أهداف في خطر}}",
-      "UpdateRequest": "{count, plural, one {تحديث واحد مطلوب} two {تحديثان مطلوبان} other {# تحديثات مطلوبة}}",
-      "Feedback": "{count} ملاحظات",
-      "Praise": "{count} إشادات",
-      "Action": "{count, plural, one {إجراء متأخر} two {إجراءان متأخران} other {# إجراءات متأخرة}}",
-      "Starter": "{count} للبداية"
-    },
-    "headline": "<em>{name}</em>، {howSoon}",
-    "openActions": "إجراءات مفتوحة",
-    "overdueCount": "{count, plural, one {# متأخر} other {# متأخرة}}"
-  },
-  "RhythmTable": {
-    "person": "الشخص",
-    "next": "التالي"
-  },
-  "RhythmRow": {
-    "overdue": "· {overdueActions} متأخرة",
-    "open": "· {openActions} مفتوحة",
-    "n11sWith": "لقاءات فردية مع {displayName}",
-    "notSet": "غير محدد",
-    "andMore": "+{count}"
-  },
-  "StartRow": {
-    "notMeetingYet": "لا لقاءات بعد",
-    "start11s": "بدء اللقاءات الفردية"
+    "headline": "<em>{name}</em>، {howSoon}"
   },
   "EndedLine": {
     "ended": "انتهت",
-    "ended2": "· انتهت {endedAt}",
+    "ended2": "انتهت {endedAt}",
     "showHistory": "عرض السجل"
   },
-  "ManagerCard": {
-    "notScheduled": "غير مجدول",
-    "onTheAgenda": "{agendaCount} على جدول الأعمال"
-  },
   "OwedActions": {
-    "nothingOpen": "لا شيء مفتوح",
     "n11With": "لقاء فردي مع {displayName}",
     "overdue": "متأخر",
     "more": "+{value} أخرى",
     "markDone": "تحديد «{text}» كمنجز",
     "done": "تم التحديد كمنجز",
     "undo": "تراجع"
-  },
-  "ComingUp": {
-    "yourManager": "مديرك",
-    "onTheAgenda": "{agendaCount} على جدول الأعمال",
-    "nothingOnTheAgendaYet": "لا شيء على جدول الأعمال بعد"
   },
   "OneOnOnesSkeleton": {
     "loadingYour11s": "جارٍ تحميل لقاءاتك الفردية"
@@ -183,13 +132,11 @@
     "noPlan": "لا خطة بعد",
     "noUpdate": "لا تحديث بعد",
     "actions": "المهام",
-    "markDone": "وضع علامة منجز: {text}",
     "daysLate": "{count, plural, one {متأخر يومًا واحدًا} other {متأخر # أيام}}",
     "joined": "الانضمام",
     "job": "الوظيفة",
     "unit": "الوحدة",
     "about": "عن {name}",
-    "lately": "مؤخرًا",
     "moveTitle": "انقل هذا الاجتماع",
     "date": "التاريخ",
     "time": "الوقت",
@@ -199,18 +146,20 @@
     "yourRequestOn": "طلبك لتحديث <goal>{title}</goal>",
     "theirRequestOn": "طلب {name} لتحديث <goal>{title}</goal>",
     "addTopic": "أضف موضوعًا",
-    "pastMeetings": "اللقاءات السابقة",
-    "showMore": "عرض {count} أخرى",
     "shouldBe": "المتوقع {pace}%",
     "yourOtherGoals": "أهدافك الأخرى",
     "theirOtherGoals": "أهداف {name} الأخرى",
-    "markItDone": "تحديد كمنجز",
-    "notesCount": "{count, plural, one {ملاحظة واحدة} other {# ملاحظات}}",
-    "actionsCount": "{count, plural, one {إجراء واحد} other {# إجراءات}}",
     "addTask": "أضف مهمة",
     "whose": "لمن المهمة",
     "you": "أنت",
-    "addNote": "أضف ملاحظة"
+    "addNote": "أضف ملاحظة",
+    "dueOn": "موعدها {day}",
+    "newTasks": "مهام جديدة",
+    "showAll": "عرض الكل ({count})",
+    "lastTimes": "من لقاءاتكما الأخيرة",
+    "yourSteps": "خطواتك",
+    "theirSteps": "خطوات {name}",
+    "stepDone": "تم"
   },
   "CalendarLink": {
     "title": "اجتماعاتك الفردية في تطبيق التقويم",
@@ -222,5 +171,22 @@
     "getLink": "احصل على رابط تقويم",
     "newLink": "أنشئ رابطًا جديدًا",
     "turnOff": "أوقفه"
+  },
+  "TalkFirst": {
+    "headline": "ابدأ بالحديث مع <em>{name}</em>",
+    "meetOn": "لقاؤكما في {day} الساعة {time}",
+    "meetToday": "لقاؤكما اليوم الساعة {time}",
+    "open": "فتح اللقاء الفردي",
+    "others": "في خطر أيضًا"
+  },
+  "ByWeek": {
+    "thisWeek": "هذا الأسبوع",
+    "nextWeek": "الأسبوع القادم",
+    "later": "لاحقًا",
+    "yourManager": "مديرك",
+    "overdue": "{overdueActions} متأخرة",
+    "notSet": "غير محدد",
+    "andMore": "+{count}",
+    "start11s": "بدء اللقاءات الفردية"
   }
 }

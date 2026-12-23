@@ -33,13 +33,25 @@ export interface Tour {
    * the person's first visit and never started by itself. None for a tour started from somewhere (the setup guide).
    */
   offer?: string;
+  /**
+   * Starts by itself on its page, once: Around Fusion, on a person's first Home visit (B-583). Closed, skipped or
+   * finished, it never starts by itself again; Help still has it.
+   */
+  auto?: boolean;
   /** The pages it runs on, by the browser's full path (zone prefix included). */
   path: RegExp;
-  /** At most four; a step whose spot isn't on the page for this person is left out. */
+  /** Follow a same-page flow when the current step's spot is replaced by another step's spot. */
+  followSpots?: boolean;
+  /** Set to false when the flow needs the whole page to stay at full contrast. */
+  dim?: boolean;
+  /** Override the default limit for a tour spanning multiple screens. */
+  maxSteps?: number;
+  /** A step whose spot isn't on the page for this person is left out. */
   steps: TourStep[];
 }
 
-export const MAX_TOUR_STEPS = 4;
+/** Default limit for a tour. */
+export const MAX_TOUR_STEPS = 6;
 const START_EVENT = "fusion:tour-start";
 const DONE_EVENT = "fusion:tour-step-done";
 /** The address parameter that starts a tour on arrival (`/performance/goals?tour=performance.goals`). */
@@ -145,3 +157,16 @@ export function subscribeTourBoard(listener: () => void): () => void {
 export const tourBoard = (): TourBoard => board;
 const NO_BOARD: TourBoard = { offer: null, running: null, here: NOTHING_HERE };
 export const serverTourBoard = (): TourBoard => NO_BOARD;
+
+/** Around Fusion's tour (B-583): its id, and where it points, on the frame and on Home (`data-tour`). */
+export const AROUND_TOUR = "home.around";
+export const AROUND_SPOTS = {
+  /** The sidebar's modules (`@repo/ds` writes the same name: it can't import this). */
+  modules: "nav.modules",
+  search: "nav.search",
+  ask: "nav.ask",
+  /** The setup guide's rail, for whoever runs the setup. */
+  setup: "home.setup",
+  /** Everyone else's Home band. */
+  today: "home.today",
+} as const;

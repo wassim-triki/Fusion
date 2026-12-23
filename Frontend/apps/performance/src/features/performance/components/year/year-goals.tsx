@@ -25,10 +25,12 @@ import { MilestoneEditor } from "../measurement/milestone-editor";
 import {
   emptyMilestone,
   milestoneWeightSum,
+  spreadMilestones,
   toMilestoneInputs,
   type MilestoneRow,
 } from "../measurement/milestone-editor";
 import type { GoalRow } from "./year-launch";
+import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 
 export const MAX_GOALS = 5;
 /** Fusion's starter ideas for a company goal, in the order offered (B-738). */
@@ -272,6 +274,7 @@ export function YearGoals({
           return (
             <GoalCard
               key={goal.key}
+              tourAnchor={index === 0 ? YEAR_SETUP_SPOTS.goals : undefined}
               goal={goal}
               hue={GOAL_HUES[index % GOAL_HUES.length]!}
               glow={glow === goal.key}
@@ -286,6 +289,7 @@ export function YearGoals({
         {shown.map((idea, i) => (
           <IdeaCard
             key={idea.index}
+            tourAnchor={goals.length === 0 && i === 0 ? YEAR_SETUP_SPOTS.goals : undefined}
             title={idea.title}
             unit={idea.unit}
             ownerName={idea.owner?.name ?? null}
@@ -319,10 +323,11 @@ export function YearGoals({
         {rest > 0 && room > 0 ? (
           <button
             type="button"
+            data-tour={goals.length === 0 && shown.length === 0 ? YEAR_SETUP_SPOTS.goals : undefined}
             disabled={disabled || editing !== null}
             onClick={() => open(blank())}
             style={{ gridColumn: `span ${rest}` }}
-            className="grid min-h-[300px] place-content-center justify-items-center gap-2 rounded-surface border-2 border-dashed border-border type-control-strong text-primary-ink transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_8%,transparent)] disabled:opacity-50"
+            className="grid min-h-[300px] place-content-center justify-items-center gap-2 rounded-surface border-2 border-dashed border-foreground/40 dark:border-border type-control-strong text-primary-ink transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_8%,transparent)] disabled:opacity-50"
           >
             <Plus aria-hidden className="size-5" />
             {t("writeYourOwn")}
@@ -392,6 +397,7 @@ function teamsOf(people: YearSetupCandidateDto[]) {
 
 
 function GoalCard({
+  tourAnchor,
   goal,
   hue,
   ownerName,
@@ -401,6 +407,7 @@ function GoalCard({
   onOpen,
   onRemove,
 }: {
+  tourAnchor?: string;
   goal: GoalRow;
   hue: string;
   glow: boolean;
@@ -413,6 +420,7 @@ function GoalCard({
   const t = useTranslations("year.YearSetup");
   return (
     <section
+      data-tour={tourAnchor}
       className="group relative flex flex-col gap-3 rounded-surface bg-card px-6 py-[22px] transition-shadow duration-1000 ease-out"
       style={{ boxShadow: glow ? `0 0 0 2px ${hue}, 0 0 32px color-mix(in oklab, ${hue} 45%, transparent)` : `0 0 0 0 transparent` }}
     >
@@ -506,6 +514,7 @@ export function GoalFace({ goal, hue }: { goal: GoalRow; hue: string }) {
 
 /** One of Fusion's ideas, in the place a goal would take: its title and what it would count, to use or drop. */
 function IdeaCard({
+  tourAnchor,
   title,
   unit,
   ownerName,
@@ -514,6 +523,7 @@ function IdeaCard({
   disabled,
   onUse,
 }: {
+  tourAnchor?: string;
   title: string;
   unit: string;
   ownerName: string | null;
@@ -524,21 +534,21 @@ function IdeaCard({
 }) {
   const t = useTranslations("year.YearSetup");
   return (
-    <section className="flex flex-col gap-3 rounded-surface border-2 border-dashed border-border px-6 py-[22px]">
+    <section data-tour={tourAnchor} className="flex flex-col gap-3 rounded-surface border-2 border-dashed border-foreground/40 dark:border-border bg-card px-6 py-[22px] dark:bg-transparent">
       <span className="flex items-center gap-2.5">
         {ownerName ? (
           <PersonAvatar name={ownerName} photo={ownerPhoto} size="sm" />
         ) : (
-          <span aria-hidden className="size-8 rounded-full border-2 border-dashed border-border" />
+          <span aria-hidden className="size-8 rounded-full border-2 border-dashed border-foreground/40 dark:border-border" />
         )}
-        <span className="type-control-strong text-foreground/80">
+        <span className="type-control-strong text-foreground dark:text-foreground/80">
           {ownerName ? t("proposedOwner", { name: ownerName }) : t("ownerToChoose")}
         </span>
       </span>
-      <span aria-hidden className="mt-4 h-1 w-12 rounded-full opacity-50" style={{ background: hue }} />
+      <span aria-hidden className="mt-4 h-1 w-12 rounded-full dark:opacity-50" style={{ background: hue }} />
       {/* Two lines kept for each, so every idea card is the same height and nothing floats. */}
-      <span className="mt-1 min-h-[2lh] type-control-strong text-foreground/80">{unit}</span>
-      <span className="min-h-[2lh] type-section-title text-foreground/85">{title}</span>
+      <span className="mt-1 min-h-[2lh] type-control-strong text-foreground dark:text-foreground/80">{unit}</span>
+      <span className="min-h-[2lh] type-section-title text-foreground dark:text-foreground/85">{title}</span>
       <span className="mt-auto flex flex-wrap gap-1.5 pt-3">
         <Button size="lg" disabled={disabled} onClick={onUse}>
           {t("useIdea")}
@@ -682,7 +692,13 @@ function GoalWriter({
  * A goal's measure as one set of fields (B-735, B-747): A number (from, to, % and what it counts), A percentage or
  * Milestones; with what it sends and how the card reads while it's typed. Company goals in setup and a team's goal.
  */
-export function useMeasureFields(m: MeasurementInput | null | undefined, startDate: string, endDate: string) {
+export function useMeasureFields(
+  m: MeasurementInput | null | undefined,
+  startDate: string,
+  endDate: string,
+  /** The measure is an idea, not a saved goal: its undated milestones get their dates too. */
+  isIdea = false
+) {
   const t = useTranslations("year.YearSetup");
   const [method, setMethod] = useState<MeasurementMethod | null>(
     m?.method ?? "NumericTarget"
@@ -694,8 +710,8 @@ export function useMeasureFields(m: MeasurementInput | null | undefined, startDa
     m?.target != null ? String(m.target) : ""
   );
   // "% of projects delivered on time" is kept as a % switch and the words after it, so the card reads 90%, from 72%.
-  // A new goal starts in percent (most company goals are a share: of projects, of clients); the switch turns it off.
-  const [percent, setPercent] = useState(m?.unit ? /^\s*%/.test(m.unit) : true);
+  // Off until the unit says so, the switch is pressed or a % is typed.
+  const [percent, setPercent] = useState(/^\s*%/.test(m?.unit ?? ""));
   const [what, setWhat] = useState((m?.unit ?? "").replace(/^\s*%\s*/, ""));
   const unit = percent ? `% ${what.trim()}`.trim() : what;
   // Typing "90%" in either number turns the % on.
@@ -705,14 +721,15 @@ export function useMeasureFields(m: MeasurementInput | null | undefined, startDa
     return value.replace(/%/g, "").trim();
   };
   const [milestones, setMilestones] = useState<MilestoneRow[]>(() =>
-    m?.milestones?.length
+    spreadMilestones(m?.milestones?.length
       ? m.milestones.map((x) => ({
           id: crypto.randomUUID(),
           title: x.title,
           weight: String(x.weight),
           dueDate: x.dueDate ?? "",
+          autoDue: isIdea && !x.dueDate,
         }))
-      : [emptyMilestone()]
+      : [emptyMilestone(), emptyMilestone(), emptyMilestone()], startDate, endDate)
   );
   const base = parseNumeric(baseline);
   const tgt = parseNumeric(target);
@@ -762,7 +779,7 @@ export function useMeasureFields(m: MeasurementInput | null | undefined, startDa
               }))}
             />
             {method === "NumericTarget" ? (
-              <div className="flex flex-col gap-1.5 rounded-inset bg-inlay px-4 py-3">
+              <div className="flex flex-col gap-1.5 pt-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-2 type-body text-foreground">
                   <span>{t("numberFrom")}</span>
                   <span className="relative">

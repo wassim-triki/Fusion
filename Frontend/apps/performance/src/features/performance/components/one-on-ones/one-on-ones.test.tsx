@@ -7,6 +7,7 @@ import { SeriesRecord } from "./series-record";
 const command = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(async () => ({})), isLoading: false, error: null });
 const state = vi.hoisted(() => ({
   list: null as unknown,
+  people: [] as unknown[],
   series: null as unknown,
   start: null as unknown,
   startMutate: null as unknown as ReturnType<typeof vi.fn>,
@@ -24,7 +25,11 @@ vi.mock("../../api/use-conversations", () => ({
   useCalendarFeedCommands: () => ({ create: command(), revoke: command() }),
 }));
 vi.mock("../objective-record/use-objective-record", () => ({ useObjectiveRecord: () => ({ open: vi.fn() }) }));
-vi.mock("../../api/use-performance", () => ({ useObjectiveProgress: () => ({ data: undefined, isLoading: false, error: null }) }));
+vi.mock("../../api/use-performance", () => ({
+  useObjectiveProgress: () => ({ data: undefined, isLoading: false, error: null }),
+  useCurrentCycle: () => ({ data: { cycle: { id: "c1" } }, isLoading: false, error: null }),
+  useTeamYear: () => ({ data: { people: state.people }, isLoading: false, error: null }),
+}));
 vi.mock("@repo/auth", () => ({ useAuth: () => ({ user: { employeeId: "nour", fullName: "Nour Trabelsi" } }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -60,6 +65,7 @@ function series(overrides: Partial<OneOnOneSeriesDto> = {}): OneOnOneSeriesDto {
 }
 
 beforeEach(() => {
+  state.people = [];
   state.series = series();
   state.start = { with: karim, defaultCadence: "EveryTwoWeeks", suggestions: [] };
   state.startMutate = vi.fn(async () => ({ id: "s9" }));
@@ -88,6 +94,23 @@ describe("1:1s workspace", () => {
     const rim = screen.getByText("Rim Mahjoub").closest("li")!;
     fireEvent.click(within(rim).getByRole("button", { name: "Start 1:1s" }));
     expect(screen.getByRole("dialog").textContent).toContain("1:1s with Rim Mahjoub");
+  });
+
+  it("leads with the person whose goal is in trouble, not the next one by date", () => {
+    state.people = [{ employeeId: "sami", lastUpdateAt: "2030-01-02T10:00:00Z", goals: [{ status: "AtRisk" }] }];
+    state.series = series({ context: { goals: [{ id: "o1", cycleId: "c1", title: "Vendor API rollout", status: "AtRisk", percent: 42, pace: 52,
+      lastNote: "Blocked on the vendor sandbox.", lastNoteAt: "2030-01-02T10:00:00Z", startDate: "2030-01-01", endDate: "2030-12-31" }],
+      planApproved: true, planDue: null, latestPraise: null, joinedOn: null, unit: null } });
+    state.list = list({ reports: [
+      row({ seriesId: "s1", with: nour, nextMeetingAt: soon }),
+      row({ seriesId: "s2", with: { employeeId: "sami", displayName: "Sami Kefi", jobTitle: null } }),
+    ] });
+    render(<OneOnOnesWorkspace />);
+    const first = screen.getByRole("heading", { name: "Talk to Sami first", level: 2 }).closest("section")!;
+    expect(within(first).getByRole("link", { name: /Open 1:1/ }).getAttribute("href")).toBe("/one-on-ones/s2");
+    expect(within(first).getByText("Vendor API rollout")).toBeTruthy();
+    expect(within(first).getByText("Blocked on the vendor sandbox.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Sami Kefi/ })).toBeNull();
   });
 
   it("makes starting with the manager the page, with the first agenda picked from the year", async () => {
@@ -145,6 +168,36 @@ describe("the meeting page", () => {
       request: expect.objectContaining({ sourceKind: "Objective", sourceId: "o1", note: "Pairing with Omar this week." }),
     }));
     expect(screen.getAllByRole("button", { name: "Add a task" }).length).toBeGreaterThan(0);
+  });
+
+  it("keeps a task under the goal it was agreed for, and the others apart", async () => {
+    const task = { ownerEmployeeId: "nour", dueDate: null, done: false, doneAt: null, createdInMeetingId: "m1", createdInMeetingAt: "2030-01-02T10:00:00Z",
+      createdByEmployeeId: "karim", carriedOver: false, overdue: false };
+    state.series = series({
+      context: { goals: [{ id: "o1", cycleId: "c1", title: "Vendor API rollout", status: "AtRisk", percent: 42, pace: 52, lastNote: null, lastNoteAt: null,
+        startDate: "2030-01-01", endDate: "2030-12-31" }], planApproved: true, planDue: null, latestPraise: null, joinedOn: null, unit: null },
+      upcoming: meeting({
+        agenda: [item({ sourceKind: "Objective", sourceId: "o1", text: "Vendor API rollout" })],
+        actions: [{ ...task, id: "a1", text: "Call the vendor", objectiveId: "o1", done: true, doneAt: "2030-01-02T10:00:00Z" }, { ...task, id: "a2", text: "Book the training", objectiveId: null }],
+      }),
+    });
+    render(<SeriesRecord seriesId="s1" />);
+    const loose = screen.getByRole("heading", { name: "New tasks" }).parentElement!;
+    expect(within(loose).getByText("Book the training")).toBeTruthy();
+    expect(within(loose).queryByText("Call the vendor")).toBeNull();
+    expect(screen.getAllByText("Call the vendor")).toHaveLength(1);
+
+    // Ticked by mistake: a second click opens it again.
+    const done = screen.getByRole("checkbox", { name: "Call the vendor" });
+    expect(done.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(done);
+    expect(state.commands.setActionDone!.mutate).toHaveBeenCalledWith({ actionId: "a1", done: false });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add a task" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Add a task" }), { target: { value: "Test the sandbox" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await vi.waitFor(() => expect(state.commands.addAction!.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "Test the sandbox", ownerEmployeeId: "nour", objectiveId: "o1" })));
   });
 
   it("saves a note on an item against its revision and shows it noted", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useTranslations } from "next-intl";
 import type { ReviewRoundDto, ReviewStage } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";

@@ -19,7 +19,7 @@ vi.mock("../../api/use-performance", () => ({
   useDevelopmentMutations: () => state.mutations,
 }));
 vi.mock("@/features/performance/api/performance-failure", () => ({ reportPerformanceFailure: state.failure }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn() } }));
 
 const goal = (overrides: Partial<DevelopmentGoalDto> = {}): DevelopmentGoalDto => ({
   id: "g1", title: "Lead a design review", competencyId: "c1", competencyName: "Collaboration", actions: ["Pick a service"],

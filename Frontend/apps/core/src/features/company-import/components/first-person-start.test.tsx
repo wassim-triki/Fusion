@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CheckDto, CompanyImportDto, CoreImportApi } from "@repo/api";
+import type { CheckDto, CompanyImportDto } from "@repo/api";
 import en from "../../../../messages/en/companyImport.json";
 import { Settle } from "./review";
 
@@ -25,32 +25,22 @@ const unit: CheckDto = {
 const people = [{ key: "person", name: "Amira Khelifi", from: "people.csv · 2", you: true }, { key: "hiba", name: "Hiba Mejri", from: "people.csv · 7", you: false }];
 const importOf = (checks: CheckDto[]) => ({ id: "session", companyName: "Carthage", checks, chart: { people, units: [] } }) as unknown as CompanyImportDto;
 
-function harness(messages: typeof en, locale: string) {
-  const answer = vi.fn().mockResolvedValue(importOf([]));
-  const run = vi.fn(async (_label: string, apply: (api: CoreImportApi, version: number) => Promise<CompanyImportDto>) =>
-    apply({ answer } as unknown as CoreImportApi, 17));
-  const change = { pending: null, error: null, clearError: vi.fn(), run };
-  const view = (checks: CheckDto[]) => (
-    <NextIntlClientProvider locale={locale} messages={{ companyImport: messages }} timeZone="UTC">
-      <Settle data={importOf(checks)} change={change} />
+function view(checks: CheckDto[], onGo: (check: CheckDto) => void) {
+  return (
+    <NextIntlClientProvider locale="en" messages={{ companyImport: en }} timeZone="UTC">
+      <Settle data={importOf(checks)} onGo={onGo} />
     </NextIntlClientProvider>
   );
-  return { answer, view };
 }
 
 describe("things to settle", () => {
-  it("shows every item as a row, open ones with their answers, done ones folded to their answer (B-366, B-601)", () => {
-    const { answer, view } = harness(en, "en");
-    const { rerender } = render(view([unit, offer]));
+  it("lists every item, done ones with their answer, and a row goes to where it's answered (B-601, B-756)", () => {
+    const onGo = vi.fn();
+    render(view([unit, offer], onGo));
     expect(screen.getByRole("heading", { name: "Before they come in" })).toBeInTheDocument();
-    expect(screen.getByText("Hiba Mejri's unit, PGC, isn't in units.csv")).toBeInTheDocument();
     expect(screen.getByText(/from the file/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Add PGC as a new unit" }));
-    expect(answer).toHaveBeenCalledWith("session", 17, unit.key, "add");
-
-    rerender(view([{ ...unit, answer: "add" }, offer]));
     expect(screen.queryByRole("button", { name: "Add PGC as a new unit" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Add PGC as a new unit/)).toBeInTheDocument();
-    expect(screen.queryByText(/People & Growth/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Hiba Mejri's unit, PGC, isn't in units.csv/ }));
+    expect(onGo).toHaveBeenCalledWith(unit);
   });
 });

@@ -12,10 +12,13 @@
     "developmentUnavailable": "Le développement ne s’est pas chargé",
     "noDevelopmentGoalsYet": "Aucun objectif de développement pour l’instant",
     "addAGoal": "Ajouter un objectif",
-    "development": "Développement",
+    "development": "Comment vous allez progresser",
     "addGoal": "Ajouter l’objectif"
   },
   "GoalCard": {
+    "start": "Commencer",
+    "markDone": "Marquer comme terminé",
+    "builds": "Développe <b>{name}</b>",
     "by": "D’ici le {targetDate}",
     "fromLastCycle": "De l’année précédente",
     "carriedTo": "Reporté sur {carriedToCycleName}",

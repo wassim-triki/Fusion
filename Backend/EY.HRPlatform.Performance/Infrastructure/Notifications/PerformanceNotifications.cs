@@ -28,6 +28,9 @@ public interface IPerformanceNotifications
     void EnqueueYearLaunched(Guid tenantId, Guid cycleId, Guid recipientEmployeeId, Guid actorEmployeeId, string actorName,
         string yearName, DateOnly planningEnds, int carried, YearLaunchReader? reader = null);
 
+    /// <summary>Tells one member of the team its goal is published; never whoever published it.</summary>
+    void EnqueueTeamGoalPublished(Objective goal, Guid recipientEmployeeId, Guid actorEmployeeId, string? actorName);
+
     void EnqueueDevelopmentGoalAdded(Guid tenantId, Guid cycleId, Guid developmentPlanId, Guid goalId, Guid recipientEmployeeId,
         Guid actorEmployeeId, string actorName, string goalTitle, string path);
 
@@ -67,7 +70,9 @@ public sealed class PerformanceNotifications(PerformanceDbContext db) : IPerform
     {
         var recipient = kind is PerformanceNotificationKind.SelfAssessmentOpened or PerformanceNotificationKind.ReviewFinalized
             ? review.SubjectEmployeeId : review.ReviewerEmployeeId;
-        var message = PerformanceOutboxMessage.ForReview(review.TenantId, kind, recipient, review.Id, review.ReviewRoundId,
+        // A self-review can be taken back and sent again, and each send is its own notification; the rest happen once a round.
+        var transitionId = kind == PerformanceNotificationKind.SelfAssessmentSubmitted ? Guid.NewGuid() : review.ReviewRoundId;
+        var message = PerformanceOutboxMessage.ForReview(review.TenantId, kind, recipient, review.Id, transitionId,
             new ReviewNotificationPayload(review.CycleId, review.ReviewRoundId, review.Id, reviewRoundName));
         Stage(message, null, PerformanceNotificationTemplates.ForReview(review, kind, reviewRoundName)
             with { ActorEmployeeId = kind == PerformanceNotificationKind.SelfAssessmentSubmitted ? review.SubjectEmployeeId : null });
@@ -124,6 +129,15 @@ public sealed class PerformanceNotifications(PerformanceDbContext db) : IPerform
         var message = PerformanceOutboxMessage.ForPath(tenantId, PerformanceNotificationKind.YearLaunched, recipientEmployeeId,
             "Cycle", cycleId, new PathNotificationPayload(cycleId, cycleId, actorName, path));
         Stage(message, null, PerformanceNotificationTemplates.ForYearLaunched(yearName, planningEnds, carried, path, reader) with { ActorEmployeeId = actorEmployeeId });
+    }
+
+    public void EnqueueTeamGoalPublished(Objective goal, Guid recipientEmployeeId, Guid actorEmployeeId, string? actorName)
+    {
+        if (recipientEmployeeId == Guid.Empty || recipientEmployeeId == actorEmployeeId) return;
+        var path = PerformanceNotificationTemplates.ObjectivePath(goal.CycleId, goal.Id);
+        var message = PerformanceOutboxMessage.ForPath(goal.TenantId, PerformanceNotificationKind.TeamGoalPublished, recipientEmployeeId,
+            "Objective", goal.Id, new PathNotificationPayload(goal.CycleId, goal.Id, actorName, path));
+        Stage(message, null, PerformanceNotificationTemplates.ForTeamGoalPublished(actorName, goal.Title, path) with { ActorEmployeeId = actorEmployeeId });
     }
 
     public void EnqueueDevelopmentGoalAdded(Guid tenantId, Guid cycleId, Guid developmentPlanId, Guid goalId, Guid recipientEmployeeId,

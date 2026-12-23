@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useTenantSummary, type SetupStepKey } from "@repo/api/query";
-import { Check, ListChecks } from "@repo/ds/icons";
+import { ArrowRight, Check, ListChecks } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
 import { cn } from "@repo/ds/lib/utils";
@@ -11,7 +11,7 @@ import { SETUP_STEP_HREF, setupStepTourHref, useCompanySetup } from "../company-
 /**
  * The sidebar's foot (D-93, D-117): while an administrator's company isn't set up, how far it is and the next step, on
  * every page, opening the checklist with the next step's action. A way back to the setup from wherever a step led.
- * Once every step is done it says so until the guide is closed on Home; nothing once it's hidden.
+ * Once every step is done it is the way home, where the setup ends (B-756); nothing once it's hidden.
  */
 export function SetupFoot({ collapsed }: { collapsed: boolean }) {
   const t = useTranslations("auth.setup");
@@ -21,6 +21,8 @@ export function SetupFoot({ collapsed }: { collapsed: boolean }) {
   const total = guide.steps.length;
   const next = guide.open;
   const title = t("title", { company });
+  // On Home itself the finished setup is already in front of them.
+  if (finished) return window.location.pathname === "/" ? null : <SetUpFoot company={company} collapsed={collapsed} />;
 
   return (
     <Popover>
@@ -49,7 +51,7 @@ export function SetupFoot({ collapsed }: { collapsed: boolean }) {
             <span className="block h-1.5 overflow-hidden rounded-full bg-inlay" aria-hidden>
               <span className="block h-full rounded-full bg-primary" style={{ width: `${(guide.doneCount / total) * 100}%` }} />
             </span>
-            <span className="truncate type-meta font-semibold text-primary-ink">{next ? t("next", { step: t(`steps.${next}`) }) : t("allDone")}</span>
+            <span className="truncate type-meta font-semibold text-primary-ink">{next ? t("next", { step: t(`steps.${next}`) }) : null}</span>
           </button>
         )}
       </PopoverTrigger>
@@ -70,6 +72,42 @@ export function SetupFoot({ collapsed }: { collapsed: boolean }) {
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Every step done: one click back to Home, where the setup ends. */
+function SetUpFoot({ company, collapsed }: { company: string; collapsed: boolean }) {
+  const t = useTranslations("auth.setup");
+  const ready = t("ready", { company });
+  const check = (
+    <span className="grid size-6 shrink-0 animate-in place-items-center rounded-full bg-success text-background duration-500 zoom-in-50">
+      <Check className="size-3.5" strokeWidth={2.6} aria-hidden />
+    </span>
+  );
+  if (collapsed)
+    return (
+      <a
+        href="/"
+        aria-label={`${ready}, ${t("home")}`}
+        className="mx-auto grid size-10 place-items-center rounded-control outline-none hover:bg-inlay/60 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {check}
+      </a>
+    );
+  return (
+    <a
+      href="/"
+      className="group grid w-full animate-in gap-3 rounded-control bg-card p-3 ring-1 ring-border outline-none duration-500 fade-in slide-in-from-bottom-2 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        {check}
+        <span className="min-w-0 flex-1 text-[13.5px] leading-snug font-semibold text-foreground">{ready}</span>
+      </span>
+      <span className="flex h-8 items-center justify-center gap-1.5 rounded-control-sm bg-primary text-[13px] font-semibold text-primary-foreground group-hover:bg-primary/90">
+        {t("home")}
+        <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
+      </span>
+    </a>
   );
 }
 

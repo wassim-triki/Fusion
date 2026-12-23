@@ -13,7 +13,7 @@ import {
 } from "@repo/api";
 import { Button, DatePicker, Input, Label, Skeleton, cn } from "@repo/ds";
 import { Cake, Clock3, Eye, Heart, Home, IdCard, Lock, Mail, Phone, Plus, RefreshCw, UserRound, X, type IconComponent } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useRefusal } from "@/i18n/words";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { RequestSheet } from "@/features/changes/request-sheet";
@@ -333,7 +333,7 @@ function FormActions({
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button writes type="submit" size="sm" disabled={saving || disabled}>
+        <Button pending={saving} writes type="submit" size="sm" disabled={saving || disabled}>
           {saving ? t("saving") : t("save")}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={onCancel}>
@@ -506,7 +506,7 @@ function PendingAddress({ pending }: { pending: PeoplePendingAddressDto }) {
       {rights.approve ? (
         <Button type="button" size="sm" variant="outline" onClick={() => setOpened(true)}>{t("open")}</Button>
       ) : (
-        <Button writes type="button" size="sm" variant="ghost" disabled={withdraw.isLoading}
+        <Button pending={withdraw.isLoading} writes type="button" size="sm" variant="ghost" disabled={withdraw.isLoading}
           onClick={() => void withdraw.mutateAsync(pending.requestId).then(() => toast.success(t("withdrawn")), (caught) => toast.error(refusal(caught, t("withdraw"))))}>
           {t("withdraw")}
         </Button>

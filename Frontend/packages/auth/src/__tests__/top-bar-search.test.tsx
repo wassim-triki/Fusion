@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   core: undefined as CoreSearchDto | undefined,
   performance: undefined as PerformanceSearchDto | undefined,
   asked: [] as string[],
+  fetching: false,
 }));
 
 vi.mock("../auth-context", () => ({ useAuth: () => ({ user: state.user, isLoading: false }) }));
@@ -28,7 +29,7 @@ vi.mock("@repo/api/query", async (original) => ({
   ...(await original<object>()),
   useFusionSearch: (q: string, options: { open: boolean }) => {
     if (options.open) state.asked.push(q);
-    const result = <T,>(data: T | undefined) => ({ data, error: null, isLoading: false, isFetching: false });
+    const result = <T,>(data: T | undefined) => ({ data, error: null, isLoading: false, isFetching: state.fetching });
     return { core: result(state.core), performance: result(q ? state.performance : undefined) };
   },
 }));
@@ -71,6 +72,7 @@ describe("TopBarSearch", () => {
   beforeEach(() => {
     state.user = manager;
     state.asked = [];
+    state.fetching = false;
     state.core = { people: [person("Aicha Bouazizi", "Report"), person("Omar Mansour")], peopleTotal: 2, units: [], places: [], jobs: [], reports: [], orgChart: true };
     state.performance = { objectives: [], oneOnOnes: [], reviewRounds: [], cycles: [] };
     vi.stubGlobal("location", { ...window.location, assign: vi.fn() });
@@ -86,6 +88,17 @@ describe("TopBarSearch", () => {
     expect(screen.getByText("Reports to you")).toBeTruthy();
     fireEvent.keyDown(input, { key: "Enter" });
     expect(window.location.assign).toHaveBeenCalledWith("/core/people/E-Aicha");
+  });
+
+  it("says it is searching, not that nothing matches, until the answers are in", async () => {
+    state.fetching = true;
+    state.core = { people: [], peopleTotal: 0, units: [], places: [], jobs: [], reports: [], orgChart: true };
+    const input = show();
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "yasmine" } });
+    await waitFor(() => expect(state.asked).toContain("yasmine"));
+    expect(screen.getByText(authEn.auth.search.searching)).toBeTruthy();
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
   });
 
   it("names an action in the row's line and runs it from the keyboard", async () => {

@@ -1,21 +1,19 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { FusionSettingsSection, ProvisioningSettingsDto } from "@repo/api";
 import { useSettingsConflictSaver } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
-import { Input, NativeSelect, NativeSelectOption, Switch } from "@repo/ds";
-import { OptionCards } from "@repo/ds/choice";
-import { SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsSaveStatus, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
+import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@repo/ds";
+import { Segmented } from "@repo/ds/choice";
+import { SettingsBlock, SettingsPage, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
+import { PageFailure } from "@repo/auth";
 import { useAccessProfiles } from "@/features/settings/api/use-core-access";
-import {
-  useProvisioningSettings,
-  useUpdateProvisioningSettings,
-} from "@/features/settings/api/use-tenant-settings";
+import { useProvisioningSettings, useUpdateProvisioningSettings } from "@/features/settings/api/use-tenant-settings";
 import { sayInEnglish, useSaveFailure, useSettingsSay, type Say } from "@/features/settings/say";
 import { SingleSignOnBlock } from "@/features/settings/sso/single-sign-on";
-import { PageFailure } from "@repo/auth";
+import { SignInSkeleton } from "../section-skeletons";
 
 /** Each choice's words are `invitations.reinvite.<value>` in the catalogue. */
 const REINVITE = ["RefreshExisting", "KeepExisting"] as const;
@@ -45,42 +43,46 @@ export function invitationsConsequence(
   return sentences.join(" ");
 }
 
-function NumberField({
-  id,
-  label,
-  value,
-  unit,
-  min,
-  max,
-  onChange,
-}: {
+/** A number typed inside a sentence; read-only, it's the number in bold. */
+function Amount({ id, label, value, min, max, editable, onChange }: {
   id: string;
   label: string;
   value: number;
-  unit: string;
   min: number;
   max: number;
+  editable: boolean;
   onChange: (value: number) => void;
 }) {
+  if (!editable) return <b className="font-semibold">{value}</b>;
   return (
-    <>
-      <Input
-        id={id}
-        aria-label={label}
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={Number.isFinite(value) ? value : ""}
-        onChange={(event) => onChange(event.target.valueAsNumber)}
-        className="h-9 w-16 text-center font-semibold tabular-nums"
-      />
-      <span className="w-10 type-meta text-muted-foreground">{unit}</span>
-    </>
+    <Input
+      id={id}
+      aria-label={label}
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      value={Number.isFinite(value) ? value : ""}
+      onChange={(event) => onChange(event.target.valueAsNumber)}
+      className="mx-1 inline-flex h-control-sm w-16 text-center font-semibold tabular-nums"
+    />
   );
 }
 
-/** Settings › Sign-in: how people get into Fusion (B-182): invitations, the one reminder, first-day invitations. */
+/** One rule, said as a sentence with its numbers in it. */
+function Rule({ children, end }: { children: ReactNode; end?: ReactNode }) {
+  return (
+    <div className="flex min-h-16 items-center gap-6 px-surface py-3">
+      <p className="min-w-0 flex-1 type-body text-foreground">{children}</p>
+      {end}
+    </div>
+  );
+}
+
+/**
+ * Settings › Sign-in (B-804): how people get in (single sign-on, ready to connect) and the invitation rules, each said
+ * as the sentence it is, with its number typed in place.
+ */
 export function SignInSettings({ section }: { section: FusionSettingsSection }) {
   const say = useSettingsSay();
   const leavePending = useTranslations("ds.settings");
@@ -103,12 +105,8 @@ export function SignInSettings({ section }: { section: FusionSettingsSection }) 
   });
   const saver = useSettingsConflictSaver("core", [section.id], staged.conflict);
   const draft = staged.draft;
-
-  const roleName = useCallback(
-    (id: string | null) => (id ? profiles.data?.find((profile) => profile.id === id)?.name ?? null : DEFAULT_ROLE),
-    [profiles.data]
-  );
-  const roles = useMemo(() => profiles.data ?? [], [profiles.data]);
+  const roles = useMemo(() => (profiles.data ?? []).filter((role) => role.name !== DEFAULT_ROLE), [profiles.data]);
+  const roleName = (id: string | null) => (id ? profiles.data?.find((profile) => profile.id === id)?.name ?? "–" : DEFAULT_ROLE);
 
   if (query.error && !query.data) {
     return (
@@ -119,126 +117,70 @@ export function SignInSettings({ section }: { section: FusionSettingsSection }) 
   }
 
   const set = (change: Partial<ProvisioningSettingsDto>) => staged.update((current) => ({ ...current, ...change }));
+  const parts = (key: string, count: number) => say(key, { count, n: "\u0000" }).split("\u0000");
 
   return (
-    <SettingsPage
-      title={title}
-      lastChange={section.lastChange}
-      setUpAt={section.setUpAt}
-      viewOnly={!editable}
-      loading={!draft}
-    >
+    <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable} loading={!draft} skeleton={<SignInSkeleton />}>
       {draft ? (
-        <div className="contents" {...staged.saveOn}>
+        <>
           <SingleSignOnBlock />
 
           <SettingsBlock title={say("invitations.title")}>
-          <SettingsRows>
-            <SettingsRow label={say("invitations.expiresAfter")} htmlFor={editable ? "invite-expiry" : undefined}>
-              {editable ? (
-                <NumberField
-                  id="invite-expiry"
-                  label={say("invitations.expiresAfterInDays")}
-                  value={draft.inviteExpiryDays}
-                  unit={say("invitations.days")}
-                  min={1}
-                  max={90}
-                  onChange={(value) => set({ inviteExpiryDays: value })}
-                />
+            <div className="-mx-surface -mb-surface divide-y divide-border border-t border-border" {...staged.saveOn}>
+              <Rule>
+                {parts("invitations.rule.expires", draft.inviteExpiryDays)[0]}
+                <Amount id="invite-expiry" label={say("invitations.expiresAfterInDays")} value={draft.inviteExpiryDays} min={1} max={90}
+                  editable={editable} onChange={(value) => set({ inviteExpiryDays: value })} />
+                {parts("invitations.rule.expires", draft.inviteExpiryDays)[1]}
+              </Rule>
+              <Rule>
+                {draft.remindAfterDays > 0 || editable ? (
+                  <>
+                    {parts("invitations.rule.remind", draft.remindAfterDays)[0]}
+                    <Amount id="invite-remind" label={say("invitations.remindInDays")} value={draft.remindAfterDays} min={0} max={30}
+                      editable={editable} onChange={(value) => set({ remindAfterDays: value })} />
+                    {parts("invitations.rule.remind", draft.remindAfterDays)[1]}
+                  </>
+                ) : say("invitations.consequence.noRemind")}
+              </Rule>
+              <Rule>
+                {parts("invitations.rule.cooldown", draft.resendCooldownHours)[0]}
+                <Amount id="invite-cooldown" label={say("invitations.cooldownInHours")} value={draft.resendCooldownHours} min={0} max={720}
+                  editable={editable} onChange={(value) => set({ resendCooldownHours: value })} />
+                {parts("invitations.rule.cooldown", draft.resendCooldownHours)[1]}
+              </Rule>
+              <Rule end={editable ? (
+                <Switch id="invite-first-day" aria-label={say("invitations.firstDay")} checked={draft.inviteJoinersOnFirstDay}
+                  onCheckedChange={(checked) => set({ inviteJoinersOnFirstDay: checked })} />
+              ) : null}>
+                {say(draft.inviteJoinersOnFirstDay ? "invitations.consequence.firstDay" : "invitations.consequence.noFirstDay")}
+              </Rule>
+              <Rule end={editable ? (
+                <Select value={draft.defaultAccessProfileId ?? "default"}
+                  onValueChange={(value) => set({ defaultAccessProfileId: value === "default" ? null : value })}>
+                  <SelectTrigger id="invite-role" aria-label={say("invitations.role")} size="sm" className="w-48"><SelectValue /></SelectTrigger>
+                  <SelectContent align="end">
+                    <SelectItem value="default">{DEFAULT_ROLE}</SelectItem>
+                    {roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : <b className="font-semibold">{roleName(draft.defaultAccessProfileId)}</b>}>
+                {say("invitations.role")}
+              </Rule>
+              <Rule end={editable ? (
+                <Segmented size="sm" label={say("invitations.reinviteTitle")} value={draft.pendingInviteBehavior}
+                  onChange={(value) => set({ pendingInviteBehavior: value })}
+                  options={REINVITE.map((option) => ({ value: option, label: say(`invitations.reinvite.${option}.label`) }))} />
               ) : (
-                <SettingsValue>{say("invitations.dayCount", { count: draft.inviteExpiryDays })}</SettingsValue>
-              )}
-            </SettingsRow>
-            <SettingsRow label={say("invitations.cooldown")} htmlFor={editable ? "invite-cooldown" : undefined}>
-              {editable ? (
-                <NumberField
-                  id="invite-cooldown"
-                  label={say("invitations.cooldownInHours")}
-                  value={draft.resendCooldownHours}
-                  unit={say("invitations.hours")}
-                  min={0}
-                  max={720}
-                  onChange={(value) => set({ resendCooldownHours: value })}
-                />
-              ) : (
-                <SettingsValue>{say("invitations.hourCount", { count: draft.resendCooldownHours })}</SettingsValue>
-              )}
-            </SettingsRow>
-            <SettingsRow label={say("invitations.remind")} htmlFor={editable ? "invite-remind" : undefined}>
-              {editable ? (
-                <NumberField
-                  id="invite-remind"
-                  label={say("invitations.remindInDays")}
-                  value={draft.remindAfterDays}
-                  unit={say("invitations.days")}
-                  min={0}
-                  max={30}
-                  onChange={(value) => set({ remindAfterDays: value })}
-                />
-              ) : (
-                <SettingsValue>{draft.remindAfterDays > 0 ? say("invitations.dayCount", { count: draft.remindAfterDays }) : say("invitations.never")}</SettingsValue>
-              )}
-            </SettingsRow>
-            <SettingsRow label={say("invitations.firstDay")} htmlFor={editable ? "invite-first-day" : undefined}>
-              {editable ? (
-                <Switch
-                  id="invite-first-day"
-                  checked={draft.inviteJoinersOnFirstDay}
-                  onCheckedChange={(checked) => set({ inviteJoinersOnFirstDay: checked })}
-                />
-              ) : (
-                <SettingsValue>{say(draft.inviteJoinersOnFirstDay ? "invitations.on" : "invitations.off")}</SettingsValue>
-              )}
-            </SettingsRow>
-            <SettingsRow label={say("invitations.role")} htmlFor={editable ? "invite-role" : undefined}>
-              {editable ? (
-                <NativeSelect
-                  id="invite-role"
-                  value={draft.defaultAccessProfileId ?? ""}
-                  onChange={(event) => set({ defaultAccessProfileId: event.target.value || null })}
-                  className="w-48"
-                >
-                  <NativeSelectOption value="">{DEFAULT_ROLE}</NativeSelectOption>
-                  {roles
-                    .filter((role) => role.name !== DEFAULT_ROLE)
-                    .map((role) => (
-                      <NativeSelectOption key={role.id} value={role.id}>
-                        {role.name}
-                      </NativeSelectOption>
-                    ))}
-                </NativeSelect>
-              ) : (
-                <SettingsValue>{roleName(draft.defaultAccessProfileId) ?? "–"}</SettingsValue>
-              )}
-            </SettingsRow>
-          </SettingsRows>
-          </SettingsBlock>
-
-          <SettingsBlock title={say("invitations.reinviteTitle")}>
-            {editable ? (
-              <OptionCards
-                columns={2}
-                label={say("invitations.reinviteTitle")}
-                value={draft.pendingInviteBehavior}
-                onChange={(value) => set({ pendingInviteBehavior: value })}
-                options={REINVITE.map((option) => ({
-                  value: option,
-                  label: say(`invitations.reinvite.${option}.label`),
-                  description: say(`invitations.reinvite.${option}.detail`),
-                }))}
-              />
-            ) : (
-              <SettingsRows>
-                {(REINVITE as readonly string[]).includes(draft.pendingInviteBehavior) ? (
-                  <SettingsRow
-                    label={say(`invitations.reinvite.${draft.pendingInviteBehavior}.label`)}
-                    description={say(`invitations.reinvite.${draft.pendingInviteBehavior}.detail`)}
-                  />
-                ) : (
-                  <SettingsRow label={draft.pendingInviteBehavior} />
-                )}
-              </SettingsRows>
-            )}
+                <b className="font-semibold">
+                  {(REINVITE as readonly string[]).includes(draft.pendingInviteBehavior)
+                    ? say(`invitations.reinvite.${draft.pendingInviteBehavior}.label`)
+                    : draft.pendingInviteBehavior}
+                </b>
+              )}>
+                {say("invitations.reinviteTitle")}
+              </Rule>
+            </div>
           </SettingsBlock>
 
           {editable && saved ? (
@@ -252,7 +194,7 @@ export function SignInSettings({ section }: { section: FusionSettingsSection }) 
               onReload={staged.reload}
             />
           ) : null}
-        </div>
+        </>
       ) : null}
     </SettingsPage>
   );

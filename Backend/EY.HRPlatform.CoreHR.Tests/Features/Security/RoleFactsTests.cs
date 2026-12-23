@@ -90,7 +90,6 @@ public sealed class RoleFactsTests
         Assert.DoesNotContain(facts, fact => fact.EmployeeId == other.Nour || fact.EmployeeId == other.Aicha);
 
         var targets = await service.ResolveTargetsAsync([world.People, world.Payroll, world.NourJob, other.People, other.NourJob], AsOf, CancellationToken.None);
-        Assert.Equal([world.People], targets.Departments);
         Assert.Equal(new[] { world.People, world.Payroll }.Order(), targets.Units.Order());
         Assert.Equal([world.NourJob], targets.Jobs);
     }

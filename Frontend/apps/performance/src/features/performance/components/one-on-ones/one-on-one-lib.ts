@@ -108,6 +108,14 @@ export function timeBlock(iso: string, now: Date = new Date(), say: Say = en, lo
   return { day, time, today: sameDay(at, now) || at.getTime() < now.getTime() };
 }
 
+/** A meeting time in a list: "Today 14:00", else its weekday under a week's heading, or its date anywhere else. */
+export function listTime(iso: string, inWeek: boolean, now: Date = new Date(), say: Say = en, locale?: string): { text: string; today: boolean } {
+  const { day, time, today } = timeBlock(iso, now, say, locale);
+  if (today) return { text: `${day} ${time}`, today };
+  const named = formatDateParts(new Date(iso), inWeek ? { weekday: "short" } : { day: "numeric", month: "short" }, undefined, locale);
+  return { text: `${named} ${time}`, today };
+}
+
 /** "in 2 hours", "tomorrow", "in 5 days": how far off the next meeting is. */
 export function howSoon(iso: string, now: Date = new Date(), say: Say = en): string {
   const at = new Date(iso);
@@ -137,6 +145,7 @@ export function useOneOnOneWords() {
       source: Object.fromEntries((["Objective", "UpdateRequest", "Feedback", "Praise", "Action", "Starter"] as const).map((k) => [k, say(`source.${k}`)])) as Record<AgendaSourceKind, string>,
       meetingTime: (iso: string) => meetingTime(iso, new Date(), say, locale),
       timeBlock: (iso: string) => timeBlock(iso, new Date(), say, locale),
+      listTime: (iso: string, inWeek = false) => listTime(iso, inWeek, new Date(), say, locale),
       howSoon: (iso: string) => howSoon(iso, new Date(), say),
     };
   }, [say, locale]);
@@ -145,21 +154,6 @@ export function useOneOnOneWords() {
 /** "17 Oct", the short day used inside rows; the year shows outside this year, so a past date never reads as coming. */
 export function shortDay(iso: string | Date, locale?: string): string {
   return formatDate(iso, { locale });
-}
-
-/** The rhythm window the workspace draws: six weeks back (what the server sends), three weeks ahead. */
-export const RHYTHM_BACK_DAYS = 42;
-export const RHYTHM_AHEAD_DAYS = 21;
-
-export function rhythmWindow(now: Date = new Date()): { start: number; end: number } {
-  const day = 86_400_000;
-  return { start: now.getTime() - RHYTHM_BACK_DAYS * day, end: now.getTime() + RHYTHM_AHEAD_DAYS * day };
-}
-
-/** Where an instant sits along the rhythm window, from 0 to 1. */
-export function rhythmPosition(iso: string | number, window: { start: number; end: number }): number {
-  const t = typeof iso === "number" ? iso : new Date(iso).getTime();
-  return Math.min(1, Math.max(0, (t - window.start) / (window.end - window.start)));
 }
 
 /** An agenda item's words: a starter's key worded in the person's language, anything else as written. */

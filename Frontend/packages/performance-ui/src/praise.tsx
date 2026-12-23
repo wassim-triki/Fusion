@@ -57,7 +57,7 @@ export function PraiseCard({ praise, reactionIcons, onReact, onOpen, pendingReac
           </button>
         ) : said}
         <div className="flex items-center gap-2">
-          <AvatarStack names={[author]} size="sm" max={1} />
+          <AvatarStack names={[author]} ids={[praise.author?.id]} size="sm" max={1} />
           <p className="min-w-0 type-meta text-muted-foreground">
             {t("byTo", { author, recipients })} · <time dateTime={praise.givenAt}>{words.praiseTime(praise.givenAt)}</time>
           </p>
@@ -101,6 +101,14 @@ export function PraiseCard({ praise, reactionIcons, onReact, onOpen, pendingReac
   );
 }
 
+/** Each reaction in its own hue (B-807): the glyph always, a soft fill of it once it's yours. Full class names, for Tailwind. */
+const REACTION_HUE: Record<PraiseReactionKind, { glyph: string; mine: string }> = {
+  Applause: { glyph: "text-reaction-applause", mine: "border-reaction-applause/35 bg-reaction-applause/12 text-reaction-applause" },
+  Celebrate: { glyph: "text-reaction-celebrate", mine: "border-reaction-celebrate/35 bg-reaction-celebrate/12 text-reaction-celebrate" },
+  Insightful: { glyph: "text-reaction-insightful", mine: "border-reaction-insightful/40 bg-reaction-insightful/14 text-reaction-insightful" },
+  ThankYou: { glyph: "text-reaction-thankyou", mine: "border-reaction-thankyou/35 bg-reaction-thankyou/12 text-reaction-thankyou" },
+};
+
 /** The four reactions as toggles with counts; when read-only, only those someone used show. */
 export function PraiseReactions({
   praise,
@@ -123,7 +131,7 @@ export function PraiseReactions({
         const reaction = byKind.get(kind) ?? { kind, count: 0, mine: false };
         const content = (
           <>
-            <span aria-hidden className="flex size-4 items-center justify-center [&_svg]:size-4">
+            <span aria-hidden className={cn("flex size-4 items-center justify-center [&_svg]:size-4", REACTION_HUE[kind].glyph)}>
               {icons[kind]}
             </span>
             {reaction.count > 0 ? <span className="tabular-nums">{reaction.count}</span> : null}
@@ -145,7 +153,7 @@ export function PraiseReactions({
               shape,
               "transition-colors duration-[var(--duration-fast)]",
               reaction.mine
-                ? "border-primary/30 bg-primary-tint text-primary-ink"
+                ? cn(REACTION_HUE[kind].mine, "font-semibold")
                 : reaction.count > 0
                   ? "border-border text-muted-foreground hover:text-foreground"
                   : "border-transparent text-muted-foreground/70 hover:border-border hover:text-foreground",
@@ -171,12 +179,15 @@ export interface PraiseListProps extends Omit<PraiseCardProps, "praise" | "onRea
   empty?: ReactNode;
   /** Two columns on wide screens, for the praise wall. */
   wall?: boolean;
+  /** Side by side in equal columns, as tall as the tallest (Home's latest praise). */
+  row?: boolean;
 }
 
-export function PraiseList({ items, onReact, onOpen, empty, wall = false, ...card }: PraiseListProps) {
+export function PraiseList({ items, onReact, onOpen, empty, wall = false, row = false, ...card }: PraiseListProps) {
   if (items.length === 0) return <>{empty ?? null}</>;
   return (
-    <ul className={wall ? "gap-3 md:columns-2 [&>li]:mb-3 [&>li]:break-inside-avoid" : "space-y-3"}>
+    <ul className={wall ? "gap-3 md:columns-2 [&>li]:mb-3 [&>li]:break-inside-avoid"
+      : row ? "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 [&>li>article]:h-full" : "space-y-3"}>
       {items.map((praise) => (
         <li key={praise.id}>
           <PraiseCard

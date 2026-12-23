@@ -1,39 +1,37 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
-import type { AlignmentMapNodeDto, RosterPlanStatus, TeamYearDto, TeamYearPersonDto } from "@repo/api";
+import { toast } from "@repo/ds/toast";
+import type { AlignmentMapNodeDto, TeamYearDto, TeamYearPersonDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
-import { Bell, Check } from "@repo/ds/icons";
-import { AvatarStack, PersonInitials } from "@repo/performance-ui";
+import { Bell, Check, ChevronRight, Undo2 } from "@repo/ds/icons";
+import { CompanyGoal, GOAL_HUES, PersonInitials, TeamHead } from "@repo/performance-ui";
 import { planHref } from "@/lib/performance-routes";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useYearCommands } from "../../api/use-workspace";
 import { GoalState } from "../objective-record/goal-state";
-import { GOAL_HUES, useGoalFigure } from "@repo/performance-ui";
 import { dayMonth, firstName } from "../year/year-words";
 import { byState, type GoalTree } from "./goals-company";
 
-const TONE: Record<RosterPlanStatus, string> = {
-  Submitted: "bg-primary/20 text-primary-ink",
-  ReturnedForChanges: "bg-warning/[0.18] text-warning",
-  Approved: "bg-success/[0.16] text-success",
-  Draft: "bg-inlay text-muted-foreground",
-  NotStarted: "bg-inlay text-muted-foreground",
-};
-/** Plans in the order a manager acts on them: waiting first, then sent back, writing, not started, approved. */
-const ORDER: Record<RosterPlanStatus, number> = { Submitted: 0, ReturnedForChanges: 1, Draft: 2, NotStarted: 3, Approved: 4 };
-const OTHER = "color-mix(in oklab, var(--muted-foreground) 55%, transparent)";
-const GOALS_SHOWN = 6;
+const CARDS_ACROSS = 3;
+const CARDS_SHOWN = 9;
+
+/** Someone in the team: their plan when the viewer leads them, and their goals toward the team's. */
+interface Member {
+  id: string;
+  name: string;
+  isYou: boolean;
+  plan: TeamYearPersonDto | null;
+  goals: AlignmentMapNodeDto[];
+}
 
 /**
- * Goals, the team's tab (D-161, D-174): the plans waiting on the manager first, the team's goal as its big figure under
- * the company's, the people's goals written under it, then each person's plan with where it stands and its weights,
- * coloured by what they sit under. A plan opens in the wide panel (D-109). People in the team see the goal and the
- * goals under it; the plan rows are their manager's.
+ * Goals, the team's tab, as one picture: the company's goal, the team's under it, and the team hanging from it, each
+ * person once with what they do toward it. Their manager reads them by what's left to do: plans to approve, sent back,
+ * approved, then whoever hasn't sent one, reminded together. People in the team see the same without the plans.
  */
 export function TeamGoals({ tree, unitId, cycleId, team, onOpen, onOpenCompany, writer, writing = false }: {
   tree: GoalTree;
@@ -50,222 +48,230 @@ export function TeamGoals({ tree, unitId, cycleId, team, onOpen, onOpenCompany, 
 }) {
   const t = useTranslations("goals.Team");
   const goals = useMemo(() => [...tree.byId.values()].filter((node) => node.kind === "OrgUnit" && node.orgUnitId === unitId), [tree, unitId]);
-  const people = team?.people ?? [];
+  const members = useMemo(() => membersOf(goals.flatMap((goal) => tree.peopleUnder.get(goal.id) ?? []), team?.people ?? []), [goals, tree, team]);
+  const parentOf = (goal: AlignmentMapNodeDto) => (goal.parentId ? tree.byId.get(goal.parentId) ?? null : null);
   const hueOf = (goal: AlignmentMapNodeDto) => {
     const index = goal.parentId ? tree.companies.findIndex((company) => company.id === goal.parentId) : -1;
     return GOAL_HUES[Math.max(index, 0) % GOAL_HUES.length]!;
   };
-  const teamIds = new Set(goals.map((goal) => goal.id));
-  const approved = people.filter((person) => person.planStatus === "Approved").length;
+  const hue = goals[0] ? hueOf(goals[0]) : GOAL_HUES[0]!;
+  const hues = new Map(goals.map((goal) => [goal.id, hueOf(goal)]));
+
+  const withStatus = (...statuses: string[]) => members.filter((member) => member.plan && statuses.includes(member.plan.planStatus));
+  const bySince = (a: Member, b: Member) => (a.plan?.since ?? "").localeCompare(b.plan?.since ?? "") || a.name.localeCompare(b.name);
+  const byGoal = (a: Member, b: Member) => (a.goals[0] && b.goals[0] ? byState(a.goals[0], b.goals[0]) : b.goals.length - a.goals.length) || a.name.localeCompare(b.name);
+  const waiting = withStatus("Submitted").sort(bySince);
+  const back = withStatus("ReturnedForChanges").sort(bySince);
+  const approved = withStatus("Approved").sort(byGoal);
+  const missing = withStatus("Draft", "NotStarted").sort((a, b) => a.name.localeCompare(b.name));
+  const teammates = members.filter((member) => !member.plan).sort(byGoal);
+  const cards = (list: Member[]) => <Cards members={list} cycleId={cycleId} hues={hues} onOpen={onOpen} />;
+  const groups: { key: string; title: string | null; body: ReactNode }[] = [
+    { key: "waiting", title: t("toApprove", { count: waiting.length }), list: waiting },
+    { key: "back", title: t("sentBack", { count: back.length }), list: back },
+    // Every plan approved: the year runs, and the team is one group.
+    ...(waiting.length || back.length || missing.length
+      ? [{ key: "approved", title: t("approved", { count: approved.length }), list: approved }, { key: "teammates", title: null, list: teammates }]
+      : [{ key: "team", title: null, list: [...approved, ...teammates].sort(byGoal) }]),
+  ].filter((group) => group.list.length).map(({ list, ...group }) => ({ ...group, body: cards(list) }));
+  if (missing.length) groups.push({ key: "missing", title: t("notSent", { count: missing.length }), body: <Missing members={missing} cycleId={cycleId} /> });
 
   return (
     <>
-      {people.length ? <Waiting people={people} cycleId={cycleId} /> : null}
       {writing && goals.length > 0 ? writer : null}
       {goals.length === 0 ? (
         writer ?? (
           <section className="rounded-surface px-6 py-[22px] ring-[1.5px] ring-inset ring-border">
-            <span className="type-narrative text-muted-foreground">{t("noTeamGoal")}</span>
+            <span className="type-narrative text-foreground">{t("noTeamGoal")}</span>
           </section>
         )
-      ) : (
-        goals.map((goal) => (
-          <TeamGoalHero key={goal.id} goal={goal} parent={goal.parentId ? tree.byId.get(goal.parentId) ?? null : null} hue={hueOf(goal)}
-            onOpen={onOpen} onOpenCompany={onOpenCompany}
-            right={people.length ? (
-              <div className="grid justify-items-end gap-1">
-                <span className="type-moment-figure tabular-nums text-foreground">{t("ofPeople", { approved, total: people.length })}</span>
-                <span className="type-control-strong text-foreground">{t("plansApproved")}</span>
+      ) : null}
+      {goals.length || groups.length ? (
+        <section className="@container rounded-surface p-2 pb-6" style={{
+          background: "var(--ground)",
+          "--ground": goals.length ? `color-mix(in oklab, ${hue} 9%, var(--card))` : "var(--card)",
+          // Opaque, so the line stays one colour where a branch leaves it.
+          "--rail": "color-mix(in oklab, var(--foreground) 30%, var(--ground))",
+        } as CSSProperties}>
+          {goals.map((goal, index) => {
+            const parent = parentOf(goal);
+            return (
+              <div key={goal.id}>
+                {parent && parent.id !== goals[index - 1]?.parentId ? (
+                  <CompanyGoal title={parent.title} owner={{ id: parent.ownerEmployeeId, name: parent.ownerName }} onOpen={onOpenCompany} />
+                ) : null}
+                <TeamHead team={{ goal, parent, hue: hueOf(goal) }} mine={goal.isOwn} linked={groups.length > 0 || index < goals.length - 1} onOpen={() => onOpen(goal.id)} />
+                {goal.hasProgress ? <Progress goal={goal} hue={hueOf(goal)} /> : null}
               </div>
-            ) : null} />
-        ))
-      )}
-      {goals.map((goal) => <GoalsUnder key={goal.id} goal={goal} under={tree.peopleUnder.get(goal.id) ?? []} onOpen={onOpen} />)}
-      {people.length ? <PlanRows people={people} cycleId={cycleId} teamIds={teamIds} hue={goals[0] ? hueOf(goals[0]) : GOAL_HUES[0]!} /> : null}
+            );
+          })}
+          {groups.map((group, index) => (
+            <Branch key={group.key} title={group.title} last={index === groups.length - 1} hanging={goals.length > 0}>{group.body}</Branch>
+          ))}
+          {goals.length && !groups.length ? <p className="px-4 pt-2 type-body text-foreground">{t("noneUnder")}</p> : null}
+        </section>
+      ) : null}
     </>
   );
 }
 
-/** The plans waiting on the manager, as one strip opening the oldest (D-174). */
-function Waiting({ people, cycleId }: { people: TeamYearPersonDto[]; cycleId: string }) {
-  const t = useTranslations("goals.Team");
-  const locale = useLocale();
-  const waiting = people.filter((person) => person.planStatus === "Submitted" && person.planId)
-    .sort((a, b) => (a.since ?? "").localeCompare(b.since ?? ""));
-  const oldest = waiting[0];
-  if (!oldest) return null;
-  return (
-    <section className="flex flex-wrap items-center gap-3.5 rounded-surface bg-primary/[0.12] px-5 py-3.5">
-      <AvatarStack names={waiting.slice(0, 5).map((person) => person.name)} size="sm" max={5} />
-      <span className="grow type-label text-foreground">
-        {oldest.since ? t("waiting", { count: waiting.length, day: dayMonth(oldest.since, locale) }) : t("waitingNoDay", { count: waiting.length })}
-      </span>
-      <Button asChild>
-        <Link href={planHref({ cycleId, planId: oldest.planId! })} scroll={false}>
-          {waiting.length === 1 ? t("openPlan", { name: firstName(oldest.name) }) : t("openOldest", { name: firstName(oldest.name) })}
-        </Link>
-      </Button>
-    </section>
-  );
+/** Everyone once: the viewer's people with their plans, then whoever else has a goal under the team's. */
+function membersOf(under: AlignmentMapNodeDto[], people: TeamYearPersonDto[]): Member[] {
+  const goalsOf = new Map<string, AlignmentMapNodeDto[]>();
+  for (const node of under) goalsOf.set(node.ownerEmployeeId, [...(goalsOf.get(node.ownerEmployeeId) ?? []), node]);
+  const led = new Set(people.map((person) => person.employeeId));
+  return [
+    ...people.map((person) => ({ id: person.employeeId, name: person.name, isYou: false, plan: person, goals: (goalsOf.get(person.employeeId) ?? []).sort(byState) })),
+    ...[...goalsOf].filter(([id]) => !led.has(id)).map(([id, goals]) => ({ id, name: goals[0]!.ownerName ?? "", isYou: goals[0]!.isOwn, plan: null, goals: goals.sort(byState) })),
+  ];
 }
 
-/** The team's goal: its target large in its colour, the title, and the company goal it sits under. */
-function TeamGoalHero({ goal, parent, hue, right, onOpen, onOpenCompany }: {
-  goal: AlignmentMapNodeDto;
-  parent: AlignmentMapNodeDto | null;
-  hue: string;
-  right: ReactNode;
-  onOpen: (id: string) => void;
-  onOpenCompany: () => void;
-}) {
-  const t = useTranslations("goals.Team");
-  const { figure, line } = useGoalFigure(goal.measurement);
+/** How far the team's goal has come, once the year runs, in line with its title. */
+function Progress({ goal, hue }: { goal: AlignmentMapNodeDto; hue: string }) {
+  const done = Math.max(0, Math.min(100, goal.progress));
   return (
-    <section className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[26px] rounded-surface bg-card px-[26px] py-6">
-      <button type="button" onClick={() => onOpen(goal.id)} className="grid justify-items-start gap-1 rounded-detail text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="text-[60px] font-medium leading-none tabular-nums font-editorial" style={{ color: hue }}>{figure}</span>
-        <span className="type-control-strong text-foreground">{line}</span>
-      </button>
-      <div className="grid min-w-0 gap-2">
-        <button type="button" onClick={() => onOpen(goal.id)} className="justify-self-start rounded-detail text-start type-section-title text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          {goal.title}
-        </button>
-        {parent ? (
-          <span className="flex min-w-0 items-center gap-2 type-control-strong text-muted-foreground">
-            {t("under")}
-            <PersonInitials name={parent.ownerName} id={parent.ownerEmployeeId} size="xs" />
-            <button type="button" onClick={onOpenCompany} className="truncate rounded-detail text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-              {parent.title}
-            </button>
-          </span>
-        ) : null}
-        {goal.hasProgress || goal.status ? (
-          <span className="flex items-center gap-3">
-            {goal.hasProgress ? <span className="type-subsection-title tabular-nums">{Math.round(goal.progress)}%</span> : null}
-            {goal.status ? <GoalState status={goal.status} since={goal.statusSince} /> : null}
-          </span>
-        ) : null}
+    <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 px-4">
+      <span aria-hidden className="mx-auto w-0.5 bg-(--rail)" />
+      <div className="flex items-center gap-4 pb-4">
+        <span role="img" aria-label={`${Math.round(done)}%`} className="h-2 grow overflow-hidden rounded-full bg-foreground/10">
+          <span className="block h-full rounded-full" style={{ width: `${done}%`, background: hue }} />
+        </span>
+        <span className="type-control-strong tabular-nums text-foreground">{Math.round(done)}%</span>
+        {goal.status ? <GoalState status={goal.status} since={goal.statusSince} /> : null}
       </div>
-      {right}
-    </section>
+    </div>
   );
 }
 
-/** The people's goals written under the team's goal, as cards (D-174); a goal opens its drawer. */
-function GoalsUnder({ goal, under, onOpen }: { goal: AlignmentMapNodeDto; under: AlignmentMapNodeDto[]; onOpen: (id: string) => void }) {
+/** One group hanging from the team's goal: the line comes down from its owner's face and turns into the group. */
+function Branch({ title, last, hanging, children }: { title: string | null; last: boolean; hanging: boolean; children: ReactNode }) {
+  return (
+    <div className={cn("relative pe-4 pt-5", hanging ? "ps-[5.5rem]" : "ps-4")}>
+      {hanging ? (
+        <>
+          <span aria-hidden className="absolute start-[2.6875rem] top-0 h-8 w-7 rounded-es-control-sm border-s-2 border-b-2 border-(--rail)" />
+          {last ? null : <span aria-hidden className="absolute start-[2.6875rem] top-0 bottom-0 w-0.5 bg-(--rail)" />}
+        </>
+      ) : null}
+      {title ? <h2 className="mb-3 type-subsection-title text-foreground">{title}</h2> : null}
+      {children}
+    </div>
+  );
+}
+
+/** Rows that all reach both edges: the cards are shared out so no row is left with a hole. */
+function spans(count: number): number[] {
+  const rows = Math.ceil(count / CARDS_ACROSS);
+  return Array.from({ length: rows }, (_, row) => Math.floor(count / rows) + (row < count % rows ? 1 : 0))
+    .flatMap((across) => Array.from({ length: across }, () => 6 / across));
+}
+
+function Cards({ members, cycleId, hues, onOpen }: { members: Member[]; cycleId: string; hues: Map<string, string>; onOpen: (id: string) => void }) {
   const t = useTranslations("goals.Team");
   const [all, setAll] = useState(false);
-  const total = goal.personal?.total ?? under.length;
-  const sorted = [...under].sort(byState);
-  const shown = all ? sorted : sorted.slice(0, GOALS_SHOWN);
-  const owners = new Set(under.map((node) => node.ownerEmployeeId)).size;
+  const shown = all ? members : members.slice(0, CARDS_SHOWN);
+  const across = spans(shown.length);
   return (
-    <section className="grid gap-3.5 rounded-surface bg-card px-[26px] py-[22px]">
-      <div className="flex items-baseline gap-3">
-        <h2 className="type-section-title grow text-foreground">{t("goalsUnder")}</h2>
-        {total > 0 ? <span className="type-control-strong tabular-nums text-foreground">{t("goalsFrom", { count: total, people: owners })}</span> : null}
-      </div>
-      {shown.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">
-          {shown.map((node) => (
-            <button key={node.id} type="button" onClick={() => onOpen(node.id)}
-              className="grid content-between gap-2.5 rounded-inset bg-inlay px-4 py-3.5 text-start outline-none transition-shadow hover:shadow-[0_0_0_1.5px_var(--border)] focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="type-narrative text-foreground">{node.title}</span>
-              <span className="flex min-w-0 items-center gap-2">
-                <PersonInitials name={node.ownerName} id={node.ownerEmployeeId} size="xs" />
-                <span className="grow truncate type-control-strong text-foreground">{node.isOwn ? t("you") : firstName(node.ownerName)}</span>
-                {node.status ? <GoalState status={node.status} since={null} /> : node.hasProgress ? <span className="type-meta tabular-nums text-muted-foreground">{Math.round(node.progress)}%</span> : null}
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <span className="type-body text-muted-foreground">{t("noneUnder")}</span>
-      )}
-      {sorted.length > shown.length ? (
-        <button type="button" onClick={() => setAll(true)} className="justify-self-start rounded-detail type-control-strong text-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          {t("moreGoals", { count: sorted.length - shown.length })}
-        </button>
+    <>
+      <ul className="grid gap-2.5 @3xl:grid-cols-6">
+        {shown.map((member, index) => (
+          <li key={member.id} className="min-w-0 @3xl:col-(--across)" style={{ "--across": `span ${across[index]} / span ${across[index]}` } as CSSProperties}>
+            <PersonCard member={member} cycleId={cycleId} hues={hues} onOpen={onOpen} />
+          </li>
+        ))}
+      </ul>
+      {members.length > shown.length ? (
+        <Button variant="link" size="sm" className="mt-2 px-0 text-foreground" onClick={() => setAll(true)}>{t("morePeople", { count: members.length - shown.length })}</Button>
       ) : null}
-    </section>
+    </>
   );
 }
 
-/** Each person's plan (D-174): where it stands and since when, its weights coloured by what they sit under, one action. */
-function PlanRows({ people, cycleId, teamIds, hue }: { people: TeamYearPersonDto[]; cycleId: string; teamIds: Set<string>; hue: string }) {
+/** One person: their face and where their plan stands, opening it; then what they do toward the team's goal, with its share. */
+function PersonCard({ member, cycleId, hues, onOpen }: { member: Member; cycleId: string; hues: Map<string, string>; onOpen: (id: string) => void }) {
   const t = useTranslations("goals.Team");
   const locale = useLocale();
-  const commands = useYearCommands(cycleId);
-  const [nudged, setNudged] = useState<ReadonlySet<string>>(new Set());
-  const ordered = [...people].sort((a, b) => ORDER[a.planStatus] - ORDER[b.planStatus] || (a.since ?? "").localeCompare(b.since ?? "") || a.name.localeCompare(b.name));
-  const nudge = (person: TeamYearPersonDto) =>
-    commands.nudge.mutateAsync({ employeeIds: [person.employeeId] })
-      .then(() => { setNudged((before) => new Set([...before, person.employeeId])); toast.success(t("nudged", { name: firstName(person.name) })); })
-      .catch((error) => reportPerformanceFailure(error, t("nudgeFailed")));
-  const others = people.some((person) => person.goals.some((goal) => !goal.parentObjectiveId || !teamIds.has(goal.parentObjectiveId)));
-  // Nobody has started yet (the year's first days): one line with their faces, not a row of Nudges each (B-746).
-  if (people.every((person) => person.planStatus === "NotStarted"))
-    return (
-      <section className="flex flex-wrap items-center gap-4 rounded-surface bg-card px-[26px] py-5">
-        <h2 className="type-section-title text-foreground">{t("plans")}</h2>
-        <AvatarStack names={people.map((person) => person.name)} ids={people.map((person) => person.employeeId)} size="sm" max={8} />
-        <span className="type-label text-foreground">{t("noneStarted", { count: people.length })}</span>
-      </section>
-    );
+  const { plan, goals } = member;
+  const day = plan?.since ? dayMonth(plan.since, locale) : null;
+  const running = goals.some((goal) => goal.status);
+  // Shares come with the plan, by the goal they sit under, in the order the plan lists them.
+  const sharesUnder = (parentId: string | null) => (plan?.goals ?? []).filter((goal) => goal.parentObjectiveId === parentId).map((goal) => goal.weight);
+  const seen = new Map<string | null, number>();
+  const shareOf = (goal: AlignmentMapNodeDto) => {
+    const at = seen.get(goal.parentId) ?? 0;
+    seen.set(goal.parentId, at + 1);
+    const shares = sharesUnder(goal.parentId);
+    // Two goals under the same one: which share is whose isn't told, so none is shown.
+    return shares.length === 1 ? shares[at] : undefined;
+  };
+  const head = (
+    <>
+      <PersonInitials name={member.name} id={member.id} size="lg" />
+      <span className="grid min-w-0 grow gap-0.5">
+        <span className="truncate type-label text-foreground">{member.isYou ? t("you") : member.name}</span>
+        {plan?.planStatus === "Submitted" && day ? <span className="type-body-secondary text-foreground">{t("sentOn", { day })}</span> : null}
+        {plan?.planStatus === "ReturnedForChanges" ? (
+          <span className="flex items-center gap-1.5 type-body-secondary text-foreground"><Undo2 aria-hidden className="size-4" />{day ? t("sentBackOn", { day }) : null}</span>
+        ) : null}
+        {plan?.planStatus === "Approved" && !running ? (
+          <span className="flex items-center gap-1.5 type-control-strong text-success"><Check aria-hidden className="size-4" />{t("approvedState")}</span>
+        ) : null}
+      </span>
+      {plan?.planId ? <ChevronRight aria-hidden className="size-4 shrink-0 text-foreground rtl:rotate-180" /> : null}
+    </>
+  );
+  const headClass = "flex min-w-0 items-center gap-3 rounded-inset p-3.5";
+  const hover = "outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <section className="grid rounded-surface bg-card pt-5 pb-1.5">
-      <div className="flex items-baseline gap-3 px-[26px] pb-3">
-        <h2 className="type-section-title grow text-foreground">{t("plans")}</h2>
-      </div>
-      {ordered.map((person) => {
-        const writing = person.planStatus === "Draft" || person.planStatus === "NotStarted";
+    <div className="flex h-full flex-col rounded-inset bg-card">
+      {plan?.planId ? <Link href={planHref({ cycleId, planId: plan.planId })} scroll={false} className={cn(headClass, hover)}>{head}</Link> : <div className={headClass}>{head}</div>}
+      {goals.length ? goals.map((goal) => {
+        const share = shareOf(goal);
         return (
-          <div key={person.employeeId} className="grid grid-cols-[minmax(0,1fr)_220px_minmax(0,0.8fr)_104px] items-center gap-[18px] border-t border-border px-[26px] py-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <PersonInitials name={person.name} id={person.employeeId} size="md" />
-              <div className="grid min-w-0">
-                <span className="truncate type-label text-foreground">{person.name}</span>
-                {person.jobTitle ? <span className="truncate type-meta text-muted-foreground">{person.jobTitle}</span> : null}
-              </div>
-            </div>
-            <span className={cn("justify-self-start rounded-full px-2.5 py-[3px] text-[12.5px] font-semibold whitespace-nowrap", TONE[person.planStatus])}>
-              {person.since && person.planStatus !== "Approved"
-                ? t("stateSince", { state: t(`state.${person.planStatus}`), day: dayMonth(person.since, locale) })
-                : t(`state.${person.planStatus}`)}
-            </span>
-            {person.goals.length ? (
-              <span className="flex h-[9px] gap-1" aria-label={t("goalsCount", { count: person.goals.length })}>
-                {person.goals.map((goal, index) => (
-                  <i key={index} className="block rounded-full" style={{ flex: goal.weight, background: goal.parentObjectiveId && teamIds.has(goal.parentObjectiveId) ? hue : OTHER }} />
-                ))}
+          <button key={goal.id} type="button" onClick={() => onOpen(goal.id)} className={cn("flex min-w-0 grow items-start gap-3 rounded-inset px-3.5 pt-1.5 pb-3.5 text-start", hover)}>
+            {share !== undefined ? (
+              <span title={t("share", { weight: Math.round(share) })} className="grid h-6 w-10 shrink-0 place-items-center rounded-detail type-meta-strong tabular-nums text-background" style={{ background: hues.get(goal.parentId ?? "") }}>
+                {Math.round(share)}%
               </span>
-            ) : (
-              <span className="type-control text-muted-foreground">{writing ? t("nothingToRead") : ""}</span>
-            )}
-            <div className="justify-self-end">
-              {person.planId && person.planStatus !== "Draft" ? (
-                <Button asChild size="sm" variant={person.planStatus === "Submitted" ? "default" : "ghost"}>
-                  <Link href={planHref({ cycleId, planId: person.planId })} scroll={false}>{t("open")}</Link>
-                </Button>
-              ) : writing ? (
-                nudged.has(person.employeeId) ? (
-                  <span className="inline-flex items-center gap-1.5 type-control-label text-muted-foreground"><Check aria-hidden className="size-4" />{t("nudgedShort")}</span>
-                ) : (
-                  <Button size="sm" variant="secondary" className="bg-inlay" disabled={commands.nudge.isLoading} title={t("nudgeTitle", { name: firstName(person.name) })} onClick={() => void nudge(person)}>
-                    <Bell aria-hidden className="size-4" />{t("nudge")}
-                  </Button>
-                )
-              ) : null}
-            </div>
-          </div>
+            ) : null}
+            <span className="grid min-w-0 gap-1.5">
+              <span className="type-narrative leading-6 text-foreground">{goal.title}</span>
+              {goal.status ? <GoalState status={goal.status} since={null} /> : null}
+            </span>
+          </button>
         );
-      })}
-      {others ? (
-        <div className="flex flex-wrap gap-[18px] border-t border-border px-[26px] py-3 type-control-strong text-muted-foreground">
-          <span className="flex items-center gap-2"><i aria-hidden className="size-2.5 rounded-full" style={{ background: hue }} />{t("legendTeam")}</span>
-          <span className="flex items-center gap-2"><i aria-hidden className="size-2.5 rounded-full" style={{ background: OTHER }} />{t("legendOther")}</span>
-        </div>
-      ) : null}
-    </section>
+      }) : hues.size ? <span className="px-3.5 pt-1.5 pb-3.5 type-body text-foreground">{t("noneToward")}</span> : null}
+    </div>
+  );
+}
+
+/** Whoever hasn't sent a plan: their faces and names, and one reminder for all of them. */
+function Missing({ members, cycleId }: { members: Member[]; cycleId: string }) {
+  const t = useTranslations("goals.Team");
+  const commands = useYearCommands(cycleId);
+  const [nudged, setNudged] = useState(false);
+  const words = { count: members.length, name: firstName(members[0]!.name) };
+  const nudge = () =>
+    commands.nudge.mutateAsync({ employeeIds: members.map((member) => member.id) })
+      .then(() => { setNudged(true); toast.success(t("nudgedAll", words)); })
+      .catch((error) => reportPerformanceFailure(error, t("nudgeFailed")));
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-inset bg-card p-4">
+      <ul className="flex min-w-0 grow flex-wrap gap-x-2 gap-y-3">
+        {members.map((member) => (
+          <li key={member.id} title={member.name} className="grid w-[4.5rem] justify-items-center gap-1.5">
+            <PersonInitials name={member.name} id={member.id} size="lg" />
+            <span className="max-w-full truncate type-control text-foreground">{firstName(member.name)}</span>
+          </li>
+        ))}
+      </ul>
+      {nudged ? (
+        <span className="inline-flex items-center gap-1.5 type-control-strong text-success"><Check aria-hidden className="size-4" />{t("nudgedAll", words)}</span>
+      ) : (
+        <Button variant="outline" disabled={commands.nudge.isLoading} title={t("nudgeTitle")} onClick={() => void nudge()}>
+          <Bell data-icon="inline-start" aria-hidden />{t("nudgeAll", words)}
+        </Button>
+      )}
+    </div>
   );
 }

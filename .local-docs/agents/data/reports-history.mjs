@@ -56,22 +56,16 @@ if (dry || already === formers.length) {
 }
 if (dry) process.exit(0);
 
-// 2. Seven open roles under their managers, each in the team where that job already works.
+// 2. Seven open roles under their managers, each in its manager's own team.
 const ROLES = [
-  ["Site Engineer", "Sfax", "Fatma Dhieb", "2027-01-11"], ["Roads Engineer", "Sfax", "Fatma Dhieb", "2027-02-01"],
-  ["Site Supervisor", "Sfax", "Hamza Ben Youssef", "2027-01-18"], ["Structural Engineer", "Tunis", "Meriem Ayadi", "2027-03-01"],
-  ["Works Inspector", "Sousse", "Anis Bargaoui", "2027-02-15"], ["Electrical Engineer", "Tunis", "Karim Belhadj", "2027-02-01"],
-  ["HR Officer", "Tunis", "Rym Bouslama", "2027-01-25"],
+  ["Site Engineer", "Sfax", "Anis Bargaoui", "2027-01-11"], ["Roads Engineer", "Tunis", "Walid Jebri", "2027-02-01"],
+  ["Site Supervisor", "Sfax", "Anis Bargaoui", "2027-01-18"], ["Software Engineer", "Tunis", "Karim Belhadj", "2027-03-01"],
+  ["Works Inspector", "Sousse", "Hamza Ben Youssef", "2027-02-15"], ["Electrical Engineer", "Tunis", "Bechir Sakka", "2027-02-01"],
+  ["HR Officer", "Tunis", "Nadia Ferjani", "2027-01-25"],
 ];
 const jobs = await hr.get("/api/corehr/catalog/jobs");
 const placeList = await hr.get("/api/corehr/catalog/places");
 const places = placeList.items ?? placeList;
-const chart = await hr.get("/api/corehr/org-chart");
-const teamOf = (title) => {
-  const counts = new Map();
-  for (const p of chart.people) if (p.jobTitle === title && p.unit) counts.set(p.unit.id, (counts.get(p.unit.id) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
-};
 const answers = await hr.get("/api/corehr/reports/answers");
 const open = answers.openRoles?.roles ?? [];
 for (const [title, placeName, managerName, from] of ROLES) {
@@ -79,7 +73,7 @@ for (const [title, placeName, managerName, from] of ROLES) {
   const place = places.find((p) => p.name === placeName) ?? fail(`No ${placeName} place.`);
   const manager = (await as(person(managerName).email).get("/api/corehr/workforce/me")).employee;
   const request = {
-    jobId: job.id, managerKey: `E-${manager.employeeId.replaceAll("-", "").toUpperCase()}`, orgUnitId: teamOf(title) ?? manager.orgUnit.orgUnitId,
+    jobId: job.id, managerKey: `E-${manager.employeeId.replaceAll("-", "").toUpperCase()}`, orgUnitId: manager.orgUnit.orgUnitId,
     targetStartDate: from, placeId: place.id, status: "Open",
   };
   const there = open.find((r) => r.job === title && r.managerName === managerName);
@@ -92,7 +86,7 @@ for (const [title, placeName, managerName, from] of ROLES) {
 const roles = await hr.get("/api/corehr/reports/roles");
 const role = (name) => roles.find((r) => r.name === name)?.id ?? fail(`No ${name} role (have ${roles.map((r) => r.name).join(", ")}).`);
 const REPORTS = [
-  { name: "Who left in 2025", share: ["Managers"], definition: { measure: "joiners-leavers", groupBy: "division", mode: "range", from: "2025-01-01", to: "2025-12-31", interval: "year",
+  { name: "Joined and left in 2025", was: "Who left in 2025", share: ["Managers"], definition: { measure: "joiners-leavers", groupBy: "division", mode: "range", from: "2025-01-01", to: "2025-12-31", interval: "year",
     filters: [], fields: ["name", "event", "on", "job", "division", "tenure"] } },
   { name: "Sfax today", share: ["HR"], definition: { measure: "headcount", groupBy: "unit", mode: "date", from: today, to: today, interval: "year",
     filters: [{ field: "place", values: ["Sfax"] }], fields: ["name", "unit", "job", "manager"] } },
@@ -101,7 +95,7 @@ const REPORTS = [
 ];
 const saved = await hr.get("/api/corehr/reports");
 for (const report of REPORTS) {
-  const there = saved.find((s) => s.name === report.name);
+  const there = saved.find((s) => s.name === report.name || s.name === report.was);
   if (there) { await hr.put(`/api/corehr/reports/${there.id}`, { name: report.name, definition: report.definition }); console.log(`"${report.name}" is already saved: definition brought up to date.`); continue; }
   const made = await hr.post("/api/corehr/reports", { name: report.name, definition: report.definition });
   if (report.share.length) await hr.put(`/api/corehr/reports/${made.id}/share`, { roleIds: report.share.map(role) });

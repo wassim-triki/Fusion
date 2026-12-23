@@ -1,9 +1,7 @@
 {
-  "meta": "{people, plural, one {شخص واحد} other {# أشخاص}}، {units}{open, plural, =0 {} one {، وظيفة شاغرة واحدة} other {، # وظائف شاغرة}}",
   "views": {
     "label": "العرض",
     "aroundYou": "من حولك",
-    "aroundName": "حول {name}",
     "company": "الشركة كاملة"
   },
   "search": {
@@ -12,10 +10,10 @@
     "searching": "جارٍ البحث…"
   },
   "lens": {
-    "label": "التلوين حسب",
+    "label": "اللون",
     "division": "القسم",
     "location": "الموقع",
-    "none": "بدون",
+    "none": "بدون لون",
     "leadership": "الإدارة العليا",
     "filter": "عرض {label} فقط",
     "tenure": "الأقدمية",
@@ -45,49 +43,48 @@
     "you": "أنت",
     "new": "جديد",
     "since": "منذ {year}",
-    "team": "<b>{direct}</b> مباشر",
-    "teamAll": "<b>{direct}</b> مباشر، <b>{total}</b> إجمالاً",
-    "copyEmail": "نسخ البريد المهني",
     "copied": "تم نسخ البريد المهني",
-    "drag": "اسحب إلى مدير جديد",
+    "drag": "اسحب إلى فريق آخر",
     "showTeam": "إظهار الفريق",
     "foldTeam": "طي الفريق",
     "more": "{count, plural, one {شخص آخر} other {# أشخاص آخرين}}",
-    "moreDetail": "خارج الجزء الخاص بك من الهيكل",
-    "dotted": "ارتباط وظيفي مع {name}",
     "join": "ينضم في {date}",
     "leave": "يغادر في {date}",
     "move": "ينتقل في {date}",
-    "open": "، <b>{count}</b> شاغرة",
     "moreLoad": "عرضهم",
-    "loadingTeam": "جارٍ تحميل الفريق"
+    "loadingTeam": "جارٍ تحميل الفريق",
+    "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} other {# شخصًا}}",
+    "openRoles": "{count, plural, one {وظيفة شاغرة} two {وظيفتان شاغرتان} few {# وظائف شاغرة} other {# وظيفة شاغرة}}",
+    "moveHere": "انقل إلى هنا",
+    "teamFailed": "لم يُحمَّل. أعد المحاولة",
+    "waiting": "بانتظار الموافقة",
+    "waitingFor": "بانتظار {name}",
+    "onLeave": "في إجازة، يعود {date}",
+    "onLeaveOpen": "في إجازة",
+    "restOf": "{count, plural, one {شخص آخر} two {شخصان آخران} few {# أشخاص آخرين} other {# شخصًا آخر}}"
   },
   "panel": {
     "close": "إغلاق",
-    "unit": "الوحدة",
-    "manager": "المدير",
-    "top": "أعلى الشركة",
-    "dotted": "ارتباط وظيفي",
-    "team": "الفريق",
-    "teamCount": "{direct} مباشر",
-    "teamCountAll": "{direct} مباشر، {total} إجمالاً",
-    "noReports": "لا يوجد مرؤوسون",
-    "location": "الموقع",
-    "since": "في الشركة منذ",
-    "email": "البريد المهني",
-    "joined": "انضم في {year}",
-    "centre": "التمركز هنا",
+    "since": "هنا منذ {year}",
     "openProfile": "فتح الملف",
-    "upcoming": {
-      "join": "ينضم في {date}",
-      "leave": "آخر يوم {date}",
-      "move": "يتبع {manager} اعتبارًا من {date}"
-    },
-    "addRole": "إضافة وظيفة شاغرة",
+    "addRole": "أضف وظيفة شاغرة",
     "invite": "دعوة {name} إلى Fusion",
     "invited": "تمت دعوة {name} إلى Fusion",
     "notInvited": "لم تتم دعوة {name}. حاول مرة أخرى من صفحة الأشخاص.",
-    "notInFusion": "لم تتم دعوته بعد"
+    "more": "المزيد",
+    "around": "وسّط المخطط على {name}",
+    "reportsTo": "يتبع",
+    "alsoReportsTo": "يتبع أيضًا",
+    "leads": "يقود {count, plural, one {شخصًا واحدًا} two {شخصين} few {# أشخاص} other {# شخصًا}}",
+    "leadsAll": "يقود {count, plural, one {شخصًا واحدًا} two {شخصين} few {# أشخاص} other {# شخصًا}}، منهم {direct} مباشرة",
+    "worksWith": "يعمل مع",
+    "unitIn": "{unit}، {division}",
+    "movesTo": "ينتقل إلى فريق {name}",
+    "waiting": "بانتظار الموافقة",
+    "waitingFor": "بانتظار {name}",
+    "seeDay": "اعرض ذلك اليوم",
+    "copyEmail": "انسخ بريد العمل",
+    "restOfTeam": "{count, plural, one {شخص آخر} two {شخصان آخران} few {# أشخاص آخرين} other {# شخصًا آخر}}"
   },
   "states": {
     "empty": "لا أحد في الهيكل بعد.",
@@ -102,25 +99,20 @@
       "description": "تتيحه شركتك للمديرين والموارد البشرية فقط."
     }
   },
-  "showInChart": "عرض في الهيكل التنظيمي",
   "role": {
-    "hiring": "توظيف",
-    "hiringFrom": "توظيف · من {date}",
     "onHold": "معلّقة",
     "kind": "وظيفة شاغرة",
     "new": "وظيفة شاغرة جديدة",
     "untitled": "وظيفة جديدة",
     "inTeam": "في فريق {name}",
     "close": "إغلاق",
-    "team": "الفريق",
-    "targetStart": "تاريخ البدء المستهدف",
-    "noStart": "غير محدد",
     "edit": "تعديل الوظيفة",
     "jobTitle": "المسمى الوظيفي",
     "reportsTo": "يتبع",
     "unit": "الوحدة",
     "optional": "اختياري",
     "clear": "مسح",
+    "targetStart": "تاريخ البدء المتوقع",
     "pickDate": "اختر تاريخًا",
     "statusLabel": "الحالة",
     "status": {
@@ -146,12 +138,9 @@
     "failed": "لم تُحفظ الوظيفة.",
     "place": "مكان العمل",
     "starts": "يبدأ في الدور",
-    "filledBy": "شغله"
-  },
-  "levelCount": {
-    "Division": "{count, plural, =0 {بلا أقسام رئيسية} one {قسم رئيسي واحد} other {# أقسام رئيسية}}",
-    "Department": "{count, plural, =0 {بلا أقسام} one {قسم واحد} other {# أقسام}}",
-    "Unit": "{count, plural, =0 {بلا وحدات} one {وحدة واحدة} other {# وحدات}}"
+    "filledBy": "شغله",
+    "openFrom": "شاغرة من {date}",
+    "willReportTo": "سيتبع"
   },
   "dock": {
     "label": "من يُعرض",
@@ -159,7 +148,9 @@
     "joining": "ينضمون قريبًا",
     "leave": "في إجازة",
     "roles": "الوظائف الشاغرة",
-    "uninvited": "لم تتم دعوتهم بعد",
-    "dropHere": "أفلِت للنقل تحت {name}"
+    "uninvited": "لم تتم دعوتهم بعد"
+  },
+  "hand": {
+    "to": "إلى {name}"
   }
 }

@@ -3,7 +3,7 @@
 import { Fragment, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ArrowRight, Briefcase, CircleCheck, HelpCircle, Home, LogOut, MapPin, Network, ShieldCheck, TreePalm, UserRound, type IconComponent } from "@repo/ds/icons";
 import { type ChangeApprovalType, type ChangeRequestActorRef, type FusionSettingsSection } from "@repo/api";
 import { Button, Switch, cn } from "@repo/ds";

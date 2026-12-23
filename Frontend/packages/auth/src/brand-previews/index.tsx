@@ -3,16 +3,17 @@
 import Image from "next/image";
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Bell, BookOpen, Home, Pencil, Plus, RotateCcw, Search, Settings, Sparkles, TrendingUp, Users } from "@repo/ds/icons";
+import { ArrowRight, Bell, BookOpen, Camera, ChartNoAxesColumn, Clock, Coffee, FileText, Home, MapPin, MessageSquare, Pencil, Plus, RotateCcw, Search, Settings, TrendingUp, Users } from "@repo/ds/icons";
 import type { CompanyLanguage } from "@repo/api";
 import { SignInFrame, type SignInCover } from "../components/signin-page";
+import { ProviderMark } from "../sso";
 import authAr from "../messages/ar.json";
 import authEn from "../messages/en.json";
 import authFr from "../messages/fr.json";
 import { Button } from "@repo/ds";
-import { brandCss, previewScope, readableText, type SidebarStyle } from "@repo/ds/brand";
+import { FusionLockup, brandCss, previewScope, readableText, type SidebarStyle } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
-import { BRAND_WORDS, HOME_PREVIEW_TEXT, WELCOME_PREVIEW_TEXT } from "./preview-text";
+import { BRAND_WORDS, INSIGHTS_PREVIEW_TEXT, PREVIEW_FRAME_TEXT, WELCOME_PREVIEW_TEXT } from "./preview-text";
 
 /** The brand as the studio has it now, saved or not. */
 export interface BrandDraftView {
@@ -25,6 +26,8 @@ export interface BrandDraftView {
   /** The welcome message every joiner opens on (B-516), and who it's from. */
   message?: string;
   messageAuthor?: string;
+  /** The company's modules, so the sidebar lists only what its people will get; absent lists them all. */
+  modules?: readonly string[];
   /** The rest of the brand the previews draw (B-585); absent is Fusion's. */
   look?: BrandLookView;
 }
@@ -101,6 +104,8 @@ interface EditState {
 
 const EditContext = createContext<EditState | null>(null);
 const SIGN_IN_TEXT = { en: authEn.auth.signIn, fr: authFr.auth.signIn, ar: authAr.auth.signIn };
+const SSO_TEXT = { en: authEn.auth.sso, fr: authFr.auth.sso, ar: authAr.auth.sso };
+const PROVIDER_LABELS = { microsoft: "Microsoft", google: "Google" } as const;
 const WIDTH = 1440;
 const HEIGHT = 900;
 const TOKEN_EVENT = "brand-token";
@@ -272,7 +277,7 @@ function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftVi
                     aria-hidden
                     className={cn(
                       "pointer-events-none absolute grid size-6 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm",
-                      inside ? "end-2.5 top-2.5" : "-end-3 -top-3"
+                      inside ? "end-2.5 top-2.5" : "-end-8 top-0"
                     )}
                   >
                     <Pencil className="size-3.5" />
@@ -512,12 +517,12 @@ function Words({
         contentEditable
         suppressContentEditableWarning
         data-placeholder={spec.placeholder}
-        className={cn(className, "cursor-text whitespace-pre-wrap caret-primary outline-none empty:before:opacity-50 empty:before:content-[attr(data-placeholder)]")}
+        className={cn(className, "cursor-text whitespace-pre-wrap caret-primary outline-none empty:before:opacity-70 empty:before:content-[attr(data-placeholder)]")}
       />
     );
   }
   const text = value || fusion;
-  const shown = text ? fillWords(text, state?.values ?? { first: "", company: "" }) : (empty ?? (spec?.placeholder ? <span className="opacity-50">{spec.placeholder}</span> : null));
+  const shown = text ? fillWords(text, state?.values ?? { first: "", company: "" }) : (empty ?? (spec?.placeholder ? <span className="opacity-70">{spec.placeholder}</span> : null));
   if (!shown) return null;
   return (
     <Tag key="show" {...mark} className={className}>
@@ -536,19 +541,16 @@ function Mark({ draft, className }: { draft: BrandDraftView; className?: string 
   );
 }
 
-/** Where a screen's real data would be: drawn as its shape only, so the brand is all that reads (B-591). */
-function Bone({ className }: { className?: string }) {
-  return <i aria-hidden className={cn("block rounded-full bg-foreground/10", className)} />;
-}
-
-/** The sidebar every preview of Home shares, graphite like the app's and in the company's sidebar style: its mark and name, and its modules. */
-function PreviewSidebar({ draft }: { draft: BrandDraftView }) {
-  const text = HOME_PREVIEW_TEXT[draft.language];
+/** The sidebar every app preview shares, graphite like the app's and in the company's sidebar style: its mark and name, and its modules. */
+function PreviewSidebar({ draft, on }: { draft: BrandDraftView; on: "home" | "insights" }) {
+  const text = PREVIEW_FRAME_TEXT[draft.language];
+  const has = (module: string) => !draft.modules || draft.modules.includes(module);
   const nav = [
-    { icon: Home, label: text.home, active: true },
+    { icon: Home, label: text.home, active: on === "home" },
+    { icon: ChartNoAxesColumn, label: text.insights, active: on === "insights" },
     { icon: Users, label: text.core },
-    { icon: TrendingUp, label: text.performance },
-    { icon: BookOpen, label: text.learning },
+    ...(has("Performance") ? [{ icon: TrendingUp, label: text.performance }] : []),
+    ...(has("Learning") ? [{ icon: BookOpen, label: text.learning }] : []),
   ];
   return (
     <aside data-brand-part="sidebar" className="graphite-panel dark flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
@@ -578,38 +580,44 @@ function PreviewSidebar({ draft }: { draft: BrandDraftView }) {
   );
 }
 
-function PreviewTopbar({ draft }: { draft: BrandDraftView }) {
-  const text = HOME_PREVIEW_TEXT[draft.language];
+function PreviewTopbar({ draft, title }: { draft: BrandDraftView; title: string }) {
+  const text = PREVIEW_FRAME_TEXT[draft.language];
+  // As the app's top bar: where you are on the left; search, the bell and you on the right.
   return (
-    <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border px-10">
-      <span className="flex h-10 w-[420px] items-center gap-2.5 rounded-control border border-input bg-card px-3.5 type-body text-muted-foreground">
+    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-8">
+      <span className="type-label text-foreground">{title}</span>
+      <span className="ms-auto flex h-10 w-[360px] items-center gap-2.5 rounded-control border border-input bg-card px-3.5 type-body text-muted-foreground">
         <Search className="size-4" />
-        {text.search}
+        <span className="min-w-0 flex-1 truncate">{text.search}</span>
+        <kbd className="rounded-detail bg-inlay px-1.5 text-[11px] font-medium">Ctrl K</kbd>
       </span>
-      <span className="relative ms-auto grid size-10 place-items-center rounded-full bg-inlay">
+      <span className="relative grid size-10 place-items-center rounded-full">
         <Bell className="size-4" />
-        <i className="absolute end-2 top-2 size-2 rounded-full bg-primary" />
+        <i className="absolute end-2.5 top-2.5 size-2 rounded-full bg-primary" />
       </span>
-      <Bone className="size-9" />
+      <Face name={text.me} className="size-9 text-xs" />
     </header>
   );
 }
 
 /**
  * The welcome a joiner opens on (B-516), drawn as the real one (`home-welcome.tsx`): the company's mark and name, HR's
- * message and who it's from; the joiner's own name and card are theirs, so they're shapes.
+ * message and who it's from, the joiner's card; under it, as on the real Home, their week and the company around them,
+ * all in the draft's language (B-778).
  */
 export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditor }) {
   const text = WELCOME_PREVIEW_TEXT[draft.language];
-  const [before, after] = text.hello("\u0000").split("\u0000");
+
   const message = draft.message?.trim() ?? "";
+  const today = new Date();
+  const weekday = new Intl.DateTimeFormat(draft.language, { weekday: "short", day: "numeric" });
   return (
     <ScaledScreen draft={draft} label={label} editors={editors}>
       <div className="flex h-full">
-        <PreviewSidebar draft={draft} />
+        <PreviewSidebar draft={draft} on="home" />
         <main className="flex min-w-0 flex-1 flex-col">
-          <PreviewTopbar draft={draft} />
-          <div className="mx-auto w-full max-w-[1150px] px-10 pt-8">
+          <PreviewTopbar draft={draft} title={PREVIEW_FRAME_TEXT[draft.language].home} />
+          <div className="mx-auto flex w-full max-w-[1150px] flex-col gap-[22px] px-10 pt-8">
             <section className="grid min-h-[404px] grid-cols-[minmax(0,1fr)_346px] gap-8 rounded-surface bg-card p-[30px] ps-[36px]">
               <div className="flex min-w-0 flex-col gap-6">
                 <div className="flex items-center gap-3">
@@ -619,11 +627,7 @@ export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftVie
                     <p className="type-meta text-muted-foreground">{text.onFusion}</p>
                   </div>
                 </div>
-                <h1 className="type-display flex flex-wrap items-center gap-x-3 text-[2.375rem] leading-tight text-foreground">
-                  {before}
-                  <Bone className="h-8 w-36" />
-                  {after}
-                </h1>
+                <h1 className="type-display text-[2.375rem] leading-tight text-foreground">{text.hello(draft.name || "–", text.me.first)}</h1>
                 <div className="grid gap-3.5">
                   <p className="max-w-[560px] font-editorial text-[1.1875rem] leading-relaxed whitespace-pre-line text-foreground">
                     {message ? "“" : null}
@@ -632,7 +636,7 @@ export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftVie
                   </p>
                   {message ? (
                     <div className="flex items-center gap-3">
-                      <Bone className="size-8" />
+                      <Face name={draft.messageAuthor ?? ""} className="size-8" />
                       <div>
                         <p className="type-label">{draft.messageAuthor}</p>
                         <p className="type-meta text-muted-foreground">{text.forEveryone(draft.name)}</p>
@@ -643,7 +647,6 @@ export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftVie
                 <div className="mt-auto flex items-center gap-3">
                   <span className="inline-flex gap-1">
                     <i className="h-1.5 w-7 rounded-full bg-primary" />
-                    <i className="h-1.5 w-7 rounded-full border border-border bg-inlay" />
                     <i className="h-1.5 w-7 rounded-full border border-border bg-inlay" />
                   </span>
                   <span className="type-meta text-muted-foreground">{text.step}</span>
@@ -659,17 +662,82 @@ export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftVie
                 </div>
               </div>
               <div className="grid min-w-0 place-items-center rounded-inset bg-inlay p-6">
-                <div className="grid justify-items-center gap-3">
-                  <Bone className="size-28" />
-                  <Bone className="mt-1 h-6 w-44" />
-                  <Bone className="h-4 w-56" />
-                  <div className="flex gap-4">
-                    <Bone className="h-3.5 w-20" />
-                    <Bone className="h-3.5 w-24" />
+                <div className="grid justify-items-center gap-3 text-center">
+                  <span className="relative">
+                    <Face name={text.me.name} className="size-28 text-2xl" />
+                    <span className="absolute -end-0.5 -bottom-0.5 grid size-7 place-items-center rounded-full border border-border bg-popover text-foreground">
+                      <Camera className="size-3.5" />
+                    </span>
+                  </span>
+                  <p className="font-editorial text-[1.625rem] leading-tight text-foreground">{text.me.name}</p>
+                  <p className="type-body text-foreground">{text.me.job}</p>
+                  <div className="flex gap-4 type-meta text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5" />{text.me.place}</span>
+                    <span className="inline-flex items-center gap-1.5"><Clock className="size-3.5" />{text.me.newHere}</span>
                   </div>
                 </div>
               </div>
             </section>
+            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-[22px]">
+            <section className="grid content-start gap-3.5 rounded-surface bg-card px-[22px] py-5">
+              <h2 className="font-editorial text-[19px] font-medium text-foreground">{text.week}</h2>
+              <ol className="relative grid grid-cols-7 pb-1">
+                <span aria-hidden className="absolute inset-x-0 top-[34px] h-0.5 rounded-full bg-muted" />
+                {Array.from({ length: 7 }, (_, index) => {
+                  const moment = text.moments.find((item) => item.day === index);
+                  return (
+                  <li key={index} className="relative grid content-start justify-items-center">
+                    <span className={cn("h-[22px] text-[11.5px] whitespace-nowrap", index === 0 ? "font-semibold text-primary-ink" : "text-muted-foreground")}>
+                      {index === 0 ? text.today : weekday.format(new Date(today.getFullYear(), today.getMonth(), today.getDate() + index))}
+                    </span>
+                    {index === 0 ? (
+                      <span aria-hidden className="relative z-10 mt-[7px] size-2.5 rounded-full bg-primary shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_22%,transparent)]" />
+                    ) : (
+                      <span aria-hidden className="relative z-10 mt-[9px] size-1.5 rounded-full bg-muted" />
+                    )}
+                    {moment ? (
+                      <span className="mt-1.5 grid justify-items-center gap-1.5 text-center">
+                        <span aria-hidden className="h-3.5 w-[1.5px] bg-muted" />
+                        <span className="grid size-10 place-items-center rounded-full bg-inlay text-muted-foreground">
+                          {moment.day === 1 ? <MessageSquare className="size-[18px]" /> : <Coffee className="size-[18px]" />}
+                        </span>
+                        <span className="text-[13px] leading-tight font-semibold text-foreground">{moment.title}</span>
+                        <span className="text-xs text-muted-foreground">{moment.when}</span>
+                      </span>
+                    ) : null}
+                  </li>
+                  );
+                })}
+              </ol>
+            </section>
+            <section className="grid content-start gap-4 rounded-surface bg-card px-[22px] py-5">
+              <h2 className="truncate font-editorial text-[19px] font-medium text-foreground">{text.around(draft.name || "–")}</h2>
+              <div className="grid gap-4">
+                <ul className="grid content-start">
+                  {text.people.map((person) => (
+                    <li key={person.name} className="flex min-w-0 items-center gap-2.5 border-t border-border py-2.5 first:border-t-0 first:pt-0">
+                      <Face name={person.name} className="size-8" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13.5px] text-foreground">{person.title}</span>
+                        <small className="block truncate text-xs text-muted-foreground">{person.sub}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="grid content-start gap-2 rounded-inset bg-inlay p-4">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Face name={text.praise.from} className="size-8" />
+                    <span className="flex min-w-0 items-center gap-1.5 truncate type-label text-foreground">
+                      {text.praise.from}
+                      <ArrowRight className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
+                      {text.praise.to}
+                    </span>
+                  </span>
+                  <p className="font-editorial text-[15px] leading-snug text-foreground">“{text.praise.words}”</p>
+                </div>
+              </div>
+            </section>
+            </div>
           </div>
         </main>
       </div>
@@ -677,106 +745,127 @@ export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftVie
   );
 }
 
-function Lines({ rows }: { rows: number }) {
+/** Neutral initials, like the app's avatars: colour is for kinds, not people. */
+function Face({ name, className }: { name: string; className?: string }) {
+  // Arabic letters join, so two initials read as one odd word there: one letter for an Arabic name.
+  const arabic = /[\u0600-\u06FF]/.test(name);
+  const initials = arabic ? name.charAt(0) : name.split(" ").map((part) => part.charAt(0)).slice(0, 2).join("");
   return (
-    <>
-      {Array.from({ length: rows }, (_, index) => (
-        <span key={index} className="flex items-center gap-3">
-          <Bone className="size-9 shrink-0" />
-          <span className="grid flex-1 gap-1.5">
-            <Bone className="h-3.5 w-3/5" />
-            <Bone className="h-3 w-2/5" />
-          </span>
-        </span>
-      ))}
-    </>
+    <span className={cn("grid shrink-0 place-items-center rounded-full border border-foreground/15 bg-muted text-[11px] font-semibold text-muted-foreground", className)}>
+      {initials}
+    </span>
   );
 }
 
-/** Home as a person in the company sees it: the brand's own parts drawn, the people and work in it as shapes. */
-export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditor }) {
-  const text = HOME_PREVIEW_TEXT[draft.language];
+/** The headcount through the year so far, one point a month: the line the People tab opens on. */
+const HEADCOUNT = [236, 238, 237, 241, 243, 242, 239, 244, 246, 245, 247, 248];
+/** Joined and left by month, the flows card's two bars. */
+const FLOWS = [[4, 1], [3, 2], [1, 2], [5, 1], [3, 1], [1, 2], [2, 5], [6, 1], [3, 1], [1, 2], [2, 1], [0, 0]];
+
+/**
+ * Insights as HR opens it, on its People tab (B-778): the year's headline, line, figures, flows and places, in the
+ * company's colour and the draft's language.
+ */
+export function InsightsPreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditor }) {
+  const frame = PREVIEW_FRAME_TEXT[draft.language];
+  const text = INSIGHTS_PREVIEW_TEXT[draft.language];
+  const year = new Date().getFullYear();
+  const month = new Intl.DateTimeFormat(draft.language, { month: "short" });
+  const width = 1000;
+  const height = 150;
+  const low = 230;
+  const high = 252;
+  const point = (value: number, index: number) => [(index / (HEADCOUNT.length - 1)) * width, height - ((value - low) / (high - low)) * height] as const;
+  const line = HEADCOUNT.map((value, index) => point(value, index).join(",")).join(" ");
+  const [lastX, lastY] = point(HEADCOUNT[HEADCOUNT.length - 1]!, HEADCOUNT.length - 1);
+  const tallest = Math.max(...FLOWS.flat());
+  const tabs = [
+    { icon: Users, label: text.people, active: true },
+    { icon: ChartNoAxesColumn, label: text.performance },
+    { icon: FileText, label: text.reports },
+  ];
   return (
     <ScaledScreen draft={draft} label={label} editors={editors}>
       <div className="flex h-full">
-        <PreviewSidebar draft={draft} />
+        <PreviewSidebar draft={draft} on="insights" />
         <main className="flex min-w-0 flex-1 flex-col">
-          <PreviewTopbar draft={draft} />
-          <div className="flex flex-col gap-6 px-10 pt-8">
-            <div className="flex flex-col gap-3">
-              <Bone className="h-3.5 w-40" />
-              <Bone className="h-9 w-[420px] rounded-control" />
-            </div>
-            <div className="grid grid-cols-4 gap-4">
-              {[0, 1, 2, 3].map((index) => (
-                <section key={index} className={cn("flex flex-col gap-3 rounded-surface p-5", index === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>
-                  <Bone className={cn("h-3.5 w-20", index === 0 && "bg-primary-foreground/25")} />
-                  <Bone className={cn("h-9 w-16 rounded-control", index === 0 && "bg-primary-foreground/25")} />
-                  <Bone className={cn("h-3 w-28", index === 0 && "bg-primary-foreground/25")} />
-                </section>
-              ))}
-            </div>
-            <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-5">
-              <section className="relative flex min-h-[220px] flex-col gap-4 overflow-hidden rounded-surface bg-primary/12 p-6">
-                <i aria-hidden className="absolute -end-16 -top-16 size-56 rounded-full bg-primary/15" />
-                <i aria-hidden className="absolute end-20 -bottom-20 size-40 rounded-full bg-primary/10" />
-                <Bone className="h-3 w-16" />
-                <div className="flex items-center gap-4">
-                  <Bone className="size-14 shrink-0" />
-                  <div className="grid flex-1 gap-2">
-                    <Bone className="h-6 w-4/5 rounded-control" />
-                    <Bone className="h-3.5 w-1/2" />
-                  </div>
-                </div>
-                <span className="mt-auto inline-flex">
-                  <Button asChild><span>{text.welcome}</span></Button>
-                </span>
-              </section>
-              <section className="flex flex-col gap-4 rounded-surface bg-card p-6">
-                <p className="type-label text-muted-foreground">{text.goals}</p>
-                <div className="flex items-center gap-5">
-                  <span className="relative grid size-24 place-items-center rounded-full" style={{ background: "conic-gradient(var(--primary) 0 75%, var(--inlay) 75% 100%)" }}>
-                    <span className="grid size-[76px] place-items-center rounded-full bg-card">
-                      <Bone className="h-5 w-9 rounded-control" />
-                    </span>
+          <PreviewTopbar draft={draft} title={frame.insights} />
+          <div className="mx-auto flex w-full max-w-[1150px] flex-col gap-5 px-10 pt-8">
+            <header className="grid gap-3">
+              <h1 className="type-page-title">{frame.insights}</h1>
+              <nav className="flex gap-1">
+                {tabs.map(({ icon: Icon, label: tab, active }) => (
+                  <span key={tab} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 type-label", active ? "bg-primary-tint font-semibold text-primary-ink" : "text-muted-foreground")}>
+                    <Icon className={cn("size-4", active ? "text-primary-ink" : "text-muted-foreground")} />
+                    {tab}
                   </span>
-                  <Bone className="h-4 w-24" />
+                ))}
+              </nav>
+            </header>
+            <section className="grid gap-5 pt-2">
+              <div className="grid gap-3">
+                <p className="type-eyebrow text-primary-ink">{text.soFar(year)}</p>
+                <h2 className="type-moment">
+                  {text.headline[0]}
+                  <em className="text-primary-ink not-italic">{text.headline[1]}</em>
+                  {text.headline[2]}
+                </h2>
+              </div>
+              <div className="grid gap-2">
+                <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="h-[150px] w-full overflow-visible" aria-hidden>
+                  <polygon points={`0,${height} ${line} ${width},${height}`} className="fill-primary/12" />
+                  <polyline points={line} fill="none" vectorEffect="non-scaling-stroke" className="stroke-primary" strokeWidth={2.5} strokeLinejoin="round" />
+                  <circle cx={lastX} cy={lastY} r={5} vectorEffect="non-scaling-stroke" className="fill-primary" />
+                </svg>
+                <div className="flex justify-between text-[11.5px] text-muted-foreground">
+                  {HEADCOUNT.map((_, index) => <span key={index}>{month.format(new Date(year, index, 1))}</span>)}
                 </div>
-              </section>
-              <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
-                <h2 className="type-section-title">{text.out}</h2>
-                <Lines rows={3} />
-              </section>
-            </div>
-            <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-5">
-              <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="size-4 text-primary-ink" />
-                  <p className="type-eyebrow text-primary-ink">{text.news}</p>
+              </div>
+              <div className="grid grid-cols-4 border-t border-border pt-5">
+                {text.figures.map((figure, index) => (
+                  <div key={figure.what} className={cn("min-w-0 border-border pe-4", index < 3 && "border-e", index > 0 && "ps-6")}>
+                    <span className="block type-moment-figure">{figure.value}</span>
+                    <span className="mt-1.5 block type-label font-medium">{figure.what}</span>
+                    {index < 2 ? (
+                      <span className="mt-2.5 flex -space-x-1.5">
+                        {text.faces.slice(index * 2, index * 2 + 4).map((name) => <Face key={name} name={name} className="size-6 text-[9px] ring-2 ring-background" />)}
+                      </span>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+            <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4">
+              <section className="flex min-w-0 flex-col gap-5 rounded-surface bg-card p-surface">
+                <div className="flex items-center gap-4">
+                  <h2 className="type-section-title">{text.flows}</h2>
+                  <span className="ms-auto flex items-center gap-1.5 type-meta text-muted-foreground"><i className="size-2.5 rounded-full bg-primary" />{text.joined}</span>
+                  <span className="flex items-center gap-1.5 type-meta text-muted-foreground"><i className="size-2.5 rounded-full bg-foreground/25" />{text.left}</span>
                 </div>
-                <Bone className="h-6 w-3/4 rounded-control" />
-                <Bone className="h-3.5 w-full" />
-                <Bone className="h-3.5 w-2/3" />
-              </section>
-              <section className="flex flex-col gap-4 rounded-surface bg-card p-6">
-                <h2 className="type-section-title">{text.yourTeam}</h2>
-                <div className="grid grid-cols-2 gap-3">
-                  {[0, 1, 2, 3].map((index) => (
-                    <span key={index} className="flex items-center gap-2.5">
-                      <Bone className="size-8 shrink-0" />
-                      <Bone className="h-3.5 w-16" />
+                <div className="flex h-28 items-end justify-between gap-2">
+                  {FLOWS.map(([joined, left], index) => (
+                    <span key={index} className="flex h-full flex-1 items-end justify-center gap-0.5">
+                      <i className="w-2.5 rounded-t-full bg-primary" style={{ height: `${(joined! / tallest) * 100}%` }} />
+                      <i className="w-2.5 rounded-t-full bg-foreground/25" style={{ height: `${(left! / tallest) * 100}%` }} />
                     </span>
                   ))}
                 </div>
               </section>
-              <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
-                <h2 className="type-section-title">{text.comingUp}</h2>
-                {[0, 1, 2].map((index) => (
-                  <span key={index} className="flex items-center gap-3">
-                    <span className="h-10 w-12 shrink-0 rounded-detail bg-primary/12" />
-                    <Bone className="h-3.5 w-3/5" />
-                  </span>
-                ))}
+              <section className="flex min-w-0 flex-col gap-5 rounded-surface bg-card p-surface">
+                <h2 className="type-section-title">{text.places}</h2>
+                <div className="grid gap-4">
+                  {text.placeRows.map((place) => (
+                    <span key={place.name} className="grid gap-2">
+                      <span className="flex items-center justify-between type-label">
+                        <span className="text-foreground">{place.name}</span>
+                        <span className="font-semibold text-foreground">{place.count}</span>
+                      </span>
+                      <span className="h-2 overflow-hidden rounded-full bg-muted">
+                        <i className="block h-full rounded-full bg-primary" style={{ width: `${(place.count / 248) * 100}%` }} />
+                      </span>
+                    </span>
+                  ))}
+                </div>
               </section>
             </div>
           </div>
@@ -786,9 +875,13 @@ export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; 
   );
 }
 
-/** The company's sign-in page, or with `join` the page its invitation opens: the real frame, with the form drawn still. */
+/**
+ * The company's sign-in page, or with `join` the page its invitation opens: the real frame, with the form drawn still,
+ * Microsoft and Google above the email as Fusion's own sign-in offers them.
+ */
 export function SignInPreview({ draft, label, editors, join = false }: { draft: BrandDraftView; label: string; editors?: PartEditor; join?: boolean }) {
   const text = SIGN_IN_TEXT[draft.language];
+  const sso = SSO_TEXT[draft.language];
   const words = BRAND_WORDS[draft.language];
   const field = (name: string) => (
     <div className="flex flex-col gap-2">
@@ -807,6 +900,7 @@ export function SignInPreview({ draft, label, editors, join = false }: { draft: 
           <div className="flex flex-col gap-5">
             <Words as="h1" part="join" value={draft.look?.joinHeading} fusion={words.join} className="type-page-title text-foreground" />
             {field(words.password)}
+            {field(words.confirm)}
             <span className="flex">
               <Button asChild size="lg" className="h-11 w-full"><span>{words.activate}</span></Button>
             </span>
@@ -817,6 +911,21 @@ export function SignInPreview({ draft, label, editors, join = false }: { draft: 
               <Words as="h1" part="headline" value={draft.look?.signInHeadline} fusion={text.title} className="type-page-title" />
               <p className="type-body text-muted-foreground">{text.to.replace("{company}", draft.name)}</p>
             </div>
+            {(["microsoft", "google"] as const).map((provider) => (
+              <span key={provider} className="flex">
+                <Button asChild size="lg" variant="outline" className="h-11 w-full text-sm">
+                  <span>
+                    <ProviderMark provider={provider} label={PROVIDER_LABELS[provider]} />
+                    {sso.continueWith.replace("{provider}", PROVIDER_LABELS[provider])}
+                  </span>
+                </Button>
+              </span>
+            ))}
+            <span className="flex items-center gap-3 type-meta text-muted-foreground">
+              <i className="h-px flex-1 bg-border" />
+              {text.or}
+              <i className="h-px flex-1 bg-border" />
+            </span>
             {field(text.email)}
             <span className="flex">
               <Button asChild size="lg" className="h-11 w-full"><span>{text.continue}</span></Button>
@@ -853,7 +962,7 @@ export function InvitationEmailPreview({ draft, label, editors }: { draft: Brand
           <Words part="subject" value={look?.invitationSubject} fusion={words.subject} className="min-w-0 truncate text-[#2e2e38]" />
           <span className="ms-auto shrink-0 text-[15px] text-[#8a8a99]">{words.now}</span>
         </div>
-        <div className="flex-1 overflow-hidden px-6 pt-10">
+        <div className="flex-1 overflow-hidden px-6 pt-10" style={{ zoom: 1.3 }}>
           <div className="mx-auto w-[648px] overflow-hidden rounded-inset bg-white">
             <div data-brand-part="header">
               {header === "band" ? (
@@ -862,28 +971,32 @@ export function InvitationEmailPreview({ draft, label, editors }: { draft: Brand
                   {company}
                 </div>
               ) : (
-                <div className={cn("flex px-[43px] pt-[34px]", center && "justify-center", draft.logoSrc && "pb-6")}>{logo(43)}</div>
+                <div className={cn("mx-[43px] flex items-center gap-3 pt-[34px] pb-5", center ? "justify-center" : "border-b border-[#eceef2]")}>
+                  {logo(43)}
+                  <span className="text-[17px] font-bold">{company}</span>
+                  {center ? null : <FusionLockup tone="full" className="ms-auto h-6 w-24 shrink-0" />}
+                </div>
               )}
             </div>
-            <div className={cn("px-[43px]", header === "band" && "pt-[34px]", center && "text-center")}>
-              <Words as="h1" part="heading" value={look?.invitationHeading} fusion={words.subject} className="block text-[26px] leading-[1.23] font-bold" />
-              <Words as="p" part="intro" value={look?.invitationIntro} fusion={words.intro} className="mt-3 block text-[18px] leading-[1.55] whitespace-pre-line text-[#374151]" />
+            <div className={cn("px-[43px] pt-7", center && "text-center")}>
+              <Words as="h1" part="heading" value={look?.invitationHeading} fusion={words.heading} className="block font-[Charter,'Sitka_Text',Cambria,Georgia,serif] text-[28px] leading-[1.2] font-normal tracking-[-0.01em]" />
+              <Words as="p" part="intro" value={look?.invitationIntro} fusion={words.intro} className="mt-3 block text-[16px] leading-[1.6] whitespace-pre-line text-[#4b5563]" />
             </div>
             <div className="px-[43px] pt-[26px]">
-              <div data-brand-part="button" className="rounded-detail px-5 py-3.5 text-center text-[18px] font-bold" style={{ background: accent, color: ink }}>
+              <div data-brand-part="button" className="rounded-control px-5 py-4 text-center text-[16px] font-bold" style={{ background: accent, color: ink }}>
                 <Words part="button" value={look?.invitationButton} fusion={words.button} bare />
               </div>
-              <p className="mt-3.5 text-[15.5px] text-[#545e70]">{words.expires(until)}</p>
+              <p className="mt-3.5 text-center text-[14px] text-[#545e70]">{words.expires(until)}</p>
             </div>
-            <div className="px-[43px] pt-[29px] pb-[34px] text-[14.5px] leading-normal text-[#545e70]">
+            <div className="mx-[43px] mt-7 border-t border-[#eceef2] pt-5 pb-[34px] text-[13px] leading-normal text-[#6b7280]">
               <p>
-                {words.copyLink} <span className="underline underline-offset-2">https://fusion…/join</span>
+                {words.copyLink}
+                <br />
+                <span className="underline underline-offset-2">https://fusion…/join</span>
               </p>
               <p className="mt-1.5">{fillWords(words.reason, { first: words.first, company })}</p>
               <Words as="p" part="footer" value={look?.emailFooter} className="mt-1.5 block whitespace-pre-line" />
-              <p className="mt-1.5">
-                {company} · {words.sentWith}
-              </p>
+              <p className="mt-4">{words.sentWith}</p>
             </div>
           </div>
         </div>

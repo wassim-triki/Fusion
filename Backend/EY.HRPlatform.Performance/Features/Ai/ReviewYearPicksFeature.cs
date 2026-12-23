@@ -35,12 +35,14 @@ public sealed class GetReviewYearPicksHandler(
     PerformanceDbContext db,
     IPerformanceAiProvider ai,
     IPerformanceAudit audit,
+    KeptAiAnswers kept,
     ILogger<GetReviewYearPicksHandler> logger)
     : IQueryHandler<GetReviewYearPicksQuery, Result<IReadOnlyList<ReviewYearPickDto>>>
 {
     public const int PerAnswer = 2;
     internal const string Contract = "review-picks/1";
     internal const string Feature = "review year picks";
+    private static readonly TimeSpan KeptFor = TimeSpan.FromHours(12);
 
     internal const string Instructions =
         "You match records of a person's year to the questions of their performance review. For each question, pick up to two "
@@ -80,27 +82,31 @@ public sealed class GetReviewYearPicksHandler(
         var questions = await db.ReviewQuestionSnapshots.AsNoTracking().Where(item => item.ReviewRoundId == round.Id && item.Audience == audience)
             .OrderBy(item => item.SortOrder).Select(item => new { item.Id, item.Text }).ToListAsync(token);
         var matched = questions.Count > 0 && sources.Count > 0 && await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.ReviewDrafts, token)
-            ? await MatchAsync(review, questions.Select(item => item.Text).ToArray(), sources, token)
+            ? await MatchAsync(review, lens, questions.Select(item => item.Text).ToArray(), sources, token)
             : null;
         picks.AddRange(questions.Select((question, index) => new ReviewYearPickDto("Question", question.Id,
             matched?.GetValueOrDefault(index + 1) ?? [])));
         return Result.Success<IReadOnlyList<ReviewYearPickDto>>(picks);
     }
 
-    /// <summary>One call for all the questions: their numbers to the keys picked for each, or null when the call fails.</summary>
-    private async Task<Dictionary<int, IReadOnlyList<string>>?> MatchAsync(PerformanceReview review, IReadOnlyList<string> questions,
+    /// <summary>
+    /// One call for all the questions: their numbers to the keys picked for each, or null when the call fails. Kept for the
+    /// writer, so opening the review again doesn't ask until the year or the questions change (B-824).
+    /// </summary>
+    private async Task<Dictionary<int, IReadOnlyList<string>>?> MatchAsync(PerformanceReview review, DraftLens lens, IReadOnlyList<string> questions,
         IReadOnlyList<DraftSource> sources, CancellationToken token)
     {
         var started = Stopwatch.GetTimestamp();
         var byNumber = sources.ToDictionary(source => source.Number);
-        try
+        var input = new
         {
-            var result = await ai.CompleteAsync(new PerformanceAiRequest(Instructions, new
-            {
-                contractVersion = Contract,
-                questions = questions.Select((text, index) => new { number = index + 1, text }),
-                sources = sources.Select(source => new { number = source.Number, kind = source.Kind, text = source.Text }),
-            }, "review_picks_answer", Schema), token);
+            contractVersion = Contract,
+            questions = questions.Select((text, index) => new { number = index + 1, text }),
+            sources = sources.Select(source => new { number = source.Number, kind = source.Kind, text = source.Text }),
+        };
+        async Task<Dictionary<int, IReadOnlyList<string>>> Ask()
+        {
+            var result = await ai.CompleteAsync(new PerformanceAiRequest(Feature, Instructions, input, "review_picks_answer", Schema), CancellationToken.None);
             PicksAnswer answer;
             try
             {
@@ -113,11 +119,17 @@ public sealed class GetReviewYearPicksHandler(
                 ai.ReportUnusableAnswer();
                 throw;
             }
-            var matched = answer.Picks.Where(pick => pick.Question >= 1 && pick.Question <= questions.Count)
+            return answer.Picks.Where(pick => pick.Question >= 1 && pick.Question <= questions.Count)
                 .GroupBy(pick => pick.Question)
                 .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.SelectMany(pick => pick.Sources)
                     .Where(byNumber.ContainsKey).Distinct().Take(PerAnswer).Select(number => byNumber[number].Key).ToArray());
-            await RecordAsync(review, sources.Count, matched.Values.Sum(keys => keys.Count), "Drafted", null, started, token);
+        }
+        try
+        {
+            // The keys too: two records can read the same, and the pick names one of them.
+            var basedOn = KeptAiAnswers.BasedOn(new { input, keys = sources.Select(source => source.Key) });
+            var (matched, asked) = await kept.GetOrAskAsync((Contract, review.TenantId, review.Id, lens, basedOn), Ask, _ => KeptFor, token);
+            if (asked) await RecordAsync(review, sources.Count, matched.Values.Sum(keys => keys.Count), "Drafted", null, started, token);
             return matched;
         }
         catch (AiProviderException exception)

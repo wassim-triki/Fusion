@@ -8,7 +8,7 @@ import { Button, cn } from "@repo/ds";
 import { DataTableFilters, DataTableSearch, useDataTable, type DataTableFilterField, type DataTableFilterState } from "@repo/ds/data-table";
 import type { PeopleDirectoryPersonDto } from "@repo/api";
 import { canManageWorkforceAccess, useAuth } from "@repo/auth";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { Briefcase, Building2, LogIn, Mail, MapPin, Network, UserRoundPlus, Users, X } from "@repo/ds/icons";
 import { useInvitationMutations, usePeopleDirectory } from "../api/use-people-directory";
 import { Monogram } from "./workforce-ui";

@@ -176,7 +176,7 @@ public static class GoalsComposer
             .Select(child =>
             {
                 var childPlan = graph.EmployeePlansById[child.EmployeePlanId!.Value];
-                return new AlignedPlanObjectiveDto(child.Id, child.Title,
+                return new AlignedPlanObjectiveDto(child.Id, child.Title, child.AccountablePersonId,
                     graph.Names.GetValueOrDefault(child.AccountablePersonId), childPlan.State,
                     childPlan.State == PlanLifecycleState.Approved && child.HasProgress ? child.DerivedProgress : null);
             })

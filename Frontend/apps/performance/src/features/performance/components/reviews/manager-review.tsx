@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useLocale, useTranslations } from "next-intl";
 import type { CalibrationFlagDto, PerformanceReviewDto, RatingScaleLevelDto } from "@repo/api";
-import { showStatus } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
 import { Bell, X } from "@repo/ds/icons";
-import { AsyncButton, Section } from "@repo/ds/shell";
+import { AsyncButton, Said, Section } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { useCalibrationLook, usePeerCommands, useReviewActions, useReviewYear, useReviewYearPicks } from "../../api/use-review-work";
 import { reportPerformanceFailure } from "../../api/performance-failure";
@@ -16,8 +15,7 @@ import { ColleaguePicker } from "../conversations/colleague-picker";
 import { dayMonth, firstName } from "../year/year-words";
 import { CalibratedOutcome } from "./calibrated-outcome";
 import { GradeChange, gradeOf, gradeShare, names, planGrade, PotentialPick, useReviewDraftForm } from "./review-form";
-import { ProgressRing } from "./review-parts";
-import { besideOf, Desk, EMPTY, EntryRow, GoalChips, Overall, Ratings, WordsBlock, type Entry } from "./self-review";
+import { aboutOf, Desk, EMPTY, EntryRow, GoalGlance, GoalRing, REVEAL, Overall, Ratings, WordsBlock, type Entry } from "./self-review";
 
 /**
  * The manager's review (B-764's mirror): the same page as the person's self-review, from the other side. Goals with her
@@ -47,14 +45,19 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
   const written = (entry: Entry) => Boolean(words(entry).text.trim());
   const selfIn = !record.selfAssessmentEnabled || record.state !== "SelfAssessment";
 
-  const [open, setOpen] = useState<string | null>(() => (readOnly || !selfIn ? null : entries.find((entry) => !written(entry))?.id ?? null));
+  // Every row starts closed: the page is read first, then its reader picks where to write.
+  const [open, setOpen] = useState<string | null>(null);
   const [bring, setBring] = useState<string | null>(null);
   useEffect(() => {
     if (!bring) return;
-    const el = document.getElementById(bring);
-    const box = el?.getBoundingClientRect();
-    if (el && box && (box.top < 80 || box.top > window.innerHeight - 160)) el.scrollIntoView({ block: "start", behavior: "smooth" });
-    setBring(null);
+    // Once the rows have finished opening and closing, so it lands where the row stays.
+    const timer = setTimeout(() => {
+      const el = document.getElementById(bring);
+      const box = el?.getBoundingClientRect();
+      if (el && box && (box.top < 80 || box.top > window.innerHeight - 160)) el.scrollIntoView({ block: "start", behavior: "smooth" });
+      setBring(null);
+    }, REVEAL);
+    return () => clearTimeout(timer);
   }, [bring]);
   const openEntry = (id: string) => { setOpen(id); setBring(`entry-${id}`); };
 
@@ -74,11 +77,10 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
     .then(() => toast.success(record.calibrationEnabled ? t("sentToCalibration") : t("submitted", { name: subject })))
     .catch((error) => reportPerformanceFailure(error, t("couldntSend")));
   const remind = () => actions.nudge.mutateAsync("self")
-    .then(() => showStatus(t("reminded", { name: subject })))
+    .then(() => toast.success(t("reminded", { name: subject })))
     .catch((error) => reportPerformanceFailure(error, t("couldntRemind")));
 
   const yearItems = useMemo(() => year.data ?? [], [year.data]);
-  const byKey = useMemo(() => new Map(yearItems.map((item) => [item.key, item])), [yearItems]);
   const grade = (item: (typeof goals)[number]) => form.draft.grades[item.itemId]?.grade ?? gradeOf(item, "manager");
   const due = record.schedule?.managerAssessmentDue ?? record.dueDate;
   const left = due ? Math.round((new Date(`${due.slice(0, 10)}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000) : null;
@@ -110,19 +112,13 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
         <Section title={t("goals")} meta={t("forTheYear", { grade: gradeShare(planGrade(goals, grade)) })}>
           {goals.map((item) => {
             const said = item.selfReflection?.trim();
-            const risky = item.status === "AtRisk" || item.status === "OffTrack";
             return (
-              <article key={item.itemId} className="group grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-5 border-t border-border py-4 first:border-t-0">
-                <ProgressRing value={Math.round(grade(item) * 100)} size={56} tone={risky ? "warning" : "success"} />
-                <div className="grid min-w-0 gap-2.5">
-                  <h3 className="type-subsection-title text-foreground">{item.title}</h3>
-                  <GoalChips goal={item} />
-                  {said ? <WordsBlock text={said} person={her} clamp /> : null}
-                </div>
-                {/* A rare correction: out of sight until the row is pointed at or focused, kept in sight once used. */}
+              <article key={item.itemId} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2.5 border-t border-border py-4 first:border-t-0">
+                <GoalRing goal={item} grade={grade(item)} />
+                <GoalGlance goal={item} grade={grade(item)} title={item.title} />
                 <GradeChange item={item} readOnly={readOnly} value={form.draft.grades[item.itemId] ?? null}
-                  className={form.draft.grades[item.itemId] ? undefined : "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100"}
                   onChange={(next) => form.change((d) => ({ ...d, grades: { ...d.grades, [item.itemId]: next } }))} />
+                {said ? <div className="col-span-2 col-start-2"><WordsBlock text={said} person={her} clamp /></div> : null}
               </article>
             );
           })}
@@ -131,14 +127,17 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
 
       {hers.length ? (
         <Section title={t("inTheirWords", { name: subject })}>
-          {selfIn ? hers.map((question) => (
-            <article key={question.questionId} className="grid gap-2.5 border-t border-border py-4 first:border-t-0">
-              <h3 className="type-subsection-title text-foreground">{question.text}</h3>
-              {question.selfAnswer?.trim()
-                ? <WordsBlock text={question.selfAnswer.trim()} person={her} />
-                : <p className="type-body text-muted-foreground">{tSelf("leftEmpty")}</p>}
-            </article>
-          )) : (
+          {selfIn ? (
+            // Pairs of equal cards; one left over takes the row.
+            <div className="grid gap-3 sm:grid-cols-2">
+              {hers.map((question) => (
+                <article key={question.questionId} className="grid content-start gap-2 rounded-inset bg-inlay p-5 sm:odd:last:col-span-2">
+                  <h3 className="type-subsection-title text-foreground">{question.text}</h3>
+                  {question.selfAnswer?.trim() ? <Said>{question.selfAnswer.trim()}</Said> : <p className="type-body text-foreground">{tSelf("leftEmpty")}</p>}
+                </article>
+              ))}
+            </div>
+          ) : (
             <div className="flex flex-wrap items-center gap-4 py-2">
               <p className="type-body text-foreground">{t("notInYet", { name: subject })}</p>
               {writer && !readOnly ? (
@@ -152,13 +151,13 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
       ) : null}
 
       {entries.length ? (
-        <Section title={writer ? t("yourWords") : t("theirWords", { name: firstName(record.reviewerDisplayName) })}>
+        <Section title={writer ? t("yourWords", { name: subject }) : t("theirWords", { name: firstName(record.reviewerDisplayName) })}>
           {entries.map((entry) => (
             <EntryRow key={entry.id} entry={entry} words={words(entry)} open={open === entry.id} readOnly={readOnly || !writer}
               onToggle={() => setOpen(open === entry.id ? null : entry.id)}>
-              <Desk record={record} entry={entry} words={words(entry)} fromLabel={t("fromTheirYear", { name: subject })}
+              <Desk record={record} entry={entry} words={words(entry)} theirs
                 onWords={(value) => form.change((d) => ({ ...d, answers: { ...d.answers, [entry.id]: value } }))}
-                beside={besideOf(entry, picks.data, picks.isLoading, yearItems, byKey)} rest={yearItems} loading={year.isLoading || picks.isLoading}
+                about={aboutOf(entry, picks.data, yearItems)} rest={yearItems} loading={year.isLoading || picks.isLoading}
                 grade={null} onGrade={() => undefined}
                 last={!entries.some((other) => other.id !== entry.id && !written(other))} ready={ready} onNext={() => next(entry.id)} />
             </EntryRow>
@@ -167,7 +166,10 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
       ) : null}
 
       {competencies.length ? (
-        <Section title={t("howTheyWorked", { name: subject })}>
+        <Section title={t(readOnly ? "howTheyWorked" : "rateSkills", { name: subject })}
+          meta={competencies.some((item) => item.selfRating != null) ? (
+            <span className="inline-flex items-center gap-2"><PersonInitials name={her.name} id={her.id} size="xs" className="size-5" />{t("theirPick", { name: subject })}</span>
+          ) : undefined}>
           <Ratings record={record} items={competencies} readOnly={readOnly} value={(id) => form.draft.ratings[id] ?? null}
             theirs={(id) => competencies.find((item) => item.itemId === id)?.selfRating ?? null}
             onPick={(id, value) => form.change((d) => ({ ...d, ratings: { ...d.ratings, [id]: value } }))} />
@@ -191,7 +193,7 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
       {record.calibration ? <CalibratedOutcome record={record} /> : null}
 
       {writer && !readOnly ? (
-        <div role="status" className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-surface bg-popover px-6 py-4 shadow-overlay">
+        <div role="status" data-bottom-bar className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-surface bg-popover px-6 py-4 shadow-overlay max-2xl:pe-14">
           <p className="type-section-title text-foreground">
             {!selfIn ? t("waitingOn", { name: subject })
               : ready ? t("ready")
@@ -218,11 +220,12 @@ function Peers({ record, canAct }: { record: PerformanceReviewDto; canAct: boole
   const open = people.filter((p) => p.state === "Open");
   if (!people.length && !record.canChangePeers) return null;
   const remind = () => actions.nudge.mutateAsync("peers")
-    .then(() => { setNudged(true); showStatus(t("nudgedPeers", { count: open.length })); })
+    .then(() => { setNudged(true); toast.success(t("nudgedPeers", { count: open.length })); })
     .catch((error) => reportPerformanceFailure(error, t("couldntNudge")));
   return (
     <div className="flex items-center gap-2">
       {people.length ? <AvatarStack names={people.map((p) => p.displayName)} ids={people.map((p) => p.employeeId)} size="sm" max={5} /> : null}
+      {people.length ? <span className="me-2 type-body text-foreground">{t("peersIn", { answered: people.filter((p) => p.state === "Answered").length, count: people.length })}</span> : null}
       {canAct && open.length && !nudged ? (
         <AsyncButton size="sm" variant="outline" pending={actions.nudge.isLoading} title={t("remindSends")} onClick={() => void remind()}>
           <Bell data-icon="inline-start" aria-hidden />{open.length === 1 ? t("remind", { name: firstName(open[0]!.displayName) }) : t("remindThem", { count: open.length })}

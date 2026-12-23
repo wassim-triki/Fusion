@@ -47,11 +47,10 @@ public sealed class RoleHoldersTests
         public Task<CoreRoleTargets> ResolveTargetsAsync(Guid tenantId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
             => Task.FromResult(tenantId == TenantA
                 ? new CoreRoleTargets(
-                    ids.Where(id => id == PeopleAndGrowth || id == Engineering).ToList(),
                     ids.Where(id => id == PeopleAndGrowth || id == Engineering || id == Company).ToList(),
                     ids.Where(id => id == DataEngineer).ToList(),
                     ids.Where(id => id == Tunis).ToList())
-                : new CoreRoleTargets([], [], [], []));
+                : new CoreRoleTargets([], [], []));
     }
 
     private sealed record Person(Guid UserId, Guid EmployeeId, Guid MembershipId);
@@ -164,18 +163,18 @@ public sealed class RoleHoldersTests
         Role("Employees", AccessProfileHolderKinds.Everyone, TenantA, "employee");
         Role("Managers", AccessProfileHolderKinds.Team, TenantA, "manager");
         var hr = Role("HR", AccessProfileHolderKinds.Rule, TenantA, "hr-admin");
-        hr.SetHolders(AccessProfileHolderKinds.Rule, [AccessProfileRuleCondition.Create(TenantA, hr.Id, AccessProfileRuleKinds.Department, PeopleAndGrowth)]);
+        hr.SetHolders(AccessProfileHolderKinds.Rule, [AccessProfileRuleCondition.Create(TenantA, hr.Id, AccessProfileRuleKinds.Unit, PeopleAndGrowth)]);
         Role("Atlas staff", AccessProfileHolderKinds.Everyone, TenantB);
         await db.SaveChangesAsync();
 
         var facts = new FakeFacts();
         facts.ByTenant[TenantA] =
         [
-            new(people["nour"].EmployeeId, [PeopleAndGrowth, Company], null, Tunis, 0),
-            new(people["mariam"].EmployeeId, [Engineering, Company], DataEngineer, Tunis, 5),
-            new(people["aicha"].EmployeeId, [Engineering, Company], DataEngineer, null, 0),
+            new(people["nour"].EmployeeId, "nour", [PeopleAndGrowth, Company], null, Tunis, 0),
+            new(people["mariam"].EmployeeId, "mariam", [Engineering, Company], DataEngineer, Tunis, 5),
+            new(people["aicha"].EmployeeId, "aicha", [Engineering, Company], DataEngineer, null, 0),
         ];
-        facts.ByTenant[TenantB] = [new(people["outsider"].EmployeeId, [PeopleAndGrowth], null, null, 3)];
+        facts.ByTenant[TenantB] = [new(people["outsider"].EmployeeId, "outsider", [PeopleAndGrowth], null, null, 3)];
 
         return new World { Db = db, Facts = facts, People = people, Roles = roles, Http = http };
     }
@@ -195,6 +194,35 @@ public sealed class RoleHoldersTests
     }
 
     [Fact]
+    public async Task A_role_counts_and_lists_the_people_it_reaches_before_they_have_an_account()
+    {
+        await using var world = await ArrangeAsync();
+        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
+        var salima = Guid.NewGuid();
+        world.Facts.ByTenant[TenantA].Add(new(salima, "Salima Haddad", [PeopleAndGrowth, Company], null, null, 0));
+
+        var hr = await world.Service().GetRoleAsync(TenantA, world.Roles["HR"], CancellationToken.None);
+        Assert.Equal(2, hr.Role.HolderCount);
+        Assert.Contains(hr.Holders, holder => holder.EmployeeId == salima && holder.UserId == Guid.Empty && holder.ByRule);
+
+        var overview = await world.Service().GetOverviewAsync(TenantA, CancellationToken.None);
+        Assert.Equal(4, overview.Roles.Single(role => role.Name == "Employees").HolderCount);
+    }
+
+    [Fact]
+    public async Task A_role_since_deleted_still_counts_as_the_last_change()
+    {
+        await using var world = await ArrangeAsync();
+        world.Db.AccessAuditEvents.Add(AccessAuditEvent.Create(TenantA, null, "Nour", "Administrator", "access.profile.deleted",
+            "AccessProfile", Guid.NewGuid().ToString(), "Role 'Trial' deleted.", null, null, null));
+        await world.Db.SaveChangesAsync();
+
+        var overview = await world.Service().GetOverviewAsync(TenantA, CancellationToken.None);
+
+        Assert.Equal("Nour", overview.LastChange?.ActorName);
+    }
+
+    [Fact]
     public async Task A_job_or_unit_change_moves_the_rule_holders()
     {
         await using var world = await ArrangeAsync();
@@ -203,9 +231,9 @@ public sealed class RoleHoldersTests
         // Aicha moves to People & Growth; Mariam's team leaves her.
         world.Facts.ByTenant[TenantA] =
         [
-            new(world.People["nour"].EmployeeId, [PeopleAndGrowth, Company], null, Tunis, 0),
-            new(world.People["mariam"].EmployeeId, [Engineering, Company], DataEngineer, Tunis, 0),
-            new(world.People["aicha"].EmployeeId, [PeopleAndGrowth, Company], null, null, 0),
+            new(world.People["nour"].EmployeeId, "nour", [PeopleAndGrowth, Company], null, Tunis, 0),
+            new(world.People["mariam"].EmployeeId, "mariam", [Engineering, Company], DataEngineer, Tunis, 0),
+            new(world.People["aicha"].EmployeeId, "aicha", [PeopleAndGrowth, Company], null, null, 0),
         ];
         await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
 
@@ -237,10 +265,6 @@ public sealed class RoleHoldersTests
             CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveRoleAsync(TenantA, role.Role.Id, role.Role.Version,
             new SaveRoleRequest("Recruiters", null, [], AccessProfileHolderKinds.Rule, [new RoleConditionDto(AccessProfileRuleKinds.Unit, Guid.NewGuid())], []),
-            CancellationToken.None));
-        // A unit that isn't a department can't stand for one.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveRoleAsync(TenantA, role.Role.Id, role.Role.Version,
-            new SaveRoleRequest("Recruiters", null, [], AccessProfileHolderKinds.Rule, [new RoleConditionDto(AccessProfileRuleKinds.Department, Company)], []),
             CancellationToken.None));
 
         Assert.Null(await service.GetPersonRolesAsync(TenantA, world.People["outsider"].EmployeeId, CancellationToken.None));
@@ -377,7 +401,7 @@ public sealed class RoleHoldersTests
         world.Db.ChangeTracker.Clear();
 
         // Chosen, so it stays though she has no team; and the role page now lists her as someone who signs in.
-        world.Facts.ByTenant[TenantA].Add(new(salma.EmployeeId, [Engineering, Company], null, null, 0));
+        world.Facts.ByTenant[TenantA].Add(new(salma.EmployeeId, "salma", [Engineering, Company], null, null, 0));
         await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
         var row = await world.Db.UserAccessProfiles.IgnoreQueryFilters().AsNoTracking()
             .SingleAsync(item => item.UserId == accepted.AccountId && item.AccessProfileId == world.Roles["Managers"]);

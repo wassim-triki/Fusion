@@ -4,7 +4,7 @@ import { reportPerformanceFailure } from "@/features/performance/api/performance
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Building2, Target, UserRound, Waypoints } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import type {
   CreateOrganizationalObjectiveRequest,
   CycleSummaryDto,
@@ -421,11 +421,7 @@ export function OrgObjectiveComposer({
     } catch (publishError) {
       // The draft is safely persisted; publishing is what failed. Keep the modal open on that draft
       // (now in edit mode, org unit fixed) so the author can retry rather than losing the work.
-      toast.error(
-        publishError instanceof Error
-          ? publishError.message
-          : "The draft was saved but could not be published."
-      );
+      reportPerformanceFailure(publishError, tr("savedButNotPublished"));
       setBusy(null);
       return;
     }

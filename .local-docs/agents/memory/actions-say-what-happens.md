@@ -12,4 +12,4 @@ A button's label (and where it sits) must tell the person what will happen and t
 
 **Why:** User, 2026-11-13, walking Aicha's review as Mariam: "I find myself sometimes like afraid to click certain buttons because … it's not intuitive to understand what is going to happen when I click them." Also "no confirmation, no nothing" after approving from Home.
 
-**How to apply:** In every explorer and build, read each action as a first-time user: name the object and the effect; confirm after with the floating status pill (B-456) or an in-place change. Related: [[ui-no-explanatory-text]] (say it in the label and structure, not caption sentences), [[fusion-does-the-bookkeeping]].
+**How to apply:** In every explorer and build, read each action as a first-time user: name the object and the effect; confirm after with the one message pill (`@repo/ds/toast`, B-835) or an in-place change. Related: [[ui-no-explanatory-text]] (say it in the label and structure, not caption sentences), [[fusion-does-the-bookkeeping]].

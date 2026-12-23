@@ -3,6 +3,7 @@ using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Features.Failures;
 using EY.HRPlatform.Performance.Infrastructure.Audit;
+using EY.HRPlatform.Performance.Infrastructure.Core;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.SharedKernel.CQRS;
 using EY.HRPlatform.SharedKernel.Multitenancy;
@@ -26,17 +27,45 @@ internal static class NotificationDefaultsMapper
                 NotificationEmailModes.Name(NotificationDefaults.ModeOf(defaults, group)),
                 NotificationEmailModes.Name(NotificationGroups.FusionDefault(group)));
         }).ToList(), defaults?.Version ?? 0);
+
+    /// <summary>Adds, per group, how many people turned its email off and the first few of them.</summary>
+    public static async Task<NotificationDefaultsDto> WithTurnedOffAsync(NotificationDefaultsDto dto, PerformanceDbContext db,
+        ICoreWorkforceClient workforce, CancellationToken token)
+    {
+        var choices = await db.NotificationPreferences.AsNoTracking().Where(p => p.EmailOff.Count > 0)
+            .Select(p => new { p.RecipientEmployeeId, p.EmailOff }).ToListAsync(token);
+        if (choices.Count == 0) return dto;
+        const int shown = 4;
+        var ids = dto.Groups.SelectMany(group => choices.Where(c => c.EmailOff.Contains(group.Key) && c.RecipientEmployeeId != null)
+            .Take(shown).Select(c => c.RecipientEmployeeId!.Value)).Distinct().ToList();
+        var people = (await workforce.ResolveAsync(PerformanceClock.UtcNow, ids, token)).ToDictionary(p => p.EmployeeId);
+        return dto with
+        {
+            Groups = dto.Groups.Select(group =>
+            {
+                var off = choices.Where(c => c.EmailOff.Contains(group.Key)).ToList();
+                return group with
+                {
+                    TurnedOff = off.Count,
+                    TurnedOffPeople = off.Where(c => c.RecipientEmployeeId is { } id && people.ContainsKey(id)).Take(shown)
+                        .Select(c => people[c.RecipientEmployeeId!.Value]).Select(p => new NotificationPersonDto(p.DisplayName, p.PhotoUrl)).ToList(),
+                };
+            }).ToList(),
+        };
+    }
 }
 
-public sealed class GetNotificationDefaultsHandler(PerformanceDbContext db)
+public sealed class GetNotificationDefaultsHandler(PerformanceDbContext db, ICoreWorkforceClient workforce)
     : IQueryHandler<GetNotificationDefaultsQuery, Result<NotificationDefaultsDto>>
 {
     public async Task<Result<NotificationDefaultsDto>> Handle(GetNotificationDefaultsQuery query, CancellationToken token)
-        => NotificationDefaultsMapper.ToDto(await db.NotificationDefaults.AsNoTracking().FirstOrDefaultAsync(token));
+        => await NotificationDefaultsMapper.WithTurnedOffAsync(
+            NotificationDefaultsMapper.ToDto(await db.NotificationDefaults.AsNoTracking().FirstOrDefaultAsync(token)), db, workforce, token);
 }
 
 /// <summary>Sets the company's email mode per group (B-002 N7). People's own choices are kept and read against the new modes.</summary>
-public sealed class UpdateNotificationDefaultsHandler(PerformanceDbContext db, ITenantContext tenant, IPerformanceAudit audit)
+public sealed class UpdateNotificationDefaultsHandler(PerformanceDbContext db, ITenantContext tenant, IPerformanceAudit audit,
+    ICoreWorkforceClient workforce)
     : ICommandHandler<UpdateNotificationDefaultsCommand, Result<NotificationDefaultsDto>>
 {
     public async Task<Result<NotificationDefaultsDto>> Handle(UpdateNotificationDefaultsCommand command, CancellationToken token)
@@ -71,6 +100,6 @@ public sealed class UpdateNotificationDefaultsHandler(PerformanceDbContext db, I
                 new { before, after });
         }
         await db.SaveChangesAsync(token);
-        return NotificationDefaultsMapper.ToDto(defaults);
+        return await NotificationDefaultsMapper.WithTurnedOffAsync(NotificationDefaultsMapper.ToDto(defaults), db, workforce, token);
     }
 }

@@ -25,7 +25,7 @@ export { useLanguage } from "./language";
 export { YourMenu } from "./components/your-menu";
 export { TopBarSearch } from "./components/top-bar-search";
 export { AskFusion } from "./components/ask-fusion";
-export { MAX_TOUR_STEPS, startTour, TOUR_DIRECTORY, TOUR_PARAM, tourEntry, tourStepDone, Tours, useTourBoard, type Tour, type TourEntry, type TourOffer, type TourStep, type TourStepDetail } from "./tours";
+export { AROUND_SPOTS, AROUND_TOUR, MAX_TOUR_STEPS, startTour, TOUR_DIRECTORY, TOUR_PARAM, tourEntry, tourStepDone, Tours, useTourBoard, type Tour, type TourEntry, type TourOffer, type TourStep, type TourStepDetail } from "./tours";
 export { openAskFusion } from "./components/ask-fusion-model";
 export { ViewingAsBar } from "./components/viewing-as-bar";
 export {
@@ -35,6 +35,7 @@ export {
   useViewAs,
 } from "./view-as";
 export { useNotificationAlerts } from "./notification-alerts";
+export { useFusionBell } from "./fusion-bell";
 export type { NotificationAlerts } from "./auth-service";
 
 // Auth context & hook
@@ -131,6 +132,6 @@ export type { SignUpPageProps } from "./components/signup-page";
 export { useCorePages, usePerformancePages, useOrgChartAccess } from "./module-navigation";
 export type { ModulePages } from "./module-navigation";
 export { FusionSidebar } from "./components/fusion-sidebar";
-export { SETUP_STEP_HREF, SETUP_STEP_TOUR, setupStepTourHref, useCompanySetup } from "./company-setup";
+export { FIRST_YEAR_HREF, SETUP_STEP_HREF, SETUP_STEP_TOUR, YEAR_SETUP_TOUR, setupStepTourHref, useCompanySetup } from "./company-setup";
 
 export { useSignInBrand } from "./sign-in-brand";

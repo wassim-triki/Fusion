@@ -26,9 +26,25 @@ export function useCalibrationDecisions(roundId: string) {
     ({ reviewId, ...request }: CalibrationDecisionRequest & { reviewId: string }) => performance.decideCalibration(roundId, reviewId, request),
     { invalidateQueries }
   );
+  /** Several in one go, refreshed once at the end; stops at the first that fails and says how many were saved. */
+  const decideAll = useApiMutation(
+    async (decisions: (CalibrationDecisionRequest & { reviewId: string })[]) => {
+      let saved = 0;
+      try {
+        for (const { reviewId, ...request } of decisions) {
+          await performance.decideCalibration(roundId, reviewId, request);
+          saved++;
+        }
+        return { saved, error: null };
+      } catch (error) {
+        return { saved, error };
+      }
+    },
+    { invalidateQueries }
+  );
   const undo = useApiMutation(
     ({ reviewId, expectedVersion }: { reviewId: string; expectedVersion: number }) => performance.undoCalibrationDecision(roundId, reviewId, expectedVersion),
     { invalidateQueries }
   );
-  return { decide, undo };
+  return { decide, decideAll, undo };
 }

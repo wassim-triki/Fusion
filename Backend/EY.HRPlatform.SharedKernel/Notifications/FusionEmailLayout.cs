@@ -234,14 +234,14 @@ public static class FusionEmailLayout
             {{bandMarkup}}
             <tr><td align="{{headAlign}}" class="email-inset" style="padding:32px 40px 0;">
             {{logoMarkup}}
-            <h1 class="email-heading" style="margin:0; color:#1b2230; font-size:24px; line-height:1.25; font-weight:700; letter-spacing:-0.01em; text-align:{{headAlign}};">{{E(content.Heading)}}</h1>
+            <h1 class="email-heading" style="margin:0; color:#1b2230; font-family:Charter,'Sitka Text',Cambria,Georgia,serif; font-size:28px; line-height:1.2; font-weight:400; letter-spacing:-0.01em; text-align:{{headAlign}};">{{E(content.Heading)}}</h1>
             {{lead}}
             {{listMarkup}}
             </td></tr>
             <tr><td align="{{align}}" class="email-inset email-muted" style="padding:28px 40px 0; color:#6b7280;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
             <tr><td align="center" bgcolor="{{accent}}" style="background:{{accent}}; border-radius:12px; mso-padding-alt:15px 20px;">
-            <a href="{{url}}" style="display:block; background:{{accent}}; color:{{accentText}}; padding:15px 20px; border-radius:12px; font-size:15px; font-weight:700; line-height:20px; text-align:center; text-decoration:none; mso-padding-alt:0;">{{E(content.ActionLabel)}}</a>
+            <a href="{{url}}" style="display:block; background:{{accent}}; color:{{accentText}}; padding:15px 20px; border-radius:12px; font-size:15px; font-weight:600; line-height:20px; text-align:center; text-decoration:none; mso-padding-alt:0;">{{E(content.ActionLabel)}}</a>
             </td></tr></table>
             {{detail}}
             </td></tr>

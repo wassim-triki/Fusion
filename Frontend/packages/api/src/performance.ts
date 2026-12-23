@@ -923,6 +923,7 @@ export interface GoalsOverviewDto {
 export interface AlignedPlanObjectiveDto {
   objectiveId: string;
   title: string;
+  ownerId: string;
   ownerName: string | null;
   planState: PlanLifecycleState;
   progress: number | null;
@@ -1506,7 +1507,7 @@ export interface InsightsEndDto {
   rated: InsightsRatedDto[];
 }
 
-/** A released result: the level, the manager in the year, the department, time at the company, and the manager's own rating when calibration changed it. */
+/** A released result: the level, the manager in the year, the department, time at the company, the manager's own rating when calibration changed it, and whether HR checked it in calibration and kept it. */
 export interface InsightsRatedDto {
   employeeId: string;
   name: string;
@@ -1516,6 +1517,7 @@ export interface InsightsRatedDto {
   department: string;
   bucket: InsightsTenureKey | null;
   calibratedFrom: number | null;
+  keptInCalibration: boolean;
 }
 
 export interface InsightsDto {
@@ -2213,7 +2215,7 @@ export const performancePaths = {
   teamYear: (cycleId: string) => `/performance/cycles/${cycleId}/team/year`,
   answerOffTrack: (cycleId: string, planId: string, answer: "ask-for-update" | "talk-it-over") =>
     `/performance/cycles/${cycleId}/plans/${planId}/attention/${answer}`,
-  roundResults: (roundId: string) => `/api/performance/review-rounds/${roundId}/results.csv`,
+  roundResults: (roundId: string) => `/performance/review-rounds/${roundId}/results.csv`,
   insights: "/performance/insights",
   insightsPeople: "/performance/insights/people",
   planDetail: (cycleId: string, planId: string) =>
@@ -2358,6 +2360,9 @@ export function createPerformanceApi(client: ApiClient) {
       client.get<ReviewRoundSummaryDto[]>(performancePaths.reviewRounds(cycleId), { signal }),
     /** Drafts the year's round from its plan. */
     draftReviewRound: (cycleId: string) => client.post<ReviewRoundDto>(performancePaths.reviewRounds(cycleId)),
+    /** The round's results as a CSV Blob, with auth attached. */
+    exportReviewRoundResults: (roundId: string) =>
+      client.get<Blob>(performancePaths.roundResults(roundId), { responseType: "blob" }),
     getReviewRound: (roundId: string, signal?: AbortSignal) =>
       client.get<ReviewRoundDto>(performancePaths.reviewRound(roundId), { signal }),
     getEligibleReviewers: (roundId: string, signal?: AbortSignal) =>

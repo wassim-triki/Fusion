@@ -9,7 +9,6 @@ import type { UnitStaffingDto } from "@repo/api";
 import { Button, cn } from "@repo/ds";
 import { layoutTree } from "@repo/ds/flow";
 import { Monogram } from "@/features/people/components/workforce-ui";
-import {  } from "@/features/org-chart/model/org-chart-model";
 import type { OrganizationHierarchyModel } from "../model/hierarchy";
 import { isInvalidMoveTarget, organizationAccessibleName } from "../model/hierarchy";
 
@@ -86,7 +85,7 @@ export default function OrganizationChart({
 }: OrganizationChartProps) {
   const t = useTranslations("organization");
   const say = useSay("organization");
-  const { stageRef, worldRef, cam, zoomLabel, panning, dragged, flyTo, jumpTo, zoomBy, viewport, startPan } = useChartCamera(0);
+  const { stageRef, worldRef, cam, zoomLabel, dragged, flyTo, jumpTo, zoomBy, viewport, startPan, startDrag } = useChartCamera(0);
 
   const { ids, edges, positions } = useMemo(() => {
     const visible: string[] = [];
@@ -176,10 +175,7 @@ export default function OrganizationChart({
     event.stopPropagation();
     const start = { x: event.clientX, y: event.clientY };
     let current: UnitDrag | null = null;
-    dragged.current = false;
     const move = (e: PointerEvent) => {
-      if (!dragged.current && Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 5) return;
-      dragged.current = true;
       const s = cam.current.s;
       // The dragged card follows the cursor: the target is the first unit under it.
       const hit = document.elementsFromPoint(e.clientX, e.clientY)
@@ -188,14 +184,11 @@ export default function OrganizationChart({
       current = { id, dx: (e.clientX - start.x) / s, dy: (e.clientY - start.y) / s, over: hit };
       setDrag(current);
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+    const end = (released: boolean) => {
       setDrag(null);
-      if (current?.over && !isInvalidMoveTarget(model, id, current.over)) onStageDragMove(id, current.over);
+      if (released && current?.over && !isInvalidMoveTarget(model, id, current.over)) onStageDragMove(id, current.over);
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    startDrag(event, { move, end });
   }
 
   const points = [...positions.values()];
@@ -208,7 +201,7 @@ export default function OrganizationChart({
     <div
       ref={stageRef}
       dir="ltr"
-      className={cn("oc-stage h-full min-h-[520px] bg-section", panning && "oc-panning")}
+      className="oc-stage h-full min-h-[520px] bg-section"
       onPointerDown={(event) => {
         if (event.button !== 0 || (event.target as HTMLElement).closest("[data-oc-overlay], [data-unit-id]")) return;
         startPan(event);
@@ -360,7 +353,7 @@ export default function OrganizationChart({
         })}
       </div>
 
-      <ChartZoomControls placement="top" label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(positions), viewport()))} />
+      <ChartZoomControls label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(positions), viewport()))} />
     </div>
   );
 }

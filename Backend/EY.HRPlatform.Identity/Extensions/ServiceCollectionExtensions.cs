@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Features.AccessProfiles;
 using EY.HRPlatform.Identity.Features.Accounts;
@@ -12,12 +11,10 @@ using EY.HRPlatform.Identity.Infrastructure.Persistence;
 using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.SharedKernel.Multitenancy;
 using EY.HRPlatform.SharedKernel.Security;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 
 namespace EY.HRPlatform.Identity.Extensions;
 
@@ -42,9 +39,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddIdentityServices(
         this IServiceCollection services, IConfiguration configuration)
     {
-        var jwtSecret = configuration["Jwt:Secret"];
-        if (string.IsNullOrEmpty(jwtSecret))
-            throw new InvalidOperationException("Jwt:Secret is not configured. Set it via environment variable or appsettings.");
+        var signingKey = AccessTokenSigningKey.From(configuration);
+        services.AddSingleton(signingKey);
 
         services.AddHttpContextAccessor();
         services.AddMemoryCache();
@@ -94,6 +90,14 @@ public static class ServiceCollectionExtensions
             if (!string.IsNullOrWhiteSpace(baseUrl))
                 client.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : $"{baseUrl}/");
             client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        // The invitation page shows who the person will work with (B-756 2.2); without Core HR it opens without them.
+        services.AddHttpClient<Infrastructure.Core.ICoreJoinerTeam, Infrastructure.Core.CoreJoinerTeam>(client =>
+        {
+            var baseUrl = configuration["ServiceUrls:CoreHRApiBaseUrl"];
+            if (!string.IsNullOrWhiteSpace(baseUrl))
+                client.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : $"{baseUrl}/");
+            client.Timeout = TimeSpan.FromSeconds(5);
         });
         services.AddSingleton<Features.Roles.RoleRecomputeQueue>();
         services.AddScoped<Features.Roles.IRoleHolderService, Features.Roles.RoleHolderService>();
@@ -149,26 +153,7 @@ public static class ServiceCollectionExtensions
             .AddDefaultTokenProviders();
 
         // 3. Register JWT authentication
-        services.AddAuthentication(options =>
-        {
-            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        })
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    ValidIssuer = configuration["Jwt:Issuer"],
-                    ValidAudience = configuration["Jwt:Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(jwtSecret)),
-                    ClockSkew = TimeSpan.Zero
-                };
-            });
+        services.AddAccessTokenAuthentication(configuration, signingKey.PublicKey);
 
         // 4. Register our custom services
         services.AddScoped<ITokenService, TokenService>();

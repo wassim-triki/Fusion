@@ -1,4 +1,3 @@
-using EY.HRPlatform.SharedKernel.Ai;
 using EY.HRPlatform.CoreHR.Features.Notifications;
 using EY.HRPlatform.CoreHR.Infrastructure.Imports;
 using EY.HRPlatform.SharedKernel.Imports;
@@ -105,15 +104,17 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<Features.People.Changes.WorkforceChangeBackfillService>();
         services.AddScoped<EY.HRPlatform.CoreHR.Features.People.PeopleTimelineComposer>();
 
-        // Profile photos are stored like Performance evidence: on disk outside Production, where a private object store
-        // is still to be chosen (B-053) and uploads are refused until it is.
+        // Profile photos are stored like Performance evidence, in a folder on disk (B-053). In Production the folder is
+        // named on purpose (a private volume that is backed up); without one, uploads are refused.
         var photoRoot = configuration["Photos:LocalRootPath"];
-        if (string.IsNullOrWhiteSpace(photoRoot))
+        var photoRootNamed = !string.IsNullOrWhiteSpace(photoRoot);
+        if (!photoRootNamed)
             photoRoot = Path.Combine(AppContext.BaseDirectory, "photo-store");
+        services.AddSingleton<Infrastructure.Photos.EmployeeAvatars>();
         services.AddScoped<Infrastructure.Photos.IEmployeePhotoStore>(sp =>
-            sp.GetRequiredService<IHostEnvironment>().IsProduction()
+            sp.GetRequiredService<IHostEnvironment>().IsProduction() && !photoRootNamed
                 ? new Infrastructure.Photos.UnconfiguredEmployeePhotoStore()
-                : new Infrastructure.Photos.LocalEmployeePhotoStore(sp.GetRequiredService<ITenantContext>(), photoRoot));
+                : new Infrastructure.Photos.LocalEmployeePhotoStore(sp.GetRequiredService<ITenantContext>(), photoRoot!));
 
         services.AddScoped<IEmployeeNumberAllocator, EmployeeNumberAllocatorService>();
         services.AddScoped<IWorkEmailOccupancyService, WorkEmailOccupancyService>();
@@ -121,13 +122,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISafeTabularSourceReader, SafeTabularSourceReader>();
         services.AddScoped<EY.HRPlatform.CoreHR.Features.Setup.ICoreHRReadinessService, EY.HRPlatform.CoreHR.Features.Setup.CoreHRReadinessService>();
 
-        var ai = configuration.GetSection(CoreAiOptions.SectionName).Get<CoreAiOptions>() ?? new CoreAiOptions();
-        ai.ApiKey = string.IsNullOrWhiteSpace(ai.ApiKey) ? configuration["GROQ_API_KEY"] : ai.ApiKey;
-        ai.Validate();
+        var ai = CoreAiOptions.From(configuration);
         services.AddSingleton(ai);
         services.AddHttpClient<ICompanyImportAi, CompanyImportAi>(client =>
         {
-            client.BaseAddress = GroqEndpoint.BaseAddress(ai.Endpoint);
             client.Timeout = TimeSpan.FromSeconds(ai.ImportBudgetSeconds + 5);
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         services.AddScoped<CompanyImportReader>();
@@ -138,7 +136,6 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpClient<Features.People.Changes.ChangeDrafter>(client =>
         {
-            client.BaseAddress = GroqEndpoint.BaseAddress(ai.Endpoint);
             client.Timeout = TimeSpan.FromSeconds(15);
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 

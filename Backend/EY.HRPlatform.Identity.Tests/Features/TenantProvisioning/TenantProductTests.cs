@@ -15,7 +15,6 @@ using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 
 namespace EY.HRPlatform.Identity.Tests.Features.TenantProvisioning;
 
@@ -35,8 +34,6 @@ public sealed class TenantProductTests : IAsyncLifetime
 
     // ── Who may call it ──────────────────────────────────
 
-    private const string TestSecret = "integration-test-secret-please-change";
-
     /// <summary>A token signed the way the Identity host validates it, carrying only the given roles.</summary>
     private static string Token(params string[] roles)
     {
@@ -44,8 +41,7 @@ public sealed class TenantProductTests : IAsyncLifetime
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
         var token = new JwtSecurityToken("EY.HRPlatform.Identity", "EY.HRPlatform", claims,
             expires: DateTime.UtcNow.AddMinutes(5),
-            signingCredentials: new SigningCredentials(
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestSecret)), SecurityAlgorithms.HmacSha256));
+            signingCredentials: TestAccessTokens.SigningKey.Credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
@@ -142,13 +138,12 @@ public sealed class TenantProductTests : IAsyncLifetime
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Jwt:Secret"] = "a-test-secret-that-is-long-enough-for-hmac-sha256-signing",
             ["Jwt:Issuer"] = "fusion-tests",
             ["Jwt:Audience"] = "fusion-tests",
             ["Jwt:ExpirationInMinutes"] = "30",
         }).Build();
         var accessProfiles = new AccessProfileService(world.Db, world.Users);
-        var token = await new TokenService(configuration, world.Users, accessProfiles, new CustomerContextResolver(world.Db, world.Users))
+        var token = await new TokenService(configuration, TestAccessTokens.SigningKey, world.Users, accessProfiles, new CustomerContextResolver(world.Db, world.Users))
             .GenerateAccessTokenAsync(user);
         return new JwtSecurityTokenHandler().ReadJwtToken(token).Claims
             .Where(claim => claim.Type == CustomClaimTypes.ModuleEntitlement).Select(claim => claim.Value).ToList();

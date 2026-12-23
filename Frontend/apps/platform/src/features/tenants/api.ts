@@ -90,10 +90,6 @@ export interface ProvisionTenantInput {
   /** Optional. Pre-fills the administrator's name on their activation form. */
   administratorFirstName?: string;
   administratorLastName?: string;
-  /** Optional `#rrggbb`; none keeps Fusion's own colour. */
-  brandColor?: string;
-  /** Optional PNG as a data URL, up to 512 KB and 1024 pixels a side. */
-  logoPng?: string;
   /** Makes an honest retry idempotent instead of provisioning twice. */
   idempotencyKey: string;
 }

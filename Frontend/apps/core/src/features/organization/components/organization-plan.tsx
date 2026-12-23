@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { OrganizationChangeDto, OrgChartDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { Alert, AlertDescription, AlertTitle, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, cn } from "@repo/ds";
 import { PlanSkeleton } from "./organization-skeletons";
 import { useFormat } from "@repo/ds/lib/use-format";
-import { AlertTriangle, ArrowRight, Network, Plus, X } from "@repo/ds/icons";
+import { AlertTriangle, ArrowRight, Network, Plus, User, X } from "@repo/ds/icons";
 import { CancelChangeDialog, changeDay, useDescribeChange } from "@/features/people/changes/coming-up";
 import { Monogram } from "@/features/people/components/workforce-ui";
 import { addDays, dayIndex } from "@/features/org-chart/model/org-chart-model";
@@ -35,6 +36,7 @@ interface PlanCard {
   fromFace: Face | null;
   toFace: Face | null;
   plannedBy: string | null;
+  plannedAt: string;
   person: WorkforceChangeDto | null;
   unitChange: OrganizationChangeDto | null;
 }
@@ -64,6 +66,7 @@ function usePlanCards(people: WorkforceChangeDto[], units: OrganizationChangeDto
           fromFace: d.managerChanged && d.managerFrom ? { name: d.managerFrom.displayName, photoUrl: photos.get(d.managerFrom.employeeKey) ?? null } : null,
           toFace: d.managerChanged && d.managerTo ? { name: d.managerTo.displayName, photoUrl: photos.get(d.managerTo.employeeKey) ?? null } : null,
           plannedBy: change.createdBy,
+          plannedAt: change.approvedAt ?? change.createdAt,
           person: change,
           unitChange: null,
         };
@@ -84,6 +87,7 @@ function usePlanCards(people: WorkforceChangeDto[], units: OrganizationChangeDto
           fromFace: null,
           toFace: null,
           plannedBy: null,
+          plannedAt: change.createdAt,
           person: null,
           unitChange: change,
         };
@@ -107,7 +111,7 @@ function monthsAhead(today: string, last: string): string[] {
 
 /**
  * Organization's Plan (D-131): the months ahead as a line, a marker per planned change, and a card per change with its
- * day, what moves, from and to, who planned it, See the chart that day and Cancel it. With nothing planned, the chart
+ * day, what moves, from and to, when and who planned it, and actions to view it on that day or cancel it. With nothing planned, the chart
  * fades behind one move drawn mid-way, and Plan a change.
  */
 export function OrganizationPlan({
@@ -197,11 +201,16 @@ export function OrganizationPlan({
                 <span className="bg-primary py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground">{format.parts(card.shownDay, { month: "short" })}</span>
                 <span className="font-editorial text-[26px] leading-[1.35]">{format.parts(card.shownDay, { day: "numeric" })}</span>
               </span>
-              <div className="grid min-w-0 gap-0.5">
+              <div className="grid min-w-0 flex-1 gap-0.5">
                 <span className="truncate font-editorial text-[22px] leading-snug">{card.name}</span>
                 <span className="type-body">{card.what}</span>
                 <span className="type-meta text-muted-foreground">{t("when", { day: weekday(card.shownDay), count: inDays(card.shownDay) })}</span>
               </div>
+              <time dateTime={card.plannedAt} className="shrink-0 text-end type-meta text-muted-foreground">
+                {t(card.person?.approvedAt ? "approvedOn" : "plannedOn", {
+                  date: format.parts(card.plannedAt, { day: "numeric", month: "short" }),
+                })}
+              </time>
             </div>
             {card.from || card.to ? (
               <div className="flex items-center gap-3 rounded-control bg-inlay px-3.5 py-3">
@@ -231,10 +240,19 @@ export function OrganizationPlan({
                 ) : canCancelUnits && card.unitChange ? (
                   <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setCancellingUnit(card.unitChange)}><X className="size-3.5" />{t("cancel")}</Button>
                 ) : null}
-                <Button type="button" variant="outline" size="sm" onClick={() => onSeeDay(card.day)}>
-                  <Network className="size-3.5" />
-                  {t("seeChart", { date: format.date(card.shownDay) })}
-                </Button>
+                {card.person ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/people/${encodeURIComponent(card.person.person.employeeKey)}?asOf=${card.day}`}>
+                      <User className="size-3.5" />
+                      {t("seePerson", { name: card.name.trim().split(/\s+/)[0] ?? card.name, date: format.date(card.day) })}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button type="button" variant="outline" size="sm" onClick={() => onSeeDay(card.day)}>
+                    <Network className="size-3.5" />
+                    {t("seeChart", { date: format.date(card.shownDay) })}
+                  </Button>
+                )}
               </span>
             </div>
           </section>
@@ -350,7 +368,7 @@ function CancelUnitChangeDialog({ change, onClose }: { change: OrganizationChang
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t("cancelChange.keep")}</Button>
-          <Button
+          <Button pending={busy}
             writes
             variant="destructive"
             disabled={!unit.data || busy}

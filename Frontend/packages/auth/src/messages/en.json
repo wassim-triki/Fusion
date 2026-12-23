@@ -1,7 +1,13 @@
 {
   "auth": {
     "invitation": {
-      "loading": "Loading invitation"
+      "loading": "Loading invitation",
+      "team": {
+        "manager": "Your manager",
+        "beside": "{count, plural, one {# person} other {# people}} on {name}'s team",
+        "besideNoName": "{count, plural, one {# person} other {# people}} on your team",
+        "reports": "{count, plural, one {# person reports} other {# people report}} to you"
+      }
     },
     "signIn": {
       "title": "Sign in",
@@ -359,21 +365,20 @@
       "next": "Next: {step}",
       "hide": "Hide the setup",
       "done": "Done",
-      "allDone": "All done",
       "steps": {
-        "company": "Your logo and colour",
+        "company": "Your brand",
         "organization": "Your organization and people",
         "invite": "Invite your people",
-        "roles": "Who does what",
-        "performance": "Your first year"
+        "roles": "Roles"
       },
       "actions": {
         "company": "Make it yours",
         "organization": "Bring them in",
         "invite": "Invite people",
-        "roles": "Choose roles",
-        "performance": "Set up the year"
-      }
+        "roles": "Choose roles"
+      },
+      "ready": "{company} is set up",
+      "home": "Back to Home"
     },
     "assistant": {
       "title": "Ask Fusion",
@@ -585,10 +590,11 @@
         "insights": "Insights",
         "settings": "Settings",
         "goals": "Goals",
+        "yearSetup": "Year setup",
         "oneOnOnes": "1:1s",
         "feedback": "Feedback",
         "reviews": "Reviews",
-        "performanceTeam": "Your team's year"
+        "around": "Around Fusion"
       }
     },
     "help": {
@@ -604,7 +610,73 @@
       "none": "No tours for your pages yet.",
       "startOver": "Start my tours over",
       "startedOver": "Your tours start over",
-      "offerTours": "Offer tours on new pages"
+      "offerTours": "Offer tours on new pages",
+      "fusion": "Fusion"
+    },
+    "brandStudio": {
+      "notSaved": "Your brand didn't save. Try again.",
+      "leave": "Leave without saving? Your brand changes are discarded.",
+      "logo": "Logo",
+      "upload": "Upload",
+      "replace": "Replace",
+      "remove": "Remove",
+      "name": "Company name",
+      "nameTooShort": "At least 2 characters",
+      "welcomeLine": "Welcome line",
+      "welcomeLinePlaceholder": "Good to see you.",
+      "color": "Color",
+      "language": "Default language",
+      "previewInsights": "Insights",
+      "previewSignIn": "Sign-in",
+      "previewEmail": "Invite email",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
+      "unsaved": "Unsaved changes",
+      "placeIt": "Place it",
+      "previewWelcome": "Welcome",
+      "customize": "Make it yours",
+      "message": "Welcome message",
+      "messagePlaceholder": "What every new person reads first: what Fusion is for here, and where to start.",
+      "sidebar": "Sidebar",
+      "sidebarGraphite": "Graphite",
+      "sidebarTinted": "Tinted",
+      "sidebarFilled": "Your colour",
+      "cover": "Cover",
+      "coverNone": "Fusion's",
+      "coverBand": "Colour",
+      "coverPhoto": "Photo",
+      "patternDots": "Dots",
+      "patternLines": "Stripes",
+      "patternWaves": "Waves",
+      "layoutBeside": "Beside",
+      "layoutBehind": "On top",
+      "coverUpload": "Upload a photo",
+      "coverReplace": "Replace",
+      "coverHint": "JPEG or PNG",
+      "coverNeeded": "Upload a photo, or pick another cover",
+      "coverNotRead": "That file isn't a JPEG or PNG photo",
+      "signInHeadline": "Sign-in heading",
+      "joinHeading": "Invitation page heading",
+      "sender": "Sender name",
+      "emailHeader": "Email top",
+      "headerLeft": "Logo left",
+      "headerCenter": "Centred",
+      "headerBand": "Colour band",
+      "invitationSubject": "Subject",
+      "invitationHeading": "Heading",
+      "invitationIntro": "Message",
+      "invitationButton": "Button",
+      "footer": "Footer",
+      "resetWording": "Fusion's words",
+      "screens": "Screens",
+      "done": "Done",
+      "coverForm": "Form",
+      "tokenFirst": "First name",
+      "tokenCompany": "Company",
+      "footerPlaceholder": "Your address or a help contact",
+      "signInPage": "Signing in",
+      "joinPage": "Joining"
     }
   }
 }

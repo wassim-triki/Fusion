@@ -53,8 +53,7 @@
   },
   "recentKind": "Unit",
   "export": {
-    "failed": "Structure could not be exported",
-    "failedDescription": "Try again in a moment."
+    "failed": "Structure could not be exported. Try again in a moment."
   },
   "returnToToday": "Return to Today",
   "unresolved": "Organization could not be resolved",
@@ -135,9 +134,7 @@
     "notEstablished": "Organization has not been established",
     "notEstablishedDescription": "An Organization manager can create the permanent root here. This workspace will become the official structure once it is effective.",
     "created": "Organization created",
-    "scheduled": "Organization scheduled",
-    "createdDescription": "The root is ready for its first unit.",
-    "scheduledDescription": "The permanent root will take effect on {date}.",
+    "scheduled": "Organization starts on {date}",
     "title": "Start your organization structure",
     "description": "Give the official hierarchy its anchor.",
     "import": "Import an existing structure",
@@ -375,8 +372,11 @@
     "when": "{day}, in {count, plural, one {# day} other {# days}}",
     "nobody": "Nobody",
     "plannedBy": "Planned by <b>{name}</b>",
+    "plannedOn": "Planned {date}",
+    "approvedOn": "Approved {date}",
     "cancel": "Cancel it",
     "seeChart": "See the chart on {date}",
+    "seePerson": "See {name} on {date}",
     "none": "Nothing planned",
     "planChange": "Plan a change",
     "find": "Find a planned change",

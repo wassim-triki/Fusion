@@ -8,7 +8,7 @@ import { useLocale } from "next-intl";
 /** A state's colour, for the line and its dots. */
 export const STATUS_STROKE: Record<ObjectiveStatus | "none", string> = {
   OnTrack: "var(--success)",
-  AtRisk: "var(--primary)",
+  AtRisk: "var(--warning)",
   OffTrack: "var(--destructive)",
   none: "var(--foreground)",
 };

@@ -1,8 +1,9 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { Archive, Check, FileSpreadsheet, Pencil, Plus, Sparkles, Trash2, Upload, X } from "@repo/ds/icons";
 import {
   ApiError,
@@ -11,6 +12,7 @@ import {
   type FusionSettingsSection,
   type JobFamilyDto,
 } from "@repo/api";
+import { usePhotos } from "@repo/api/photo";
 import { Button, cn, Dialog, DialogContent, DialogTitle, Input, Label, Spinner, Textarea } from "@repo/ds";
 import { formatDate } from "@repo/ds/lib/dates";
 import { SettingsPage, StatusBadge, useSettingsSaveToast, useSettingsSectionName } from "@repo/ds/shell";
@@ -32,7 +34,7 @@ const SUGGESTED = ["expertise", "delivery", "communication", "problemSolving", "
 function message(error: unknown, fallback: string, conflict: string, english: boolean): string | null {
   if (!error) return null;
   if (error instanceof ApiError && error.status === 409) return conflict;
-  return english && error instanceof ApiError && error.errors[0] ? error.errors[0] : fallback;
+  return english && error instanceof ApiError && error.status < 500 && error.errors[0] ? error.errors[0] : fallback;
 }
 
 type CellKey = `${string}:${string}`;
@@ -56,15 +58,19 @@ const initialsOf = (name: string) => name.split(" ").filter(Boolean).slice(0, 2)
 /** A level's people as stacked faces, its first three by name, then the headcount. */
 function Faces({ level }: { level: JobFamilyDto["levels"][number] }) {
   const t = useTranslations("settings.competencies");
+  const photos = usePhotos(level.faces.map((face) => face.photoUrl));
   return (
     <span className="inline-flex items-center gap-2 type-meta text-muted-foreground" title={level.faces.map((face) => face.displayName).join(", ")}>
       {level.faces.length ? (
         <span aria-hidden className="flex -space-x-1">
-          {level.faces.map((face) => (
-            <span key={face.employeeId} className="grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-full bg-inlay text-[9px] font-bold tracking-tight text-foreground ring-2 ring-card">
-              {face.photoUrl ? <img src={face.photoUrl} alt="" className="size-full object-cover" /> : initialsOf(face.displayName)}
-            </span>
-          ))}
+          {level.faces.map((face) => {
+            const photo = photos.get(face.photoUrl ?? "");
+            return (
+              <span key={face.employeeId} className="grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-full bg-inlay text-[9px] font-bold tracking-tight text-foreground ring-2 ring-card">
+                {photo ? <Image src={photo} alt="" width={26} height={26} unoptimized className="size-full object-cover" /> : initialsOf(face.displayName)}
+              </span>
+            );
+          })}
         </span>
       ) : null}
       {t("people", { count: level.people })}
@@ -126,7 +132,7 @@ function NewCompetencyRow({ tone, levels, onSaved, onCancel }: { tone: string; l
     if (!name.trim() || create.isLoading) return;
     void track(create.mutateAsync({ name: name.trim() })).then(
       (made) => onSaved(made.id),
-      (error) => toast.error(message(error, t("notSaved"), t("conflict"), english))
+      (error) => toast.error(message(error, t("notSaved"), t("conflict"), english) ?? t("notSaved"))
     );
   };
   return (
@@ -178,7 +184,7 @@ function CompetencyName({ item, tone, editable, onChanged }: { item: CompetencyD
   const track = useSettingsSaveToast();
   const [name, setName] = useState<string | null>(null);
   const busy = update.isLoading || archive.isLoading || remove.isLoading;
-  const failed = (error: unknown) => toast.error(message(error, t("notSaved"), t("conflict"), english));
+  const failed = (error: unknown) => toast.error(message(error, t("notSaved"), t("conflict"), english) ?? t("notSaved"));
   const rename = () => {
     const next = name?.trim();
     setName(null);
@@ -281,6 +287,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   const [proposals, setProposals] = useState<Record<CellKey, Proposal>>({});
   const [file, setFile] = useState<FileRead | null>(null);
   const [drafted, setDrafted] = useState(false);
+  const [drafting, setDrafting] = useState<ReadonlySet<CellKey>>(new Set());
   const [editing, setEditing] = useState<CellKey | null>(null);
   const [compId, setCompId] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
@@ -352,7 +359,6 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   };
 
   // One empty cell drafted from the family's jobs and saved as drafted (B-696): the AI as a shortcut where HR points.
-  const [drafting, setDrafting] = useState<ReadonlySet<CellKey>>(new Set());
   const draftCell = async (key: CellKey) => {
     if (!family) return;
     const [competencyId, levelId] = key.split(":") as [string, string];

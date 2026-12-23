@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ArrowRight, Check, Search, TriangleAlert } from "@repo/ds/icons";
 import type { ChangeRequestDto, PeopleHomeAddressDto } from "@repo/api";
 import { Button, Input, Skeleton, Textarea } from "@repo/ds";
@@ -139,7 +139,7 @@ function RequestCard({ request }: { request: ChangeRequestDto }) {
           <div className="flex items-center gap-2">
             <Button type="button" variant="ghost" onClick={() => { setDeclining(false); setWhy(""); setError(null); }}>{t("back")}</Button>
             <span className="flex-1" />
-            <Button writes type="button" variant="outline" disabled={!why.trim() || busy}
+            <Button pending={busy} writes type="button" variant="outline" disabled={!why.trim() || busy}
               onClick={() => void act(() => decline.mutateAsync({ id: request.id, reason: why.trim() }), t("declined", { name: askerFirst }))}>
               {t("declineTell", { name: askerFirst })}
             </Button>
@@ -157,14 +157,14 @@ function RequestCard({ request }: { request: ChangeRequestDto }) {
             {request.canDecide ? (
               <>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => setDeclining(true)}>{t("decline")}</Button>
-                <Button writes type="button" disabled={busy || Boolean(request.stale)}
+                <Button pending={busy} writes type="button" disabled={busy || Boolean(request.stale)}
                   onClick={() => void act(() => approve.mutateAsync(request.id), address ? t("approvedAddress") : t("approved", { date }))}>
                   <Check className="size-4" aria-hidden />
                   {address ? t("approveAddress") : request.kind === "EndEmployment" ? t("approveLastDay", { date }) : t("approveOn", { date })}
                 </Button>
               </>
             ) : request.canWithdraw ? (
-              <Button writes type="button" variant="outline" disabled={busy}
+              <Button pending={busy} writes type="button" variant="outline" disabled={busy}
                 onClick={() => void act(() => withdraw.mutateAsync(request.id), t("withdrawn"))}>{t("withdraw")}</Button>
             ) : (
               <RequestStatus request={request} />

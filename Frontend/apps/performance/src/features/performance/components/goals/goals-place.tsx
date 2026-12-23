@@ -114,7 +114,7 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
         {t("addACompanyGoal")}
       </Button>
     ) : tab === "unit" && canAddUnitGoal && hasTeamGoal ? (
-      <Button writes onClick={() => addUnitGoal(null)}>
+      <Button writes variant="outline" onClick={() => addUnitGoal(null)}>
         <Plus aria-hidden className="size-4" />
         {t("addAUnitGoal")}
       </Button>

@@ -4,7 +4,7 @@ import { SearchMark } from "@repo/ds";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ArrowLeft, Check, MoreHorizontal, Plus, ShieldCheck, X } from "@repo/ds/icons";
 import {
   RECOMMENDED_ADMINISTRATORS,
@@ -349,7 +349,7 @@ function AddModal({ open, onOpenChange, onAdded, say }: {
           <div className="flex items-center gap-2">
             <span className="flex-1 type-meta text-muted-foreground">{say("roles.administrators.recorded")}</span>
             <Button type="button" variant="ghost" onClick={() => close(false)}>{say("roles.cancel")}</Button>
-            <Button writes type="submit" className={viaProvider ? "hidden" : undefined} disabled={!picked || !password || add.isLoading}>
+            <Button pending={add.isLoading} writes type="submit" className={viaProvider ? "hidden" : undefined} disabled={!picked || !password || add.isLoading}>
               {picked ? say("roles.administrators.make", { name: firstName(picked.name) }) : say("roles.administrators.makeSomeone")}
             </Button>
           </div>

@@ -212,7 +212,7 @@ public sealed class DraftCompetencyExpectationsHandler(PerformanceDbContext db, 
         DraftedCells answer;
         try
         {
-            var result = await ai.CompleteAsync(new PerformanceAiRequest(Instructions, input, SchemaName, Schema(empty.Length), 120 * empty.Length + 800), token);
+            var result = await ai.CompleteAsync(new PerformanceAiRequest(Feature, Instructions, input, SchemaName, Schema(empty.Length), 120 * empty.Length + 800), token);
             try { answer = result.Read<DraftedCells>(AnswerJson); }
             catch (AiProviderException) { ai.ReportUnusableAnswer(); throw; }
         }

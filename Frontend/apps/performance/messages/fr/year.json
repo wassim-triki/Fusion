@@ -27,7 +27,8 @@
       "launchRound": "Lancer la campagne d’évaluation",
       "release": "Publier les résultats"
     },
-    "theRound": "La campagne ›"
+    "setUpReviews": "Préparer les évaluations",
+    "finalResults": "Résultats finaux"
   },
   "NextStep": {
     "quietAsk": "{count, plural, one {personne n'a pas mis à jour un objectif depuis 30 jours} other {personnes n'ont pas mis à jour un objectif depuis 30 jours}}",
@@ -73,8 +74,8 @@
     "reviewsDue": "Revues attendues le {day}, {count, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
     "nudgeTheCount": "{count, plural, one {Les relancer} other {Relancer les #}}",
     "nudgedManagers": "{count, plural, one {# manager relancé} other {# managers relancés}}",
-    "toLookAt": "{count, plural, one {<em># évaluation</em> attend} other {<em># évaluations</em> attendent}} un regard",
-    "lookAtThem": "Les regarder",
+    "toLookAt": "{count, plural, one {<em># note</em>} other {<em># notes</em>}} à vérifier avant de publier les résultats",
+    "lookAtThem": "Ouvrir la calibration",
     "resultsDueOut": "Résultats attendus le {day}",
     "releaseCount": "{count, plural, one {Publier # résultat} other {Publier # résultats}}",
     "canGetTheirYear": "{count, plural, one {<em># personne</em> peut recevoir son année} other {<em># personnes</em> peuvent recevoir leur année}}",
@@ -120,8 +121,8 @@
     "release": {
       "ready": "Prêts",
       "eachTold": "Chacun prévenu à la publication",
-      "afterALook": "Après un regard",
-      "flagged": "Signalés au calibrage",
+      "afterALook": "Après vérification",
+      "flagged": "La note doit d'abord être vérifiée",
       "stillWriting": "En cours d'écriture",
       "follow": "Suivent une fois écrits"
     },
@@ -172,10 +173,10 @@
       "peersOfDeclined": "sur {total}, {declined} refusées",
       "written": "Évaluations rédigées",
       "toGo": "{count} à rédiger",
-      "flagged": "Signalées à ce jour",
+      "flagged": "Notes à vérifier à ce jour",
       "calibrationOn": "Calibrage le {day}",
       "checkedAsCame": "Vérifiées au fil de l'eau",
-      "lookAt": "Les examiner ›"
+      "lookAt": "Les vérifier ›"
     }
   },
   "MovePreview": {
@@ -237,7 +238,7 @@
     "approved": "Approuvés",
     "stillPlanning": "Encore en planification",
     "updated": "Mis à jour ce mois-ci",
-    "notInRound": "Hors de cette campagne",
+    "notInRound": "Pas d'évaluation ouverte",
     "selfReview": "Rédigent leur auto-évaluation",
     "yoursToWrite": "À rédiger par vous",
     "reviewed": "Évalués",
@@ -246,7 +247,7 @@
     "acknowledged": "Confirmés",
     "closedWithoutResult": "Clôturés sans résultat",
     "andMore": "et {count} de plus",
-    "flaggedForALook": "Signalées pour un regard",
+    "flaggedForALook": "Notes à vérifier",
     "lastMonth": "Le mois dernier",
     "earlier": "Plus tôt",
     "never": "Jamais",
@@ -274,19 +275,19 @@
     "areOut": "{count, plural, one {<em># résultat</em> est publié ; l’année est clôturée} other {<em># résultats</em> sont publiés ; l’année est clôturée}}",
     "ready": "Prêts tels quels",
     "eachTold": "Chaque personne et son manager prévenus",
-    "toLookAt": "À regarder",
-    "whenLookedAt": "Publiés une fois regardés",
-    "lookAt": "Regarder les {count}",
+    "toLookAt": "À vérifier",
+    "whenLookedAt": "Publiés une fois vérifiés",
+    "lookAt": "Vérifier les {count}",
     "stillWriting": "En cours de rédaction",
     "whenSubmitted": "Publiés quand leur manager les envoie",
     "setUpNextYear": "Préparer l'année suivante",
     "notNow": "Pas maintenant",
-    "afterALook": "Après examen",
+    "afterALook": "Après vérification",
     "lookedAtSplit": "{kept} maintenus, {changed} modifiés avec un motif",
     "everyReviewIn": "Toutes les évaluations sont rendues",
     "spread": "La répartition finale",
     "reaches": "Qui est concerné",
-    "calibration": "Calibrage : {looked} examinés, {changed} modifiés",
+    "calibration": "Calibrage : {looked} vérifiés, {changed} modifiés",
     "calibrationLink": "Calibrage",
     "seeHowItEnded": "Voir les résultats",
     "released": "Publiés",
@@ -308,8 +309,8 @@
     "out": {
       "title": "{count, plural, one {# résultat est publié} other {# résultats sont publiés}}",
       "told": "Chaque personne et son manager ont été prévenus par e-mail et sur l'accueil.",
-      "lookedAtLabel": "Examinées en calibration",
-      "lookedAt": "{count}, {changed} changées",
+      "lookedAtLabel": "Modifiées en calibration",
+      "lookedAt": "{changed} sur {count}",
       "writingLabel": "Encore en rédaction",
       "seeHow": "Voir les résultats"
     }
@@ -500,13 +501,13 @@
     "teamsWrite": "Chaque responsable d'équipe écrit l'objectif de son équipe sous ceux-ci",
     "ideas": {
       "1": {
-        "title": "Certifier chaque site ISO 45001",
-        "unit": "4 jalons jusqu'à la certification",
+        "title": "Garder chaque site sûr",
+        "unit": "4 jalons, le dernier étant un audit",
         "milestones": {
-          "1": "Auditer chaque site selon la norme",
-          "2": "Former chaque équipe de site",
-          "3": "Mener l'audit interne",
-          "4": "Réussir l'audit de certification"
+          "1": "Vérifier chaque site",
+          "2": "Former chaque équipe",
+          "3": "Corriger ce qu'on a trouvé",
+          "4": "Réussir l'audit de sécurité"
         }
       },
       "2": {
@@ -562,25 +563,39 @@
       "selfReview": "Rédige son auto-évaluation",
       "withManager": "{dated, select, yes {Évaluation chez {manager} depuis le {day}} other {Évaluation chez {manager}}}",
       "reviewed": "Évalué",
-      "flagged": "Signalé pour un regard",
+      "flagged": "Note à vérifier",
       "released": "{dated, select, yes {Résultats publiés le {day}, pas encore lus} other {Pas encore lus}}",
       "acknowledged": "{dated, select, yes {Pris en compte le {day}} other {Pris en compte}}",
       "closed": "Clos sans résultat"
     }
   },
   "SetupTour": {
-    "from": "Guide de mise en place : votre première année",
-    "finished": "Votre première année est en place",
-    "whenTitle": "Quand les choses se passent",
-    "whenBody": "Les objectifs, le point d’étape et les évaluations, chacun à sa date. Déplacez-les à votre guise.",
-    "whoTitle": "Qui participe",
-    "whoBody": "Tout le monde, ou les personnes que vous choisissez. Les nouveaux arrivants peuvent suivre.",
-    "launchTitle": "Lancez l’année",
-    "launchBody": "Chaque participant reçoit son plan à rédiger.",
-    "launchWait": "Utilisez Lancer",
-    "launched": "Lancée",
-    "launchedNote": "Chaque participant a son plan à rédiger",
-    "name": "Préparation de l’année"
+    "name": "Configuration de l’année",
+    "finished": "Visite de la configuration terminée",
+    "goalsPhaseTitle": "Objectifs",
+    "goalsPhaseBody": "Quand chacun écrit son plan et que son manager l’approuve.",
+    "checkInTitle": "Point d’étape",
+    "checkInBody": "Un échange à mi-année sur l’avancement. Vous pouvez le retirer.",
+    "reviewsTitle": "Évaluations",
+    "reviewsBody": "Quand collaborateurs et managers font le bilan de l’année.",
+    "whenWait": "Cliquez sur Suivant",
+    "whoChartTitle": "Toute votre entreprise",
+    "whoChartBody": "Recherchez quelqu’un ou cliquez sur une personne ou une équipe.",
+    "whoPickedTitle": "Retirer une personne",
+    "whoPickedBody": "La personne ou l’équipe choisie apparaît ici. Retirez-la ou réintégrez-la.",
+    "whoCountTitle": "Voir qui participe",
+    "whoCountBody": "Le total suit vos changements. Cliquez sur une division pour la voir.",
+    "whoJoinersTitle": "Les nouvelles recrues",
+    "whoJoinersBody": "Choisissez si les nouvelles recrues participent cette année ou l’année prochaine.",
+    "whoWait": "Cliquez sur Suivant quand vous êtes prêt",
+    "goalsTitle": "Objectifs de l’entreprise",
+    "goalsBody": "Fixez des objectifs communs pour donner une direction aux équipes.",
+    "goalsWait": "Cliquez sur Suivant",
+    "launchTitle": "Lancement",
+    "launchBody": "Le lancement envoie un plan à chaque participant.",
+    "launchWait": "Maintenez pour lancer",
+    "launched": "Année lancée",
+    "launchedNote": "Chaque participant peut commencer à rédiger son plan."
   },
   "NoYear": {
     "dates": "{start} – {end}",
@@ -610,7 +625,9 @@
   "ReviewersToSettle": {
     "whoReviews": "Qui évalue {names} ?",
     "stillWaiting": "{count, plural, one {L'évaluation d'# personne n'est pas ouverte} other {Les évaluations de # personnes ne sont pas ouvertes}} : choisissez qui évalue",
-    "changedManager": "De l'équipe de {recorded} à celle de {suggested}",
+    "opensOnceChosen": "L'évaluation s'ouvre dès que vous choisissez",
+    "managerNow": "Manager actuel",
+    "managerBefore": "Manager précédent",
     "reviewerLeft": "{recorded} ne travaille plus ici",
     "nobody": "Aucun évaluateur n'est prévu",
     "addsView": "L'avis de {recorded} est aussi demandé",

@@ -56,8 +56,13 @@ public static class NotificationEmailModes
 }
 
 /// <summary>One group's company mode in Settings › Notifications. <paramref name="Mode"/> and <paramref name="FusionDefault"/>
-/// are <c>required</c>, <c>on</c> or <c>off</c>; the default is where a new company starts.</summary>
-public sealed record NotificationDefaultGroupDto(string Key, string Label, string Summary, string Mode, string FusionDefault);
+/// are <c>required</c>, <c>on</c> or <c>off</c>; the default is where a new company starts. <paramref name="TurnedOff"/> is
+/// how many people turned this group's email off, with the first few of them for faces (B-808).</summary>
+public sealed record NotificationDefaultGroupDto(string Key, string Label, string Summary, string Mode, string FusionDefault,
+    int TurnedOff = 0, IReadOnlyList<NotificationPersonDto>? TurnedOffPeople = null);
+
+/// <summary>Someone named on a settings screen: their name and Core photo address.</summary>
+public sealed record NotificationPersonDto(string DisplayName, string? PhotoUrl);
 
 /// <summary>A module's company email modes. <paramref name="Version"/> is 0 before the company first saved.</summary>
 public sealed record NotificationDefaultsDto(IReadOnlyList<NotificationDefaultGroupDto> Groups, uint Version);

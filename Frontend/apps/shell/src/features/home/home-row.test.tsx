@@ -13,13 +13,13 @@ import { HomeRow, UNDO_MS } from "./home-row";
 
 const m = vi.hoisted(() => ({ post: vi.fn(), invalidate: vi.fn(), toast: vi.fn() }));
 vi.mock("./home-feedback", () => ({ feedbackRequestId: () => null, AnswerFeedbackButton: () => null }));
-vi.mock("sonner", () => ({ toast: { success: m.toast } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: m.toast, dismiss: vi.fn() } }));
 /** The Undo the answer's toast offers. */
-const undo = () => (m.toast.mock.calls.at(-1)?.[1] as { action: { label: string; onClick: () => void } }).action;
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: m.invalidate }),
 }));
 vi.mock("@repo/api/query", () => ({ usePhoto: () => null }));
+vi.mock("@repo/api/photo", () => ({ usePersonPhoto: () => null }));
 vi.mock("@repo/api", async (original) => ({
   ...(await original<object>()),
   createPlatformApiClient: () => ({ post: m.post }),
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 describe("A Needs you row answered in place (D-111)", () => {
-  it("shows a plan as its weights, says the approval in a toast with Undo and sends it once Undo has passed", async () => {
+  it("shows a plan as its weights, sends the approval at once and says it in a toast", async () => {
     view(plan);
     expect(screen.getByText("40%")).toBeTruthy();
     expect(screen.getByText("35% of the plan")).toBeTruthy();
@@ -80,22 +80,15 @@ describe("A Needs you row answered in place (D-111)", () => {
       screen.getByRole("link", { name: "Look at it" }).getAttribute("href")
     ).toBe("/performance/cycles/c/plans/p");
 
-    fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    expect(m.toast).toHaveBeenCalledWith("Tarek's plan is approved", expect.objectContaining({
-      description: "Tarek is told; the 3 goals are now live on Goals",
-      duration: UNDO_MS,
-    }));
-    expect(undo().label).toBe("Undo");
-    expect(screen.queryByRole("button", { name: "Approve the plan" })).toBeNull();
-    expect(m.post).not.toHaveBeenCalled();
-
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(UNDO_MS);
+      fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
     });
     expect(m.post).toHaveBeenCalledWith(
       "/performance/cycles/c/plans/p/decision/approve",
       {}
     );
+    expect(m.toast).toHaveBeenCalledWith("Tarek's plan is approved", expect.anything());
+    expect(screen.queryByRole("button", { name: "Approve the plan" })).toBeNull();
     expect(m.invalidate).toHaveBeenCalled();
   });
 
@@ -134,9 +127,7 @@ describe("A Needs you row answered in place (D-111)", () => {
       },
     });
     fireEvent.click(screen.getByRole("button", { name: /16 Mar/ }));
-    expect(m.toast).toHaveBeenCalledWith("Your 1:1 with Fares is booked", expect.objectContaining({
-      description: expect.stringMatching(/16 Mar.* · It's in both calendars$/),
-    }));
+    expect(m.toast).toHaveBeenCalledWith(expect.stringMatching(/^Your 1:1 with Fares is booked, .*16 Mar/), expect.anything());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(UNDO_MS);
     });

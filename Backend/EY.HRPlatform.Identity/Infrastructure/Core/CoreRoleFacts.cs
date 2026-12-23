@@ -9,14 +9,14 @@ namespace EY.HRPlatform.Identity.Infrastructure.Core;
 /// </summary>
 public sealed record CoreRoleFact(
     Guid EmployeeId,
+    string Name,
     IReadOnlyList<Guid> UnitChain,
     Guid? JobId,
     Guid? PlaceId,
     int DirectReports);
 
-/// <summary>The rule values Core HR confirms belong to the tenant; departments are units of the Department type.</summary>
+/// <summary>The rule values Core HR confirms belong to the tenant.</summary>
 public sealed record CoreRoleTargets(
-    IReadOnlyList<Guid> Departments,
     IReadOnlyList<Guid> Units,
     IReadOnlyList<Guid> Jobs,
     IReadOnlyList<Guid> Places);
@@ -26,7 +26,7 @@ public interface ICoreRoleFacts
     /// <summary>Facts for every active person of the tenant, as of today.</summary>
     Task<IReadOnlyList<CoreRoleFact>> GetFactsAsync(Guid tenantId, CancellationToken cancellationToken);
 
-    /// <summary>Of the given ids, the ones that are the tenant's departments, units, jobs and places.</summary>
+    /// <summary>Of the given ids, the ones that are the tenant's units, jobs and places.</summary>
     Task<CoreRoleTargets> ResolveTargetsAsync(Guid tenantId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }
 
@@ -40,9 +40,9 @@ public sealed class CoreRoleFacts(HttpClient httpClient, IInternalServiceRequest
 
     public async Task<CoreRoleTargets> ResolveTargetsAsync(Guid tenantId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
         => ids.Count == 0
-            ? new CoreRoleTargets([], [], [], [])
+            ? new CoreRoleTargets([], [], [])
             : await SendAsync<CoreRoleTargets>(TargetsPath, new { Ids = ids.Distinct().ToList() }, tenantId, cancellationToken)
-                ?? new CoreRoleTargets([], [], [], []);
+                ?? new CoreRoleTargets([], [], []);
 
     private async Task<T?> SendAsync<T>(string path, object body, Guid tenantId, CancellationToken cancellationToken)
     {

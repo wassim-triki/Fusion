@@ -17,7 +17,8 @@ public sealed record WelcomeAuthorDto(string Name, string? EmployeeKey, string? 
 public sealed record WelcomeMessageDto(string Text, WelcomeAuthorDto Author, DateTimeOffset At);
 
 /// <summary>Someone on the welcome: as any colleague sees them in the directory (name, job, photo, the key their page opens with).</summary>
-public sealed record WelcomePersonDto(string EmployeeKey, string DisplayName, string? JobTitle, string? PhotoUrl);
+/// <remarks>About is what they wrote about themselves (B-794), StartedOn when their employment began.</remarks>
+public sealed record WelcomePersonDto(string EmployeeKey, string DisplayName, string? JobTitle, string? PhotoUrl, string? About = null, DateOnly? StartedOn = null);
 
 /// <summary>
 /// The joiner themselves: job, unit and the unit above it, place, when they started, and whether they have written
@@ -29,7 +30,7 @@ public sealed record WelcomeSelfDto(
 
 /// <summary>
 /// The welcome on a joiner's Home (B-516): the company's message, the person, their manager and the manager above,
-/// the people beside them, and the people who report to them. Up to eight faces per group, plus the count.
+/// the people beside them, and the people who report to them. Up to thirteen faces per group, plus the count.
 /// </summary>
 public sealed record MyWelcomeDto(
     WelcomeMessageDto? Message,
@@ -48,7 +49,7 @@ public sealed record MyWelcomeQuery(Guid EmployeeId, DateTime AsOf) : IQuery<Res
 public sealed class MyWelcomeQueryHandler(CoreHRDbContext dbContext, IWorkforceCanonicalResolver resolver)
     : IQueryHandler<MyWelcomeQuery, Result<MyWelcomeDto>>
 {
-    private const int FacesShown = 8;
+    private const int FacesShown = 13;
 
     public async Task<Result<MyWelcomeDto>> Handle(MyWelcomeQuery request, CancellationToken cancellationToken)
     {
@@ -87,8 +88,7 @@ public sealed class MyWelcomeQueryHandler(CoreHRDbContext dbContext, IWorkforceC
         var (teammates, teammateCount) = await LineAsync(manager.Id, me.Id, at, cancellationToken);
 
         return Result.Success(new MyWelcomeDto(message, self,
-            new WelcomePersonDto(manager.StableEmployeeKey, manager.DisplayName, Blank(managerWork?.JobTitle),
-                EmployeePhotos.UrlFor(manager.StableEmployeeKey, manager.PhotoKey)),
+            await PersonAsync(manager, at, cancellationToken),
             managerUnit,
             above is null ? null : await PersonAsync(above, at, cancellationToken),
             teammates, teammateCount, reports, reportCount));
@@ -131,8 +131,10 @@ public sealed class MyWelcomeQueryHandler(CoreHRDbContext dbContext, IWorkforceC
     private async Task<WelcomePersonDto> PersonAsync(Employee person, DateTime at, CancellationToken cancellationToken)
     {
         var work = await resolver.GetPrimaryWorkAssignmentAsync(person.Id, at, cancellationToken);
+        var employment = await resolver.GetCurrentEmploymentAsync(person.Id, at, cancellationToken);
         return new WelcomePersonDto(person.StableEmployeeKey, person.DisplayName, Blank(work?.JobTitle),
-            EmployeePhotos.UrlFor(person.StableEmployeeKey, person.PhotoKey));
+            EmployeePhotos.UrlFor(person.StableEmployeeKey, person.PhotoKey), Blank(person.About),
+            employment is null ? null : DateOnly.FromDateTime(employment.EffectiveFrom));
     }
 
     private Task<OrgUnitEffectiveState?> UnitAsync(Guid unitId, DateOnly on, CancellationToken cancellationToken)

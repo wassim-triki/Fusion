@@ -5,7 +5,8 @@ import type { CompanyMomentDto } from "@repo/api";
 import { useAroundTheCompany, usePhoto, usePraiseFeed, useReactToPraise, useTenantSummary } from "@repo/api/query";
 import { PageFailure, canAccessCorePeople, resolveFusionAttentionModules, useAuth } from "@repo/auth";
 import { Button, PersonAvatar, Skeleton } from "@repo/ds";
-import { HeartHandshake, Lightbulb, PartyPopper, ThumbsUp } from "@repo/ds/icons";
+import { Clapping, HeartHandshake, Lightbulb, PartyPopper, ThumbsUp } from "@repo/ds/icons";
+import { EmptyPart } from "@repo/ds/shell";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { PraiseList, type PraiseReactionIcons } from "@repo/performance-ui";
 import { HomeCard } from "./home-card";
@@ -19,7 +20,7 @@ const REACTION_ICONS: PraiseReactionIcons = {
 };
 
 const PRAISE_TAB = "/performance/feedback?tab=praise";
-const PRAISE_SHOWN = 1;
+export const PRAISE_SHOWN = 3;
 
 /** Praise to that person, composed in Performance: a moment's one answer (D-114). */
 const praiseTo = (employeeId: string) => `${PRAISE_TAB}&compose=praise&to=${encodeURIComponent(employeeId)}`;
@@ -48,14 +49,13 @@ export function HomeAround() {
   return (
     <HomeCard id="home-around" title={company ? t("title", { company }) : t("titlePlain")}>
       {moments.isLoading ? (
-        <div aria-label={t("loading")} className="grid gap-3">
-          <Skeleton className="h-10 w-full rounded-inset" />
-          <Skeleton className="h-10 w-full rounded-inset" />
+        <div aria-label={t("loading")} className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[68px] w-full rounded-inset" />)}
         </div>
       ) : moments.error ? (
         <PageFailure error={moments.error} size="row" title={t("failed")} onRetry={() => moments.refetch()} />
       ) : moments.data?.length ? (
-        <ul className="grid">
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {moments.data.map((moment) => (
             <Moment key={`${moment.kind}-${moment.employeeId}-${moment.date}`} moment={moment} answer={performance} />
           ))}
@@ -71,6 +71,7 @@ export function HomeAround() {
             items={praise}
             reactionIcons={REACTION_ICONS}
             quote
+            row
             viewerEmployeeId={user?.employeeId}
             onReact={(item, kind, add) => react.mutate({ praiseId: item.id, kind, add })}
             // Praise opens in Performance's drawer; it's another app, so this is a full navigation.
@@ -78,7 +79,13 @@ export function HomeAround() {
           />
         )
       ) : null}
-      {nothing ? <p className="type-body-secondary text-muted-foreground">{t("quiet")}</p> : null}
+      {nothing ? (
+        <EmptyPart title={t("quiet")} action={performance ? (
+          <Button asChild variant="outline" size="sm">
+            <a href={`${PRAISE_TAB}&compose=praise`}><Clapping data-icon="inline-start" aria-hidden />{t("givePraise")}</a>
+          </Button>
+        ) : undefined} />
+      ) : null}
     </HomeCard>
   );
 }
@@ -92,24 +99,23 @@ function Moment({ moment, answer }: { moment: CompanyMomentDto; answer: boolean 
   const todayIso = isoDay(today);
   const day = moment.date === todayIso ? t("today") : dateFormatter({ weekday: "short", day: "numeric" }, locale).format(localDate(moment.date));
   const past = moment.date < todayIso;
-  const title =
-    moment.kind === "Joins"
-      ? t(past ? "joined" : "joins", { name: moment.displayName })
-      : moment.kind === "Anniversary"
-        ? t("anniversary", { name: moment.displayName, years: moment.years ?? 1 })
-        : t("back", { name: moment.displayName });
   const days = moment.daysOff ?? 0;
-  const detail = moment.kind === "Back" ? (days < 14 ? t("daysOff", { days }) : t("weeksOff", { weeks: Math.round(days / 7) })) : moment.jobTitle;
+  const what =
+    moment.kind === "Joins"
+      ? t(past ? "joined" : "joins", { day })
+      : moment.kind === "Anniversary"
+        ? t("anniversary", { years: moment.years ?? 1, day })
+        : days < 14 ? t("backDays", { days }) : t("backWeeks", { weeks: Math.round(days / 7) });
   const href = canAccessCorePeople(user) ? `/core/people/${encodeURIComponent(moment.employeeKey)}` : null;
   const name = (
-    <span className="min-w-0">
-      <span className="block truncate text-[13.5px]">{title}</span>
-      <small className="block truncate text-xs text-muted-foreground">{[day, detail].filter(Boolean).join(" · ")}</small>
+    <span className="grid min-w-0 gap-0.5">
+      <span className="truncate text-[14.5px] font-semibold">{moment.displayName}</span>
+      <span className="truncate text-[13px]">{what}</span>
     </span>
   );
   return (
-    <li className="flex min-w-0 items-center gap-2.5 border-t border-border py-2.5 first:border-t-0 first:pt-0">
-      <PersonAvatar name={moment.displayName} photo={photo} size="md" />
+    <li className="flex min-w-0 items-center gap-3 rounded-inset bg-inlay py-3 ps-3 pe-2">
+      <PersonAvatar name={moment.displayName} photo={photo} size="lg" className="bg-card" />
       {href ? <a href={href} className="min-w-0 rounded-inset text-foreground hover:text-primary-ink">{name}</a> : <span className="min-w-0 text-foreground">{name}</span>}
       {answer ? (
         <Button asChild size="sm" variant="ghost" className="ms-auto shrink-0">

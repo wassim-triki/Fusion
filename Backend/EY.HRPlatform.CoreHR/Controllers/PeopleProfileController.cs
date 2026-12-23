@@ -22,7 +22,8 @@ namespace EY.HRPlatform.CoreHR.Controllers;
 public sealed class PeopleProfileController(
     ISender sender,
     ICoreAccessPolicyService accessPolicy,
-    IEmployeePhotoStore photoStore) : ControllerBase
+    IEmployeePhotoStore photoStore,
+    EmployeeAvatars avatars) : ControllerBase
 {
     [HttpGet("personal")]
     [ProducesResponseType(typeof(ApiResponse<PeoplePersonalDto>), StatusCodes.Status200OK)]
@@ -97,13 +98,13 @@ public sealed class PeopleProfileController(
     }
 
     /// <summary>
-    /// The photo, for anyone who can open the profile. With the current <paramref name="v"/> it is cached for good;
-    /// a new upload changes the version and so the address.
+    /// The original or avatar, for anyone who can open the profile. A new upload changes the versioned address.
     /// </summary>
     [HttpGet("photo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetPhoto(string employeeKey, [FromQuery] string? v, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetPhoto(string employeeKey, [FromQuery] bool avatar, CancellationToken cancellationToken)
     {
         if (!CanOpenProfiles())
             return Forbid();
@@ -115,13 +116,26 @@ public sealed class PeopleProfileController(
         if (stream is null)
             return NotFound(ApiResponse.Failure("No photo."));
 
-        Response.Headers.CacheControl = v == result.Value.Version
-            ? "private, max-age=31536000, immutable"
-            : "private, no-cache";
-        Response.Headers.XContentTypeOptions = "nosniff";
-        return File(stream, result.Value.ContentType, enableRangeProcessing: false,
-            entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue($"\"{result.Value.Version}\""),
-            lastModified: null);
+        try
+        {
+            var bytes = avatar ? await avatars.GetAsync(result.Value.StorageKey, stream, cancellationToken) : null;
+            var version = result.Value.Version;
+            // Revalidate even a versioned URL so a cached response still needs today's profile permission.
+            Response.Headers.CacheControl = "private, no-cache";
+            Response.Headers.AppendCommaSeparatedValues("Vary", "Authorization", "X-Tenant-Id");
+            Response.Headers.XContentTypeOptions = "nosniff";
+            var tag = new Microsoft.Net.Http.Headers.EntityTagHeaderValue(bytes is null ? $"\"{version}\"" : $"\"{version}-avatar96\"");
+            if (bytes is null)
+                return File(stream, result.Value.ContentType, lastModified: null, entityTag: tag, enableRangeProcessing: false);
+
+            await stream.DisposeAsync();
+            return File(bytes, "image/webp", lastModified: null, entityTag: tag, enableRangeProcessing: false);
+        }
+        catch
+        {
+            await stream.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Sets the photo: a JPEG, PNG or WebP up to 5 MB, checked by its bytes.</summary>

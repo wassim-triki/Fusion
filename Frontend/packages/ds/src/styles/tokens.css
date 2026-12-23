@@ -58,6 +58,8 @@
     --border: #E2E2EA;
     --input: #E2E2EA;
     /* Fields are carved in: a shade darker than whatever surface they sit on (B-227). */
+    --raised: #FFFFFF; /* a quiet button's face: stands off the page, a card and an inlay alike */
+    --raised-border: #D2D2DD;
     --field: oklch(0 0 0 / 3%);
     --ring: oklch(0.705 0.015 286.067);
     /* D-95: on light surfaces the amber family darkens into brown, so the series stay a clear yellow-gold and step
@@ -77,11 +79,18 @@
     /* Kinds (B-548): what a thing is (praise, feedback, a question, a task, a goal, a 1:1), told apart at a glance by
        its mark's hue. People stay neutral; colour is for the kind of information. */
     --kind-praise: oklch(0.62 0.15 65);
+    /* What AI offers to write or suggest, everywhere it does. */
+    --ai: oklch(0.5 0.19 315);
     --kind-feedback: oklch(0.52 0.17 295);
     --kind-ask: oklch(0.52 0.1 190);
     --kind-task: oklch(0.53 0.14 150);
     --kind-goal: oklch(0.52 0.15 255);
     --kind-meeting: oklch(0.55 0.17 345);
+    /* Praise reactions, one hue each (B-807): applause blue, celebrate pink, insightful amber, thank you green. */
+    --reaction-applause: oklch(0.55 0.16 255);
+    --reaction-celebrate: oklch(0.58 0.19 350);
+    --reaction-insightful: oklch(0.66 0.15 70);
+    --reaction-thankyou: oklch(0.56 0.14 155);
     --radius: 0.75rem;
     --sidebar: oklch(0.965 0.002 286.375);
     --sidebar-foreground: oklch(0.141 0.005 285.823);
@@ -139,6 +148,8 @@
     --info: oklch(0.75 0.12 264);
     --border: #33333F;
     --input: oklch(1 0 0 / 15%);
+    --raised: #363643;
+    --raised-border: #4A4A59;
     --field: oklch(0 0 0 / 24%);
     --ring: oklch(0.552 0.016 285.938);
     --chart-1: oklch(0.879 0.169 91.605);
@@ -153,11 +164,16 @@
     --identity-5: oklch(0.76 0.15 340);
     --identity-6: oklch(0.78 0.13 60);
     --kind-praise: oklch(0.8 0.14 75);
+    --ai: oklch(0.82 0.12 315);
     --kind-feedback: oklch(0.76 0.14 295);
     --kind-ask: oklch(0.78 0.1 190);
     --kind-task: oklch(0.8 0.15 150);
     --kind-goal: oklch(0.76 0.12 255);
     --kind-meeting: oklch(0.77 0.14 345);
+    --reaction-applause: oklch(0.76 0.12 255);
+    --reaction-celebrate: oklch(0.77 0.15 350);
+    --reaction-insightful: oklch(0.82 0.14 80);
+    --reaction-thankyou: oklch(0.8 0.14 155);
     --sidebar: oklch(0.2 0.006 285.885);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: var(--primary);
@@ -189,11 +205,16 @@
     --color-chart-2: var(--chart-2);
     --color-chart-1: var(--chart-1);
     --color-kind-praise: var(--kind-praise);
+    --color-ai: var(--ai);
     --color-kind-feedback: var(--kind-feedback);
     --color-kind-ask: var(--kind-ask);
     --color-kind-task: var(--kind-task);
     --color-kind-goal: var(--kind-goal);
     --color-kind-meeting: var(--kind-meeting);
+    --color-reaction-applause: var(--reaction-applause);
+    --color-reaction-celebrate: var(--reaction-celebrate);
+    --color-reaction-insightful: var(--reaction-insightful);
+    --color-reaction-thankyou: var(--reaction-thankyou);
     --color-identity-1: var(--identity-1);
     --color-identity-2: var(--identity-2);
     --color-identity-3: var(--identity-3);
@@ -202,6 +223,8 @@
     --color-identity-6: var(--identity-6);
     --color-ring: var(--ring);
     --color-input: var(--input);
+    --color-raised: var(--raised);
+    --color-raised-border: var(--raised-border);
     --color-field: var(--field);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
@@ -331,7 +354,6 @@
       [class*="rounded-control-sm"],
       [class*="-control"][class*="rounded-"],
       [class*="-surface"][class*="rounded-"],
-      [data-sonner-toast],
       .recharts-default-tooltip
     ) {
     corner-shape: squircle;
@@ -549,6 +571,7 @@
   --animate-bell-swing: bell-swing 0.8s ease-in-out;
   --animate-bell-pulse: bell-pulse 1.2s ease-out 2;
   --animate-notification-fresh: notification-fresh 1.8s ease-out;
+  --animate-notification-timer: notification-timer 6s linear forwards; /* the pop-up's time left (B-808) */
   --animate-land: land 2.6s ease-out;
   --animate-pick-flash: pick-flash 420ms cubic-bezier(0.2, 0, 0, 1); /* a pick another pick just moved (B-216) */
 
@@ -568,6 +591,10 @@
   @keyframes notification-fresh {
     0% { background-color: color-mix(in oklch, var(--primary) 14%, transparent); }
     100% { background-color: transparent; }
+  }
+  @keyframes notification-timer {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
   }
   @keyframes pick-flash {
     from { box-shadow: 0 0 0 4px var(--primary-ring); }

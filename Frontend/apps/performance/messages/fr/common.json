@@ -79,8 +79,8 @@
     "oneOnOnes": {
       "name": "1:1",
       "finished": "Visite des 1:1 terminée",
-      "nextTitle": "Votre prochain 1:1",
-      "nextBody": "Quand, avec qui, et l’ordre du jour. Complétez-le quand vous voulez avant.",
+      "nextTitle": "À qui parler",
+      "nextBody": "La personne dont un objectif est en difficulté vient en premier. Sinon, c’est votre prochain 1:1.",
       "teamTitle": "Le rythme de votre équipe",
       "teamBody": "Les 1:1 de chacun et leur fréquence. Lancez-en un avec ceux que vous ne voyez pas encore.",
       "actionsTitle": "Ce que vous devez",
@@ -100,11 +100,9 @@
       "name": "Évaluations",
       "finished": "Visite des évaluations terminée",
       "leadTitle": "La suite",
-      "leadBody": "Votre évaluation, la prochaine à rédiger ou la campagne que vous menez : la plus proche est en haut.",
+      "leadBody": "Votre propre évaluation, ou la prochaine que vous rédigez : la plus proche s'affiche en haut.",
       "teamTitle": "Évaluations à rédiger",
-      "teamBody": "Chacune et où elle en est. Ouvrez-en une pour la rédiger.",
-      "roundsTitle": "Campagnes",
-      "roundsBody": "Chaque campagne d’évaluation de l’année, et son avancement."
+      "teamBody": "Chacune et où elle en est. Ouvrez-en une pour la rédiger."
     },
     "year": {
       "finished": "Visite de l’année terminée",

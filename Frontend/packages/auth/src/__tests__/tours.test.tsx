@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Guidance } from "@repo/api";
 import { presentSteps, Tours } from "../tours/tours";
-import { tourStepDone, type Tour } from "../tours/tour-model";
+import { startTour, tourStepDone, type Tour } from "../tours/tour-model";
 
 const mocks = vi.hoisted(() => ({
   guidance: {
@@ -89,6 +89,7 @@ beforeEach(() => {
     tours: {},
     active: null,
   };
+  sessionStorage.clear();
   mocks.viewing = null;
   mocks.pathname = "/goals";
   window.history.replaceState(
@@ -245,4 +246,193 @@ it("runs a how-to from Ask Fusion across pages: a name opens the next page, the 
   act(() => tourStepDone("person.change", { item: "Omar Mansour now reports to Sami Ben Youssef" }));
   expect(mocks.guidance.tours["core.change-manager"]?.state).toBe("finished");
   expect(screen.getByRole("dialog").textContent).toContain("Omar Mansour now reports to Sami Ben Youssef");
+});
+
+it("starts Around Fusion by itself on Home once, and not again after it's closed", async () => {
+  mocks.pathname = "/";
+  window.history.replaceState(null, "", "/");
+  const around: Tour = {
+    id: "home.around",
+    finished: "Around Fusion done",
+    auto: true,
+    path: /^\/$/,
+    steps: [
+      { anchor: "nav.modules", title: "Everything you can open", body: "Core HR and Performance." },
+      { anchor: "nav.search", title: "Find anyone", body: "People, teams and pages." },
+    ],
+  };
+  const home = () => (
+    <>
+      <ul data-tour="nav.modules"><li>Core HR</li></ul>
+      <div data-tour="nav.search">Search</div>
+      <Tours tours={[around]} />
+    </>
+  );
+  const first = render(home());
+  expect(await card()).toHaveTextContent("Everything you can open");
+  expect(mocks.guidance.tours["home.around"]?.state).toBe("seen");
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(mocks.guidance.tours["home.around"]?.state).toBe("closed"));
+  first.unmount();
+
+  render(home());
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+const setup: Tour = {
+  id: "performance.year-setup",
+  finished: "Year setup tour finished",
+  path: /^\/performance\/year\/setup$/,
+  offer: "Year setup",
+  followSpots: true,
+  dim: false,
+  maxSteps: 9,
+  steps: ["Goals", "Check-in", "Reviews", "Your whole company", "Leave someone out", "See who's in",
+    "People who join later", "Company goals", "Launch"].map((title, index) => ({
+    anchor: `setup.${index}`,
+    title,
+    body: title,
+    wait: index === 8 ? "Hold to launch" : [2, 6, 7].includes(index) ? "Use the page's Next" : undefined,
+    leads: [2, 6, 7].includes(index),
+    did: index === 8 ? { title: "Year launched" } : undefined,
+  })),
+};
+const setupTours = [setup];
+
+function setupPage(spots: number[], edit = 0, picker = false) {
+  return (
+    <>
+      <Tours tours={setupTours} />
+      {spots.map((at) => (
+        <div key={`${at}:${edit}`} data-tour={setup.steps[at]!.anchor}>{setup.steps[at]!.title}</div>
+      ))}
+      {picker ? <div role="dialog" aria-label="Date picker" data-state="open" /> : null}
+    </>
+  );
+}
+
+it("starts by request, keeps the active card through edits and reload, and follows page navigation", async () => {
+  const getEntriesByType = performance.getEntriesByType;
+  performance.getEntriesByType = () => [{ type: "reload" } as PerformanceNavigationTiming];
+  try {
+    await checkYearSetupNavigation();
+  } finally {
+    performance.getEntriesByType = getEntriesByType;
+  }
+});
+
+async function checkYearSetupNavigation() {
+  mocks.pathname = "/year/setup";
+  window.history.replaceState(null, "", "/performance/year/setup");
+  const dates = [0, 1, 2];
+  const view = render(setupPage([]));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  act(() => startTour(setup.id));
+  view.rerender(setupPage(dates));
+  expect(await card()).toHaveAccessibleName("Goals");
+  expect(screen.getByRole("dialog")).toHaveAccessibleDescription("1 of 3");
+  const spot = document.querySelector<HTMLElement>('[data-slot="tour-spot"]');
+  expect(spot?.style.boxShadow).toContain("var(--primary)");
+  expect(spot?.style.boxShadow).not.toContain("200vmax");
+
+  fireEvent.click(screen.getByRole("button", { name: "Next: Check-in" }));
+  expect(await card()).toHaveAccessibleName("Check-in");
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(await card()).toHaveAccessibleName("Goals");
+
+  for (const at of dates) {
+    if (at > 0) fireEvent.click(screen.getByRole("button", { name: `Next: ${setup.steps[at]!.title}` }));
+    expect(await card()).toHaveAccessibleName(setup.steps[at]!.title);
+    // Other cards remain mounted while an edit briefly replaces the active spot.
+    view.rerender(setupPage(dates.filter((index) => index !== at), at));
+    await act(() => Promise.resolve());
+    view.rerender(setupPage(dates, at + 1, true));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: setup.steps[at]!.title })).toBeNull());
+    view.rerender(setupPage(dates, at + 2));
+    expect(await card()).toHaveAccessibleName(setup.steps[at]!.title);
+    expect(mocks.guidance.active).toEqual({ tour: setup.id, step: at });
+  }
+  expect(screen.getByRole("dialog")).toHaveTextContent("Use the page's Next");
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(await card()).toHaveAccessibleName("Check-in");
+  fireEvent.click(screen.getByRole("button", { name: "Next: Reviews" }));
+  expect(await card()).toHaveAccessibleName("Reviews");
+  view.unmount();
+  const reloaded = render(setupPage(dates));
+  expect(await card()).toHaveAccessibleName("Reviews");
+
+  const who = [3, 4, 5, 6];
+  reloaded.rerender(setupPage(who));
+  const chart = await screen.findByRole("dialog", { name: "Your whole company" });
+  expect(chart).toHaveAccessibleDescription("1 of 4");
+  expect(chart.querySelectorAll("i")).toHaveLength(4);
+  fireEvent.click(screen.getByRole("button", { name: "Next: Leave someone out" }));
+  expect(await card()).toHaveTextContent("2 of 4");
+
+  reloaded.rerender(setupPage(who, 1));
+  expect(await screen.findByRole("dialog", { name: "Leave someone out" })).toHaveTextContent("2 of 4");
+  expect(mocks.guidance.active).toEqual({ tour: setup.id, step: 4 });
+  reloaded.unmount();
+
+  const resumed = render(setupPage(who));
+  expect(await screen.findByRole("dialog", { name: "Leave someone out" })).toHaveTextContent("2 of 4");
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(await card()).toHaveAccessibleName("Your whole company");
+  for (const at of who.slice(1)) {
+    fireEvent.click(screen.getByRole("button", { name: `Next: ${setup.steps[at]!.title}` }));
+    expect(await card()).toHaveTextContent(`${at - 2} of 4`);
+  }
+  expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(await card()).toHaveAccessibleName("See who's in");
+  fireEvent.click(screen.getByRole("button", { name: "Next: People who join later" }));
+
+  for (const at of [7, 3, 7, 8]) {
+    resumed.rerender(setupPage(at === 3 ? who : [at]));
+    const dialog = await screen.findByRole("dialog", { name: setup.steps[at]!.title });
+    if (at === 3) expect(dialog).toHaveTextContent("1 of 4");
+    else {
+      expect(dialog).not.toHaveAccessibleDescription();
+      expect(dialog.querySelectorAll("i")).toHaveLength(0);
+    }
+    expect(mocks.guidance.active).toEqual({ tour: setup.id, step: at });
+  }
+
+  expect(screen.getByRole("dialog")).toHaveTextContent("Hold to launch");
+  act(() => tourStepDone("setup.8"));
+  expect(screen.getByRole("dialog")).toHaveAccessibleName("Year launched");
+  expect(mocks.guidance.tours[setup.id]?.state).toBe("finished");
+  expect(mocks.guidance.active).toBeNull();
+}
+
+it("starts on the current setup screen from a requested address", async () => {
+  window.history.replaceState(null, "", "/performance/year/setup?step=goals&tour=performance.year-setup");
+  render(setupPage([7]));
+  expect(await card()).toHaveAccessibleName("Company goals");
+  expect(mocks.guidance.active).toEqual({ tour: setup.id, step: 7 });
+});
+
+it("doesn't auto-start year setup again after closing, and still starts from Help with offers off", async () => {
+  mocks.pathname = "/year/setup";
+  window.history.replaceState(null, "", "/performance/year/setup");
+  const dates = [0, 1, 2];
+  const first = render(setupPage(dates));
+  act(() => startTour(setup.id));
+  expect(await card()).toHaveAccessibleName("Goals");
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(mocks.guidance.tours[setup.id]?.state).toBe("closed");
+  first.unmount();
+
+  const again = render(setupPage(dates));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  again.unmount();
+
+  mocks.guidance = { ...mocks.guidance, tours: {}, toursOff: true };
+  render(setupPage(dates));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  act(() => startTour(setup.id));
+  expect(await card()).toHaveAccessibleName("Goals");
 });

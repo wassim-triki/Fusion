@@ -58,6 +58,9 @@ public static class PerformanceNotificationTemplates
     public static PerformanceNotificationMessage ForDevelopmentGoalAdded(string actorName, string goalTitle, string path)
         => Message("DevelopmentGoalAdded", "Context.goal", actorName, path, ("actor", actorName), ("goal", goalTitle));
 
+    public static PerformanceNotificationMessage ForTeamGoalPublished(string? actorName, string goalTitle, string path)
+        => Message("TeamGoalPublished", "Context.goal", Clean(actorName), path, ("goal", goalTitle));
+
     /// <summary>"Amira nudged you: put your plan forward" — the step's key names what to do, the path opens where.</summary>
     public static PerformanceNotificationMessage ForYearNudge(string actorName, string stepKey, string path)
         => Message($"YearNudge.{stepKey}", "YearNudge.context", actorName, path, ("actor", actorName));
@@ -92,8 +95,8 @@ public static class PerformanceNotificationTemplates
         var href = ReviewPath(review.Id);
         return kind switch
         {
-            PerformanceNotificationKind.SelfAssessmentOpened => Message("SelfAssessmentOpened",
-                review.PeerInputEnabled ? "SelfAssessmentOpened.context.peers" : "Context.round", null, href, ("round", roundName)),
+            PerformanceNotificationKind.SelfAssessmentOpened => Message("SelfAssessmentOpened", "Context.round", null, href,
+                ("round", roundName)),
             PerformanceNotificationKind.ManagerAssessmentOpened => Message("ManagerAssessmentOpened", "Context.round", null, href,
                 ("subject", review.SubjectDisplayName), ("round", roundName)),
             PerformanceNotificationKind.SelfAssessmentSubmitted => Message("SelfAssessmentSubmitted", "Context.round",

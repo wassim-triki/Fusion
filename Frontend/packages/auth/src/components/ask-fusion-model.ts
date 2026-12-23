@@ -161,10 +161,10 @@ export function groupRows(rows: AssistantPersonRow[], today: string): { group: W
     .filter((entry) => entry.rows.length > 0);
 }
 
-/** The hello above the bubble: today's anniversary or joiner first, then the next one this week. */
+/** The hello above the bubble: only today's anniversaries and joiners; a later day is noise in the corner. */
 export function pickHello(around: CompanyMomentDto[], today: string): CompanyMomentDto[] {
   return around
-    .filter((moment) => moment.date.slice(0, 10) >= today && (moment.kind === "Anniversary" || moment.kind === "Joins"))
+    .filter((moment) => moment.date.slice(0, 10) === today && (moment.kind === "Anniversary" || moment.kind === "Joins"))
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 2);
 }

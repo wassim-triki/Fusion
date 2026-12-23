@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { Button } from "@repo/ds/components/ui/button";
 import { AsyncButton } from "@repo/ds/shell";
 import { Checkbox } from "@repo/ds/components/ui/checkbox";
@@ -88,12 +88,9 @@ function RecoverRow({
         verificationAcknowledged: true,
       });
       onClose();
-      toast.success(
-        t(result.deliveryFailed ? "notDelivered" : "sent", {
-          email: email.trim(),
-          company: company.name,
-        })
-      );
+      const words = { email: email.trim(), company: company.name };
+      if (result.deliveryFailed) toast.warning(t("notDelivered", words));
+      else toast.success(t("sent", words));
     } catch (error) {
       const code = failureCode(error);
       setProblem(

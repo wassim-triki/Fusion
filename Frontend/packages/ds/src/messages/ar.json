@@ -49,13 +49,6 @@
       "reload": "إعادة التحميل",
       "breadcrumb": "مسار التنقل",
       "notificationModes": {
-        "required": "إلزامي",
-        "on": "مفعّل",
-        "off": "متوقف",
-        "requiredHint": "يُرسل دائمًا ولا يمكن إيقافه",
-        "onHint": "يُرسل ما لم يوقفه الشخص",
-        "offHint": "لا يُرسل ما لم يفعّله الشخص",
-        "emailFor": "البريد الإلكتروني لـ {group}",
         "groups": {
           "team-and-job-changes": {
             "name": "تغييرات الفريق والوظيفة",
@@ -82,12 +75,7 @@
             "summary": "موعد قريب أو متأخر"
           }
         },
-        "consequence": "تبقى اختيارات الأشخاص كما هي؛ لا يمكن إيقاف بريد مجموعة إلزامية.",
-        "notSaved": "لم تُحفظ إعدادات الإشعارات. حاول مرة أخرى.",
-        "group": "المجموعة",
-        "requiredShort": "يُرسل دائمًا",
-        "onShort": "يمكن إيقافه",
-        "offShort": "يمكن تفعيله"
+        "notSaved": "لم تُحفظ إعدادات الإشعارات. حاول مرة أخرى."
       },
       "saving": "جارٍ الحفظ…",
       "retry": "إعادة المحاولة",
@@ -127,26 +115,70 @@
       "title": "الإشعارات",
       "trigger": "{count, plural, =0 {الإشعارات} other {الإشعارات، # غير مقروءة}}",
       "markAllRead": "تعليم الكل كمقروء",
-      "filterByModule": "التصفية حسب الوحدة",
       "all": "الكل",
-      "empty": "لا إشعارات بعد",
+      "empty": "لا جديد",
       "unread": "غير مقروءة",
-      "moduleFailed": "تعذّر تحميل إشعارات {module}",
+      "moduleFailed": "تعذر تحميل إشعارات {module}",
       "stamp": {
         "now": "الآن",
         "minutes": "{count} د",
         "hours": "{count} س",
         "yesterday": "أمس"
       },
-      "today": "اليوم",
-      "yesterday": "أمس",
-      "earlier": "قبل ذلك",
       "settings": "إعدادات الإشعارات",
       "popup": {
         "open": "فتح",
         "show": "عرض",
         "dismiss": "إغلاق",
-        "many": "{count, plural, one {إشعار جديد} two {إشعاران جديدان} few {# إشعارات جديدة} many {# إشعارًا جديدًا} other {# إشعار جديد}}"
+        "many": "{count, plural, other {# جديدة}}",
+        "from": "من {names}"
+      },
+      "show": "عرض",
+      "waiting": "بانتظارك",
+      "upToDate": "أنت على اطلاع",
+      "seeAll": "عرض الكل",
+      "retry": "أعد المحاولة",
+      "teamPraise": "{count, plural, other {# إشادة لفريقك}}",
+      "day": {
+        "today": "اليوم",
+        "week": "هذا الأسبوع",
+        "earlier": "سابقًا"
+      },
+      "lands": {
+        "plan": "الخطط",
+        "feedback": "الطلبات",
+        "praise": "الإشادات",
+        "meeting": "لقاءات فردية",
+        "team": "تغييرات الفريق"
+      },
+      "reactions": {
+        "label": "تفاعل",
+        "Applause": "تصفيق",
+        "Celebrate": "احتفال",
+        "Insightful": "ملهم",
+        "ThankYou": "شكرًا"
+      },
+      "answer": {
+        "approve": "موافقة",
+        "open": "فتح",
+        "done": "تم"
+      },
+      "samples": {
+        "plans-and-goals": "وافق مديرك على خطتك",
+        "reviews-and-calibration": "تقييمك الذاتي مفتوح حتى الجمعة",
+        "one-on-ones": "أُضيفت لك مهمة في لقائك الفردي",
+        "feedback-and-praise": "أشاد بك أحد زملائك",
+        "deadline-reminders": "حدّث تقدّم أهدافك قبل الجمعة",
+        "team-and-job-changes": "ينضم شخص جديد إلى فريقك يوم الاثنين"
+      },
+      "choice": {
+        "fusionOnly": "Fusion فقط",
+        "fusionAndEmail": "Fusion والبريد",
+        "peopleChoose": "البريد، حسب اختيار كل شخص",
+        "alwaysEmail": "البريد دائمًا",
+        "alwaysEmailed": "يُرسل بالبريد دائمًا",
+        "emailFor": "البريد لـ {group}",
+        "turnedOff": "{count, plural, other {# أوقفوا البريد}}"
       }
     },
     "work": {
@@ -287,6 +319,11 @@
       "clearFilters": "مسح المرشحات",
       "searched": "لا نتائج لـ «{query}»."
     },
+    "toast": {
+      "close": "إغلاق",
+      "retry": "إعادة المحاولة",
+      "messages": "الرسائل"
+    },
     "tour": {
       "count": "{step} من {total}",
       "close": "إغلاق الجولة",
@@ -294,7 +331,9 @@
       "back": "رجوع",
       "nextTo": "التالي: {step}",
       "finish": "إنهاء الجولة",
-      "skip": "تخطٍّ"
+      "skip": "تخطٍّ",
+      "next": "التالي",
+      "done": "تم"
     },
     "logo": {
       "placeLogo": "ضع الشعار",
@@ -320,7 +359,7 @@
       "zoom": {
         "in": "تكبير",
         "out": "تصغير",
-        "fit": "ملاءمة الشاشة"
+        "fit": "اعرض الكل"
       }
     }
   }

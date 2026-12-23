@@ -322,6 +322,13 @@ export interface PeopleJobHistoryDto {
   rows: PeopleJobHistoryRowDto[];
 }
 
+/** A small photo in a batch; without data, this one is loaded on its own. */
+export interface EmployeeAvatarDto {
+  contentType: string | null;
+  /** Base64. */
+  data: string | null;
+}
+
 export interface EmployeePhotoDto {
   photoUrl: string | null;
 }
@@ -515,6 +522,7 @@ export interface WorkforceChangeDto {
   person: ChangePersonRef;
   createdBy: string | null;
   createdAt: string;
+  approvedAt?: string | null;
   note: string | null;
   details: WorkforceChangeDetails;
   /** Leave: the last day off (null = not known yet) and the first working day after it. */
@@ -784,6 +792,8 @@ export const corePeoplePaths = {
     `/corehr/employees/people/${encodeURIComponent(employeeKey)}/job-history`,
   photo: (employeeKey: string) =>
     `/corehr/employees/people/${encodeURIComponent(employeeKey)}/photo`,
+  avatars: (employeeKeys: readonly string[]) =>
+    `/corehr/employees/people/photos/avatars?${employeeKeys.map((key) => `keys=${encodeURIComponent(key)}`).join("&")}`,
   photoAddresses: (employeeIds: readonly string[]) =>
     `/corehr/employees/people/photos?${employeeIds.map((id) => `ids=${encodeURIComponent(id)}`).join("&")}`,
   documents: (employeeKey: string) =>
@@ -918,7 +928,10 @@ export function createCorePeopleApi(client: ApiClient) {
       client.get<PeopleJobHistoryDto>(corePeoplePaths.jobHistory(employeeKey), { signal }),
     /** Reads a `photoUrl` from any DTO; the API needs the bearer token, so an `<img src>` can't load it directly. */
     photo: (photoUrl: string, signal?: AbortSignal) =>
-      client.get<Blob>(photoUrl, { responseType: "blob", signal }),
+      client.get<Blob>(photoUrl, { responseType: "blob", signal, cache: "no-cache" }),
+    /** Small photos of up to 200 people by employee key; people without a photo, or outside the tenant, are absent. */
+    avatars: (employeeKeys: readonly string[]) =>
+      client.get<Record<string, EmployeeAvatarDto>>(corePeoplePaths.avatars(employeeKeys)),
     /** Photo addresses of up to 200 people by employee id; people without a photo, or outside the tenant, are absent. */
     photoAddresses: (employeeIds: readonly string[], signal?: AbortSignal) =>
       client.get<Record<string, string>>(corePeoplePaths.photoAddresses(employeeIds), { signal }),

@@ -24,10 +24,11 @@
     "dates": "{start} to {end}",
     "move": {
       "closePlanning": "Move to Execution",
-      "launchRound": "Start the review round",
+      "launchRound": "Open the reviews",
       "release": "Release results"
     },
-    "theRound": "The round ›"
+    "setUpReviews": "Set up reviews",
+    "finalResults": "Final results"
   },
   "NextStep": {
     "quietAsk": "{count, plural, one {person hasn't updated a goal in 30 days} other {people haven't updated a goal in 30 days}}",
@@ -68,13 +69,13 @@
     "planWith": "Your plan is with {name}",
     "reviewWith": "{name} is writing your review",
     "inDays": "{count, plural, =0 {Today} one {In # day} other {In # days}}",
-    "roundOpened": "The review round is open and people have been told",
-    "couldntOpen": "The round couldn't open.",
+    "roundOpened": "Reviews are open and people have been told",
+    "couldntOpen": "The reviews couldn't open.",
     "reviewsDue": "Reviews due {day}, {count, plural, =0 {today} one {in # day} other {in # days}}",
     "nudgeTheCount": "{count, plural, one {Nudge them} other {Nudge the #}}",
     "nudgedManagers": "{count, plural, one {Nudged # manager} other {Nudged # managers}}",
-    "toLookAt": "{count, plural, one {<em># review</em> waits} other {<em># reviews</em> wait}} on a look",
-    "lookAtThem": "Look at them",
+    "toLookAt": "{count, plural, one {<em># rating</em>} other {<em># ratings</em>}} to check before results go out",
+    "lookAtThem": "Open calibration",
     "resultsDueOut": "Results due out {day}",
     "releaseCount": "{count, plural, one {Release # result} other {Release # results}}",
     "canGetTheirYear": "{count, plural, one {<em># person</em> can get their year} other {<em># people</em> can get their year}}",
@@ -107,7 +108,7 @@
     "resultsOutToday": "{count, plural, one {# result} other {# results}} out today, each person and their manager told",
     "round": {
       "selfReviews": "Self-reviews open",
-      "everyone": "Everyone in the round",
+      "everyone": "Everyone reviewed",
       "peers": "Peers asked",
       "managers": "Managers write",
       "onceSelf": "Once a self-review is in",
@@ -120,8 +121,8 @@
     "release": {
       "ready": "Ready",
       "eachTold": "Each told when it goes out",
-      "afterALook": "After a look",
-      "flagged": "Calibration flagged them",
+      "afterALook": "After a check",
+      "flagged": "The rating needs a check first",
       "stillWriting": "Still writing",
       "follow": "They follow once written"
     },
@@ -159,7 +160,7 @@
       "writing": "being written",
       "notStarted": "not started"
     },
-    "roundOpenFor": "The review round is open for {count, plural, one {<em># person</em>} other {<em># people</em>}}",
+    "roundOpenFor": "Reviews are open for {count, plural, one {<em># person</em>} other {<em># people</em>}}",
     "toldThisMorning": "Everyone was told this morning",
     "reviewsStillWith": "{reviews, plural, one {<em># review</em>} other {<em># reviews</em>}} still with {managers, plural, one {# manager} other {# managers}}",
     "underWay": {
@@ -172,10 +173,10 @@
       "peersOfDeclined": "of {total}, {declined} declined",
       "written": "Reviews written",
       "toGo": "{count} to go",
-      "flagged": "Flagged so far",
+      "flagged": "Ratings to check so far",
       "calibrationOn": "Calibration on {day}",
       "checkedAsCame": "Checked as each came in",
-      "lookAt": "Look at them ›"
+      "lookAt": "Check them ›"
     }
   },
   "MovePreview": {
@@ -185,28 +186,28 @@
     "insteadOf": "Today instead of {day}",
     "title": {
       "closePlanning": "Move to Execution today",
-      "launchRound": "Start the review round today",
+      "launchRound": "Open the reviews today",
       "release": "Release results today"
     },
     "go": {
       "closePlanning": "Move to Execution",
-      "launchRound": "Start the round",
+      "launchRound": "Open the reviews",
       "release": "{count, plural, one {Release # result} other {Release # results}}"
     },
     "moved": {
       "closePlanning": "The year moved to Execution.",
-      "launchRound": "The review round started.",
+      "launchRound": "Reviews are open.",
       "release": "Results released."
     },
     "blocker": {
       "yearNotStarted": "The year hasn't started yet.",
-      "noDraftRound": "Draft the review round first; starting it moves the year to Review.",
+      "noDraftRound": "Prepare the reviews first; opening them moves the year to Review.",
       "nothingReady": "No review is ready to release yet."
     },
     "everyone": "Everyone",
     "approvedPlans": "Approved plans",
     "stillWriting": "Still writing or with a manager",
-    "everyoneInTheRound": "Everyone in the round",
+    "everyoneInTheRound": "Everyone reviewed",
     "managers": "Managers",
     "rows": {
       "updatesOpen": "Progress updates open on approved goals",
@@ -237,7 +238,7 @@
     "approved": "Approved",
     "stillPlanning": "Still planning",
     "updated": "Updated this month",
-    "notInRound": "Not in this round",
+    "notInRound": "No review open",
     "selfReview": "Writing their self-review",
     "yoursToWrite": "Yours to write",
     "reviewed": "Reviewed",
@@ -246,7 +247,7 @@
     "acknowledged": "Acknowledged",
     "closedWithoutResult": "Closed without a result",
     "andMore": "and {count} more",
-    "flaggedForALook": "Flagged for a look",
+    "flaggedForALook": "Ratings to check",
     "lastMonth": "Last month",
     "earlier": "Earlier",
     "never": "Never",
@@ -274,19 +275,19 @@
     "areOut": "{count, plural, one {<em># result</em> is out; the year is closed} other {<em># results</em> are out; the year is closed}}",
     "ready": "Ready as rated",
     "eachTold": "Each person and their manager told",
-    "toLookAt": "To look at",
-    "whenLookedAt": "Out once looked at",
-    "lookAt": "Look at {count}",
+    "toLookAt": "To check",
+    "whenLookedAt": "Out once checked",
+    "lookAt": "Check {count}",
     "stillWriting": "Still being written",
     "whenSubmitted": "Out when their manager submits",
     "setUpNextYear": "Set up next year",
     "notNow": "Not now",
-    "afterALook": "After a look",
+    "afterALook": "After a check",
     "lookedAtSplit": "{kept} kept, {changed} changed with a reason",
     "everyReviewIn": "Every review is in",
     "spread": "The final spread",
     "reaches": "Who it reaches",
-    "calibration": "Calibration: {looked} looked at, {changed} changed",
+    "calibration": "Calibration: {looked} checked, {changed} changed",
     "calibrationLink": "Calibration",
     "seeHowItEnded": "See the results",
     "released": "Released",
@@ -308,8 +309,8 @@
     "out": {
       "title": "{count, plural, one {# result is out} other {# results are out}}",
       "told": "Each person and their manager has been told by email and on Home.",
-      "lookedAtLabel": "Looked at in calibration",
-      "lookedAt": "{count}, {changed} changed",
+      "lookedAtLabel": "Changed in calibration",
+      "lookedAt": "{changed} of {count}",
       "writingLabel": "Still being written",
       "seeHow": "See the results"
     }
@@ -500,13 +501,13 @@
     "teamsWrite": "Each team lead writes their team's goal under these",
     "ideas": {
       "1": {
-        "title": "Certify every site to ISO 45001",
-        "unit": "4 milestones to certification",
+        "title": "Keep every site safe",
+        "unit": "4 milestones, the last one an audit",
         "milestones": {
-          "1": "Audit every site against the standard",
-          "2": "Train every site team",
-          "3": "Run the internal audit",
-          "4": "Pass the certification audit"
+          "1": "Check every site",
+          "2": "Train every team",
+          "3": "Fix what we found",
+          "4": "Pass the safety audit"
         }
       },
       "2": {
@@ -562,25 +563,39 @@
       "selfReview": "Writing their self-review",
       "withManager": "{dated, select, yes {Review with {manager} since {day}} other {Review with {manager}}}",
       "reviewed": "Reviewed",
-      "flagged": "Flagged for a look",
+      "flagged": "Rating to check",
       "released": "{dated, select, yes {Results out {day}, not read yet} other {Not read yet}}",
       "acknowledged": "{dated, select, yes {Acknowledged {day}} other {Acknowledged}}",
       "closed": "Closed without a result"
     }
   },
   "SetupTour": {
-    "from": "Setup guide: your first year",
-    "finished": "Your first year is set up",
-    "whenTitle": "When things happen",
-    "whenBody": "Goals, the check-in and reviews, each on its date. Move any of them.",
-    "whoTitle": "Who's in",
-    "whoBody": "Everyone, or the people you choose. New hires can join later.",
+    "name": "Year setup",
+    "finished": "Year setup tour finished",
+    "goalsPhaseTitle": "Goals",
+    "goalsPhaseBody": "When people write their plan and their manager approves it.",
+    "checkInTitle": "Check-in",
+    "checkInBody": "A mid-year talk about how it's going. You can drop it.",
+    "reviewsTitle": "Reviews",
+    "reviewsBody": "When people and managers look back on the year.",
+    "whenWait": "Press Next when ready",
+    "whoChartTitle": "Your whole company",
+    "whoChartBody": "Find someone, or click a person or a team.",
+    "whoPickedTitle": "Leave someone out",
+    "whoPickedBody": "Whoever you pick shows here. Leave them out, or bring them back.",
+    "whoCountTitle": "See who's in",
+    "whoCountBody": "The count follows your changes. Click a division to see it.",
+    "whoJoinersTitle": "People who join later",
+    "whoJoinersBody": "Choose if new hires join this year or wait for the next one.",
+    "whoWait": "Press Next when ready",
+    "goalsTitle": "Add company goals",
+    "goalsBody": "Every team can link to them.",
+    "goalsWait": "Press Next when ready",
     "launchTitle": "Launch the year",
-    "launchBody": "Everyone in gets their plan to write.",
-    "launchWait": "Use Launch",
-    "launched": "Launched",
-    "launchedNote": "Everyone in has their plan to write",
-    "name": "Year setup"
+    "launchBody": "Everyone taking part gets their plan.",
+    "launchWait": "Hold to launch",
+    "launched": "Year launched",
+    "launchedNote": "They can start their plans now."
   },
   "NoYear": {
     "dates": "{start} – {end}",
@@ -610,7 +625,9 @@
   "ReviewersToSettle": {
     "whoReviews": "Who reviews {names}?",
     "stillWaiting": "{count, plural, one {# person's review hasn't} other {# people's reviews haven't}} opened: choose who reviews",
-    "changedManager": "Moved from {recorded} to {suggested}",
+    "opensOnceChosen": "The review opens as soon as you choose",
+    "managerNow": "Manager now",
+    "managerBefore": "Manager before",
     "reviewerLeft": "{recorded} no longer works here",
     "nobody": "Nobody is set to review them",
     "addsView": "{recorded} is asked for a view too",

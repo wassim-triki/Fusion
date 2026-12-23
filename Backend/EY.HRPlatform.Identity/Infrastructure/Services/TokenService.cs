@@ -1,13 +1,11 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Features.AccessProfiles;
 using EY.HRPlatform.Identity.Features.Membership;
 using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.IdentityModel.Tokens;
 
 namespace EY.HRPlatform.Identity.Infrastructure.Services;
 
@@ -31,17 +29,20 @@ public interface ITokenService
 public class TokenService : ITokenService
 {
     private readonly IConfiguration _configuration;
+    private readonly AccessTokenSigningKey _signingKey;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IAccessProfileService _accessProfileService;
     private readonly ICustomerContextResolver _customerContextResolver;
 
     public TokenService(
         IConfiguration configuration,
+        AccessTokenSigningKey signingKey,
         UserManager<ApplicationUser> userManager,
         IAccessProfileService accessProfileService,
         ICustomerContextResolver customerContextResolver)
     {
         _configuration = configuration;
+        _signingKey = signingKey;
         _userManager = userManager;
         _accessProfileService = accessProfileService;
         _customerContextResolver = customerContextResolver;
@@ -124,23 +125,17 @@ public class TokenService : ITokenService
             claims.Add(new Claim(CustomClaimTypes.ViewerId, view.ViewerUserId.ToString()));
         }
 
-        // Step 5: Create the signing key from our secret
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(_configuration["Jwt:Secret"]!));
-
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        // Step 6: Build the token
+        // Step 5: Build the token
         var token = new JwtSecurityToken(
             issuer: _configuration["Jwt:Issuer"],
             audience: _configuration["Jwt:Audience"],
             claims: claims,
             expires: view?.ExpiresAt ?? DateTime.UtcNow.AddMinutes(
                 int.Parse(_configuration["Jwt:ExpirationInMinutes"]!)),
-            signingCredentials: credentials
+            signingCredentials: _signingKey.Credentials
         );
 
-        // Step 7: Serialize to string
+        // Step 6: Serialize to string
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 

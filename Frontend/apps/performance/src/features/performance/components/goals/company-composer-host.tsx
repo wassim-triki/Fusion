@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import type { CycleSummaryDto } from "@repo/api";
 import { Dialog, DialogContent, DialogTitle } from "@repo/ds/components/ui/dialog";
 import { useSaveStrategy, useStrategy } from "../../api/use-performance";

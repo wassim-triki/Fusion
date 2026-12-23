@@ -56,6 +56,30 @@ const nextConfig: NextConfig = {
     const coreUrl = process.env.CORE_MFE_URL || "http://localhost:3002";
     const platformUrl =
       process.env.PLATFORM_MFE_URL || "http://localhost:3007";
+    const performanceUrl =
+      process.env.PERFORMANCE_MFE_URL || "http://localhost:3004";
+    // Hosted, Fusion ships without Recruitment, Interview, Learning and Onboarding (B-547): their addresses are
+    // the shell's own "not found".
+    const otherModules = output
+      ? []
+      : [
+          {
+            source: "/interview/:path*",
+            destination: "http://localhost:3001/interview/:path*",
+          },
+          {
+            source: "/learning/:path*",
+            destination: "http://localhost:3003/learning/:path*",
+          },
+          {
+            source: "/recruitment/:path*",
+            destination: "http://localhost:3005/recruitment/:path*",
+          },
+          {
+            source: "/onboarding/:path*",
+            destination: "http://localhost:3006/onboarding/:path*",
+          },
+        ];
     // `/api/*` is intentionally NOT rewritten here. It is served by the explicit
     // proxy route handler (`src/app/api/[...path]/route.ts`), which preserves full
     // successful-proxy parity and attributes an unreachable Gateway as a typed 503
@@ -77,10 +101,6 @@ const nextConfig: NextConfig = {
         destination: `${platformUrl}/platform/:path*`,
       },
       {
-        source: "/interview/:path*",
-        destination: "http://localhost:3001/interview/:path*",
-      },
-      {
         source: "/core/:path*",
         destination: `${coreUrl}/core/:path*`,
       },
@@ -89,25 +109,14 @@ const nextConfig: NextConfig = {
         destination: `${coreUrl}/core/invite/:path*`,
       },
       {
-        source: "/learning/:path*",
-        destination: "http://localhost:3003/learning/:path*",
-      },
-      {
         source: "/performance/_next/:path*",
-        destination: "http://localhost:3004/performance/_next/:path*",
+        destination: `${performanceUrl}/performance/_next/:path*`,
       },
       {
         source: "/performance/:path*",
-        destination: "http://localhost:3004/performance/:path*",
+        destination: `${performanceUrl}/performance/:path*`,
       },
-      {
-        source: "/recruitment/:path*",
-        destination: "http://localhost:3005/recruitment/:path*",
-      },
-      {
-        source: "/onboarding/:path*",
-        destination: "http://localhost:3006/onboarding/:path*",
-      },
+      ...otherModules,
     ] };
   },
 };

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First-day Home: the setup, step by step</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ededf2,#1a1a21);--card:light-dark(#fff,#23232c);--inlay:light-dark(#f3f3f7,#2b2b35);--field:light-dark(#ececf1,#1c1c24);--ink:light-dark(#2e2e38,#f2f2f6);--dim:light-dark(#5f5f6e,#aaaab9);--line:light-dark(#e2e2ea,#33333f);--ok:light-dark(#0b7a53,#4fd3a0);--okbg:light-dark(#e3f3ec,#1d3a30);--co:#127a6c;--tint:color-mix(in oklab,var(--co) 11%,var(--card));--ring:color-mix(in oklab,var(--co) 30%,transparent);--serif:"Lora",Georgia,serif;--ease:cubic-bezier(.2,.7,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Geist",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+/* explorer chrome */
+.bar{position:sticky;top:0;z-index:20;background:light-dark(#2e2e38,#101015);color:#fff;padding:8px max(16px,calc(50vw - 590px));display:flex;gap:4px;align-items:center;overflow-x:auto}
+.bar button{flex:none;padding:10px 14px;border-radius:12px;color:#c6c6d2;font-size:14px}.bar button[aria-current=true]{background:#484856;color:#fff;font-weight:500}
+.bar .sp{flex:1}
+.wrap{max-width:1212px;margin:auto;padding:22px 16px 70px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:26px}
+.seg{display:flex;gap:3px;background:light-dark(#dfdfe7,#25252f);padding:4px;border-radius:16px;flex-wrap:wrap}
+.seg button{padding:9px 14px;border-radius:12px;font-weight:500;font-size:14px}.seg button[aria-pressed=true]{background:light-dark(#fff,#42424f)}
+.note{margin-top:34px;border-top:1px solid light-dark(#d3d3dd,#33333f);padding-top:18px;font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.note h3{font-size:14px;font-weight:600;margin-bottom:4px}.note ul{margin:0;padding-inline-start:18px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
+/* shared product bits */
+.card{background:var(--card);border-radius:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 18px;border-radius:14px;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;color:inherit;transition:transform .15s,background .2s}
+.btn:active{transform:scale(.97)}
+.go{background:var(--co);color:#fff}.go:hover{background:color-mix(in oklab,var(--co) 88%,#000)}
+.quiet{background:var(--inlay)}
+.line{box-shadow:inset 0 0 0 1px var(--line);background:var(--card)}
+.logo{display:inline-grid;place-items:center;background:var(--co);color:#fff;font:700 13px/1 "Geist";letter-spacing:.04em;border-radius:30%;flex:none;transition:background .35s}
+.face{width:32px;height:32px;border-radius:50%;background:light-dark(#e7e7ee,#383844);box-shadow:0 0 0 2px var(--card);display:inline-grid;place-items:center;font-size:11px;font-weight:600;color:light-dark(#4a4a58,#d0d0dc);flex:none}
+.stack{display:flex}.stack .face{margin-inline-start:-4px}.stack .face:first-child{margin:0}
+.h2{font:500 30px/1.15 var(--serif);letter-spacing:-.2px}
+.gc{display:grid;justify-items:center;padding:8px 0}
+.gc .n{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:8px 14px 8px 8px;box-shadow:0 0 0 1.5px var(--co)}
+.gc .n i{width:34px;height:34px;border-radius:50%;background:var(--inlay);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:600;color:var(--dim)}
+.gc .v{width:1.5px;height:22px;background:var(--line)}
+.gc .kids{display:flex;gap:14px;position:relative;padding-top:22px}
+.gc .kids::before{content:"";position:absolute;top:0;inset-inline:59px;height:1.5px;background:var(--line)}
+.gc .g{width:118px;height:46px;border-radius:16px;border:1.5px dashed light-dark(#c7c7d3,#4a4a58)}
+.file{display:inline-flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px var(--line);font-size:14px;font-weight:500}
+.xl{width:26px;height:30px;border-radius:5px;background:#1d6f42;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+/* mini pages: sized in em so one page draws at any scale */
+.pg{position:absolute;background:light-dark(#ededf2,#16161c);border-radius:.9em;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 1.6em 3em -1.4em rgb(10 10 30 / .38);font-family:"Geist";transition:transform .5s var(--ease),box-shadow .3s}
+.pg *{transition:background-color .35s,color .35s}
+.si{display:grid;grid-template-columns:1fr 1.05fr;height:100%}
+.si .l{background:var(--co);color:#fff;padding:2em 1.8em;display:flex;flex-direction:column;gap:.7em;position:relative;overflow:hidden}
+.si .l::after{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgb(255 255 255 / .4) 1px,transparent 1.5px);background-size:.6em .6em;mask-image:radial-gradient(closest-side at 85% 85%,black,transparent)}
+.si .l::before{content:"";position:absolute;width:14em;height:14em;border-radius:50%;inset-inline-end:-7em;bottom:-7em;background:rgb(255 255 255 / .08)}
+.si .l .logo{width:2.6em;height:2.6em;font-size:.85em;background:#fff;color:var(--co)}
+.si .l b{font:500 1.55em/1.1 var(--serif);margin-top:auto}.si .l i{font-style:normal;opacity:.85;font-size:.85em}
+.si .r{display:grid;place-items:center;padding:1.4em}
+.si form{background:var(--card);border-radius:.8em;padding:1.5em;width:100%;display:grid;gap:.55em;box-shadow:0 .4em 1.2em -.6em rgb(0 0 0 / .2)}
+.si form b{font:500 1.2em var(--serif);margin-bottom:.2em}
+.si .in{height:2.1em;border-radius:.45em;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;padding:0 .7em;font-size:.68em;color:var(--dim)}
+.si .sso{height:2.1em;border-radius:.45em;box-shadow:inset 0 0 0 1px var(--line);font-size:.68em;display:flex;align-items:center;justify-content:center;gap:.4em;font-weight:500}
+.si .or{display:flex;align-items:center;gap:.5em;font-size:.6em;color:var(--dim)}.si .or::before,.si .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.si .cta{height:2.2em;border-radius:.45em;background:var(--co);color:#fff;font-size:.7em;display:grid;place-items:center;font-weight:600}
+.hm{display:grid;grid-template-columns:20% 1fr;height:100%}
+.hm .sb{background:#25252e;padding:1.3em .9em;display:grid;align-content:start;gap:.35em;color:#c9c9d4;font-size:.68em}
+.hm .sb .me{display:flex;gap:.5em;align-items:center;margin-bottom:.9em;font-weight:700;color:#fff;font-size:1.05em}
+.hm .sb .me .logo{width:2em;height:2em;font-size:.62em}
+.hm .sb span{padding:.35em .6em;border-radius:.5em}.hm .sb span.on{background:var(--co);color:#fff}
+.hm .mn{padding:1.3em;display:grid;align-content:start;gap:.8em}
+.hm .band{background:var(--card);border-radius:.8em;padding:1.2em 1.3em;display:grid;grid-template-columns:auto 1fr;gap:.2em .9em;align-items:center}
+.hm .band .face{width:3em;height:3em;font-size:.8em;grid-row:span 2;box-shadow:none}
+.hm .band b{font:500 1.35em/1.1 var(--serif)}.hm .band small{font-size:.66em}
+.hm .yl{grid-column:1/3;height:.4em;border-radius:1em;background:var(--inlay);position:relative;margin-top:.7em}.hm .yl::before{content:"";position:absolute;inset:0 58% 0 0;background:var(--co);border-radius:1em}
+.hm .two{display:grid;grid-template-columns:1.3fr 1fr;gap:.8em}
+.hm .need{background:var(--card);border-radius:.8em;padding:1em 1.1em;display:grid;gap:.5em;font-size:.66em;align-content:start}
+.hm .need b{font:500 1.45em var(--serif)}.hm .need span{display:flex;justify-content:space-between;align-items:center;gap:.5em}
+.hm .need em{font-style:normal;background:var(--tint);color:var(--co);border-radius:.4em;padding:.15em .6em;font-weight:600}
+.hm .need .stack .face{width:2.4em;height:2.4em;font-size:.75em}
+.em{background:light-dark(#f3f3f7,#1d1d25);height:100%;display:grid;grid-template-rows:auto 1fr}
+.em .chrome{display:flex;align-items:center;gap:.6em;padding:.8em 1.1em;border-bottom:1px solid var(--line);font-size:.68em;background:var(--card)}
+.em .chrome .face{width:2.2em;height:2.2em;font-size:.8em;box-shadow:none}
+.em .chrome b{font-weight:600}
+.em .body{padding:1.3em;display:grid;place-items:center}
+.em .m{background:#fff;color:#2e2e38;border-radius:.8em;width:100%;padding:1.5em;display:grid;gap:.75em;justify-items:start}
+.em .m .logo{width:2.4em;height:2.4em;font-size:.75em}
+.em .m b{font:500 1.15em/1.2 var(--serif)}.em .m p{font-size:.7em;color:#4a4a58;margin:0}
+.em .m .cta{padding:.7em 1.2em;border-radius:.5em;background:var(--co);color:#fff;font-size:.68em;font-weight:600}
+/* the guide */
+.hello{display:flex;align-items:center;gap:18px;margin:4px 0 24px}
+.hello h1{font:500 40px/1.12 var(--serif);letter-spacing:-.4px}
+.guide{display:grid;grid-template-columns:292px minmax(0,1fr);overflow:hidden}
+.rail{padding:26px 16px 26px;border-inline-end:1px solid var(--line);display:grid;align-content:start;gap:2px;background:linear-gradient(var(--card),var(--card))}
+.rail .co{display:flex;gap:12px;align-items:center;padding:0 10px 22px}
+.rail .co b{font:500 19px/1.2 var(--serif)}
+.meter{display:flex;gap:4px;padding:0 10px 18px}.meter i{flex:1;height:5px;border-radius:5px;background:var(--inlay);transition:background .4s}.meter i.on{background:var(--ok)}
+.st{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 10px;border-radius:16px;width:100%;transition:background .2s}
+.st:hover{background:var(--inlay)}
+.st:not(:last-of-type)::after{content:"";position:absolute;inset-inline-start:24px;top:44px;bottom:-12px;width:2px;border-radius:2px;background:var(--line);transition:background .4s}
+.st.done::after{background:var(--ok)}
+.st .c{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1.5px light-dark(#c3c3cf,#55556a);color:var(--dim)}
+.st b{font:500 17px/1.25 var(--serif)}
+.st .res{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ok);margin-top:2px}
+.st .res .logo{width:16px;height:16px;font-size:5px}
+.st .res .sw-mini{width:10px;height:10px;border-radius:50%;background:var(--co)}
+.st[aria-current=step]{background:var(--tint)}.st[aria-current=step] .c{background:var(--co);color:#fff;box-shadow:0 0 0 4px var(--ring)}
+.st[aria-current=step] b{font-weight:600}
+.st.done .c{background:var(--ok);color:#fff;box-shadow:none}
+.st.just .c{animation:pop .6s var(--ease)}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.st .chev{opacity:0;color:var(--co);font-size:18px}.st[aria-current=step] .chev{opacity:1}
+.stage{position:relative;padding:30px 34px 34px;display:grid;gap:26px;align-content:start}
+.stage.enter>*{animation:rise .55s var(--ease) both}
+.stage.enter>*:nth-child(2){animation-delay:.07s}.stage.enter>*:nth-child(3){animation-delay:.14s}.stage.enter>*:nth-child(4){animation-delay:.21s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.head{display:flex;gap:16px;align-items:center}.head .acts{margin-inline-start:auto;display:flex;gap:8px}
+.k{font-size:13px;font-weight:600;margin-bottom:10px;display:block}
+/* brand */
+.brand{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
+.ctl{display:grid;gap:26px;padding-top:4px}
+.sws{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:34px;height:34px;border-radius:50%;position:relative;transition:transform .15s}
+.sw:hover{transform:scale(1.08)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.sw.add{box-shadow:inset 0 0 0 1.5px light-dark(#c3c3cf,#55556a);display:grid;place-items:center;color:var(--dim);font-size:18px}
+.logo-up{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px;border-radius:18px;background:var(--inlay);width:100%}
+.logo-up .logo{width:46px;height:46px;font-size:14px}
+.logo-up span{font-size:14px;font-weight:500;line-height:1.3}.logo-up em{display:block;font-style:normal;color:var(--co);font-weight:600}
+.lang{display:grid;gap:4px;background:var(--inlay);padding:4px;border-radius:16px}
+.lang button{padding:9px 12px;border-radius:12px;font-size:14px;font-weight:500;display:flex;justify-content:space-between}
+.lang button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0 / .12)}
+.lang button[aria-pressed=true]::after{content:"✓";color:var(--co);font-weight:700}
+.scene{position:relative;height:500px;border-radius:24px;background:var(--inlay);overflow:hidden}
+.scene::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,light-dark(rgb(0 0 0 / .07),rgb(255 255 255 / .06)) 1px,transparent 1.4px);background-size:16px 16px}
+.scene .pg.a{font-size:12px;width:64%;height:45%;inset-inline-start:4%;top:5%;z-index:2}
+.scene .pg.b{font-size:10.5px;width:58%;height:44%;inset-inline-end:4%;top:33%;z-index:1;transform:rotate(1deg)}
+.scene .pg.c{font-size:10.5px;width:40%;height:38%;inset-inline-start:7%;bottom:5%;z-index:3;transform:rotate(-1.2deg)}
+.scene .pg:hover{z-index:5;transform:translateY(-4px) rotate(0)}
+.scene .tag{position:absolute;z-index:6;font-size:12px;font-weight:600;background:var(--card);padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px rgb(0 0 0 / .12)}
+/* people */
+.people{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:stretch}
+.drop{min-height:420px;border-radius:24px;border:2px dashed light-dark(#c7c7d3,#4a4a58);display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:30px;transition:border-color .2s,background .2s}
+.drop:hover{border-color:var(--co);background:var(--tint)}
+.drop b{font:500 24px var(--serif)}
+.sheet{width:260px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 12px 28px -14px rgb(0 0 0 / .3);overflow:hidden;font-size:11px;text-align:start}
+.sheet .t{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1d6f42;color:#fff;font-weight:600;font-size:12px}
+.sheet table{border-collapse:collapse;width:100%}.sheet td,.sheet th{border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap;text-align:start}.sheet th{font-weight:600;background:var(--inlay)}
+.org{border-radius:24px;background:var(--inlay);display:grid;place-items:center;padding:26px 16px;position:relative;overflow:hidden}
+.org .gc .kids .col{display:grid;justify-items:center;gap:10px}
+.org .gc .g.s{width:90px;height:36px;opacity:.6}
+/* invite */
+.inv{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:30px;align-items:start}
+.count{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.count .n{font:500 64px/1 var(--serif);letter-spacing:-1px;color:var(--co)}
+.count span{font:500 20px var(--serif)}
+.facewall{display:flex;flex-wrap:wrap;gap:6px}
+.facewall .more{width:auto;padding:0 12px;border-radius:16px;font-size:12px}
+.poles{display:grid;gap:12px}
+.pole{display:grid;grid-template-columns:160px minmax(0,1fr) 36px;gap:14px;align-items:center;font-size:14px}
+.pole .b{height:10px;border-radius:10px;background:var(--inlay);overflow:hidden}.pole .b i{display:block;height:100%;background:var(--co);border-radius:10px;transform-origin:left;animation:grow .8s var(--ease) both}
+[dir=rtl] .pole .b i{transform-origin:right}
+@keyframes grow{from{transform:scaleX(0)}}
+.pole .n{text-align:end;font-weight:600}
+.when{display:flex;gap:3px;background:var(--inlay);padding:4px;border-radius:14px;width:max-content}
+.when button{padding:8px 14px;border-radius:10px;font-size:14px;font-weight:500}.when button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0 / .12)}
+.mailbox{position:relative;height:330px;border-radius:24px;background:var(--inlay);overflow:hidden}
+.mailbox .pg{font-size:13px;inset:22px 22px auto;height:286px}
+/* roles */
+.roles{display:grid;gap:12px}
+.role{display:grid;grid-template-columns:52px 190px minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 20px;border-radius:22px;background:var(--inlay)}
+.role .ic{width:52px;height:52px;border-radius:16px;background:var(--card);display:grid;place-items:center;color:var(--co)}
+.role b{font:500 21px/1.2 var(--serif)}
+.role .who{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;flex-wrap:wrap}
+.role .who strong{font-weight:600}
+/* year */
+.yr{display:grid;gap:10px}
+.flags{position:relative;height:52px}
+.flag{position:absolute;bottom:0;display:grid;gap:0;padding-inline-start:10px;border-inline-start:2px solid var(--fc);padding-bottom:4px}
+.flags.down .flag{top:0;bottom:auto;padding-top:4px;padding-bottom:0}
+.flag b{font:500 16px/1.2 var(--serif)}.flag span{font-size:13px;white-space:nowrap}
+.flag.end{border-inline-start:0;border-inline-end:2px solid var(--fc);padding-inline:0 10px;text-align:end}
+.track{position:relative;height:58px;border-radius:16px;background:var(--inlay)}
+.ph{position:absolute;top:5px;bottom:5px;border-radius:11px;display:flex;align-items:center;padding:0 14px;font-size:13.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;transform-origin:left;animation:grow .7s var(--ease) both}
+.months{display:grid;grid-template-columns:repeat(12,1fr);font-size:12.5px;color:var(--dim)}
+.yrsum{display:flex;gap:28px;flex-wrap:wrap;padding:18px 22px;border-radius:22px;background:var(--inlay)}
+.yrsum div{display:grid}.yrsum b{font:500 26px/1.1 var(--serif)}.yrsum span{font-size:14px}
+/* done */
+.ready{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.ready div{background:var(--inlay);border-radius:18px;padding:14px 16px;display:grid;gap:4px}
+.ready b{font:500 16px/1.2 var(--serif)}.ready span{font-size:14px;font-weight:600;color:var(--ok);display:flex;align-items:center;gap:6px}
+.ready .logo{width:16px;height:16px;font-size:5px}
+.big-done{font:500 38px/1.1 var(--serif);letter-spacing:-.3px}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 1.8s var(--ease) forwards}
+@keyframes fall{to{transform:translateY(620px) rotate(540deg);opacity:0}}
+/* today (current design, drawn from the code) */
+.now-h{font:500 36px/1.15 var(--serif);margin:6px 0 2px}.now-d{color:var(--dim);font-size:15px;margin-bottom:22px}
+.cur{background:var(--card);border-radius:28px;padding:24px 28px 28px;display:grid;gap:20px}
+.cur .co{display:flex;align-items:center;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.cur .co b{font:500 26px var(--serif)}.cur .co small{display:block;color:var(--dim);font-size:14px}
+.cur .ppl{margin-inline-start:auto;display:flex;align-items:center;gap:10px;background:var(--inlay);border-radius:16px;padding:10px 16px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;background:var(--inlay);font-size:14px;color:var(--dim)}
+.chip i{width:16px;height:16px;border-radius:50%;border:1.5px solid light-dark(#cfcfda,#4a4a58)}
+.chip.on{background:color-mix(in oklab,var(--co) 20%,var(--card));color:var(--co);font-weight:600}
+.chip.ok{color:var(--ink)}.chip.ok i{border:0;background:var(--co);color:#fff;display:grid;place-items:center;font-style:normal;font-size:10px}
+.ostep{background:var(--inlay);border-radius:28px;padding:26px 30px;display:flex;align-items:center;gap:16px}
+.ostep b{font:500 28px var(--serif);display:block}.ostep small{color:var(--dim);font-size:14px}
+.ostep .btn{margin-inline-start:auto}
+.recaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.recap{background:var(--card);border-radius:24px;padding:18px 20px;display:grid;gap:10px;align-content:start}
+.recap b{font:500 18px var(--serif)}.recap small{color:var(--dim);font-size:13px}
+.recap a{color:var(--co);font-weight:600;font-size:14px;text-decoration:none}
+.cdrop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;background:var(--inlay);border-radius:28px;padding:26px 30px}
+.cdrop .d{border:2px dashed light-dark(#c7c7d3,#4a4a58);border-radius:22px;padding:26px;display:grid;gap:10px;justify-items:center;text-align:center}
+
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="View">
+  <button data-view="new">New</button>
+  <button data-view="today">Today</button>
+  <button data-view="both">Both</button>
+  <span class="sp"></span>
+  <button id="theme">Dark</button>
+</nav>
+<div class="wrap">
+  <div class="pick"><div class="seg" id="steps"></div></div>
+  <main id="app"></main>
+  <div class="note">
+    <div><h3>What changed</h3><ul>
+      <li>The steps are one path: each tick fills the line to the next step, and what a step made stays under its name.</li>
+      <li>Each step shows what it makes before she does it: her pages in her colour, the chart her sheet will build, who gets the email, the roles with their people, the year on a line.</li>
+      <li>One button per step, saying what happens. Everything else is the step's own page, one link away.</li>
+    </ul></div>
+    <div><h3>Try</h3><ul>
+      <li>Walk it with each step's main button, or jump with the row above.</li>
+      <li>Your brand: a colour or a language changes all three pages and every step after.</li>
+      <li>Both: today's screen above, the new one under it. Dark in the top bar.</li>
+    </ul></div>
+  </div>
+</div>
+<script>
+const COLORS=["#127a6c","#1d4ed8","#7c3aed","#c2410c","#be123c","#0f172a"];
+const T={
+ en:{signIn:"Sign in",good:"Good to see you.",ms:"Continue with Microsoft",gg:"Continue with Google",or:"or",mail:"Work email",cont:"Continue",morning:"Good morning, Lina",year:"FY2027's goals are running",needs:"Needs you",n1:"Update your goal",n2:"Get ready for your 1:1",go:"Open",around:"New this week",home:"Home",ins:"Insights",core:"Core HR",perf:"Performance",from:"TMS Consult R1",subject:"Welcome to TMS Consult R1",intro:"Lina, your team is on Fusion. Set a password to join them.",setup:"Set up your account"},
+ fr:{signIn:"Se connecter",good:"Ravi de vous revoir.",ms:"Continuer avec Microsoft",gg:"Continuer avec Google",or:"ou",mail:"E-mail professionnel",cont:"Continuer",morning:"Bonjour, Lina",year:"Les objectifs de FY2027 sont en cours",needs:"Pour vous",n1:"Mettez à jour votre objectif",n2:"Préparez votre 1:1",go:"Ouvrir",around:"Arrivés cette semaine",home:"Accueil",ins:"Analyses",core:"RH",perf:"Performance",from:"TMS Consult R1",subject:"Bienvenue chez TMS Consult R1",intro:"Lina, votre équipe est sur Fusion. Choisissez un mot de passe pour la rejoindre.",setup:"Configurer mon compte"},
+ ar:{signIn:"تسجيل الدخول",good:"سعداء برؤيتك.",ms:"المتابعة باستخدام Microsoft",gg:"المتابعة باستخدام Google",or:"أو",mail:"البريد المهني",cont:"متابعة",morning:"صباح الخير، لينا",year:"أهداف FY2027 قيد التنفيذ",needs:"بانتظارك",n1:"حدّث هدفك",n2:"استعد لاجتماعك الثنائي",go:"افتح",around:"وصلوا هذا الأسبوع",home:"الرئيسية",ins:"التحليلات",core:"الموارد البشرية",perf:"الأداء",from:"TMS Consult R1",subject:"مرحبًا بك في TMS Consult R1",intro:"لينا، فريقك على Fusion. اختر كلمة مرور للانضمام إليه.",setup:"إعداد حسابك"}
+};
+const STEPS=[["brand","Your brand"],["people","Your people"],["invite","Invite"],["roles","Who does what"],["year","Your first year"]];
+const KEYS=[...STEPS.map(x=>x[0]),"done"];
+const POLES=[["Buildings",74],["Infrastructure",61],["Water and environment",43],["Industry",38],["Support",31]];
+const NAMES=["Karim Ben Salah","Yasmine Hamdi","Ines Ayari","Amel Jaziri","Omar Hamdi","Rania Mejri","Sami Trabelsi","Fatma Dhieb","Oussama Gharbi","Wiem Chebil","Rym Bouslama","Riadh Ghanmi","Emna Khelil","Mehdi Sassi","Sarra Mansour","Hichem Ayadi","Nour Ben Ali","Walid Jebali","Hela Brahmi","Anis Kefi","Mariem Zouari","Bilel Ferchichi"];
+let s={view:"new",st:"brand",color:COLORS[0],lang:"en",when:"now"};
+let prevSt=null, just=null;
+const dir=l=>l==="ar"?"rtl":"ltr";
+const ini=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("");
+const face=n=>`<span class="face" title="${n}">${ini(n)}</span>`;
+const logo=(px,fs)=>`<span class="logo" style="width:${px}px;height:${px}px;font-size:${fs||px*.32}px">TMS</span>`;
+const ms=`<svg width="1em" height="1em" viewBox="0 0 18 18"><rect width="8.5" height="8.5" fill="#f25022"/><rect x="9.5" width="8.5" height="8.5" fill="#7fba00"/><rect y="9.5" width="8.5" height="8.5" fill="#00a4ef"/><rect x="9.5" y="9.5" width="8.5" height="8.5" fill="#ffb900"/></svg>`;
+const gg=`<svg width="1em" height="1em" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.5-1.8.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.9 10.7a5.4 5.4 0 0 1 0-3.4V5H.9a9 9 0 0 0 0 8z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.4L15 2.4A9 9 0 0 0 .9 5l3 2.3C4.6 5.2 6.6 3.6 9 3.6z"/></svg>`;
+const idx=k=>KEYS.indexOf(k);
+const isDone=k=>idx(k)<idx(s.st);
+function signin(){const t=T[s.lang];return `<div class="si" dir="${dir(s.lang)}"><div class="l"><span class="logo">TMS</span><b>TMS Consult R1</b><i>${t.good}</i></div><div class="r"><form><b>${t.signIn}</b><div class="sso">${ms}${t.ms}</div><div class="sso">${gg}${t.gg}</div><div class="or">${t.or}</div><div class="in">${t.mail}</div><div class="cta">${t.cont}</div></form></div></div>`}
+function home(){const t=T[s.lang];return `<div class="hm" dir="${dir(s.lang)}"><div class="sb"><span class="me"><span class="logo">TMS</span>TMS</span><span class="on">${t.home}</span><span>${t.ins}</span><span>${t.core}</span><span>${t.perf}</span></div><div class="mn"><div class="band">${face("Lina Saidi")}<b>${t.morning}</b><small>${t.year}</small><div class="yl"></div></div><div class="two"><div class="need"><b>${t.needs}</b><span>${t.n1}<em>${t.go}</em></span><span>${t.n2}<em>${t.go}</em></span></div><div class="need"><b>${t.around}</b><span class="stack">${NAMES.slice(3,7).map(face).join("")}</span></div></div></div></div>`}
+function email(){const t=T[s.lang];return `<div class="em" dir="${dir(s.lang)}"><div class="chrome">${logo(22,7)}<b>${t.from}</b></div><div class="body"><div class="m"><span class="logo">TMS</span><b>${t.subject}</b><p>${t.intro}</p><span class="cta">${t.setup}</span></div></div></div>`}
+const next=label=>`<button class="btn go" data-next>${label}</button>`;
+const link=label=>`<a class="btn line" href="#">${label}</a>`;
+const head=(title,acts)=>`<div class="head"><h2 class="h2">${title}</h2><div class="acts">${acts}</div></div>`;
+const LANGS={en:"English",fr:"Français",ar:"العربية"};
+const RESULT={
+ brand:()=>`<span class="logo">TMS</span><span class="sw-mini"></span>${LANGS[s.lang]}`,
+ people:()=>`248 people`, invite:()=>`247 invited`, roles:()=>`3 roles`, year:()=>`FY2027`};
+function rail(){const n=STEPS.filter(([k])=>isDone(k)).length;return `<nav class="rail"><div class="co">${logo(44)}<b>TMS Consult R1</b></div>
+ <div class="meter">${STEPS.map((_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</div>
+ ${STEPS.map(([k,l],i)=>{const d=isDone(k);return `<button class="st${d?" done":""}${k===just?" just":""}" data-go="${k}" ${k===s.st?'aria-current="step"':""}><span class="c">${d?"✓":i+1}</span><span><b>${l}</b>${d?`<span class="res">${RESULT[k]()}</span>`:""}</span><span class="chev">›</span></button>`}).join("")}</nav>`}
+const ICON={
+ hr:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.3c2.3.1 4 1.6 4.5 4.2"/></svg>`,
+ mgr:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-4h12v4"/></svg>`,
+ adm:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>`};
+const STAGE={
+ brand:()=>`${head("Your brand",link("Words, cover and sidebar")+next("Save for everyone at TMS Consult R1"))}
+  <div class="brand">
+   <div class="ctl">
+    <div><span class="k">Colour</span><div class="sws">${COLORS.map(c=>`<button class="sw" style="background:${c}" aria-label="${c}" aria-pressed="${c===s.color}" data-color="${c}"></button>`).join("")}<button class="sw add" aria-label="Another colour">+</button></div></div>
+    <div><span class="k">Logo</span><button class="logo-up"><span class="logo">TMS</span><span>tms-consult.png<em>Change</em></span></button></div>
+    <div><span class="k">Language</span><div class="lang">${Object.entries(LANGS).map(([k,v])=>`<button data-lang="${k}" aria-pressed="${k===s.lang}">${v}</button>`).join("")}</div></div>
+   </div>
+   <div class="scene"><div class="pg a">${signin()}</div><div class="pg b">${home()}</div><div class="pg c">${email()}</div></div>
+  </div>`,
+ people:()=>`${head("Your people",link("Template")+link("Build by hand"))}
+  <div class="people">
+   <div class="drop">
+    <div class="sheet"><div class="t"><span class="xl" style="width:18px;height:20px;font-size:7px;background:#fff;color:#1d6f42">X</span>Effectif.xlsx</div><table><tr><th>Nom</th><th>Prénom</th><th>Poste</th><th>Manager</th></tr><tr><td>Ben Salah</td><td>Karim</td><td>Ingénieur</td><td>Y. Hamdi</td></tr><tr><td>Ayari</td><td>Ines</td><td>Cheffe de projet</td><td>N. Ferjani</td></tr><tr><td>Mejri</td><td>Rania</td><td>Comptable</td><td>…</td></tr></table></div>
+    <b>Drop your spreadsheet here</b>
+    <button class="btn go" data-next>Choose the spreadsheet</button>
+   </div>
+   <div class="org"><div class="gc"><div class="n"><i>NF</i><span><b style="font-weight:600">Nadia Ferjani</b><br><span style="font-size:13px">HR Manager</span></span></div><div class="v"></div>
+    <div class="kids">${[0,1,2].map(()=>`<div class="col"><div class="g"></div><div class="g s"></div><div class="g s" style="opacity:.35"></div></div>`).join("")}</div></div></div>
+  </div>`,
+ invite:()=>`${head("Invite",link("Choose who")+next(s.when==="now"?"Invite 247 people now":"Invite 247 people on 4 January"))}
+  <div class="inv">
+   <div style="display:grid;gap:24px">
+    <div class="count"><span class="n">247</span><span>people are in, ready to invite</span></div>
+    <div class="facewall">${NAMES.slice(0,20).map(face).join("")}<span class="face more">+227</span></div>
+    <div class="poles">${POLES.map(([p,n],i)=>`<div class="pole"><span>${p}</span><span class="b"><i style="width:${n/74*100}%;animation-delay:${.15+i*.06}s"></i></span><span class="n">${n}</span></div>`).join("")}</div>
+    <div class="when"><button data-when="now" aria-pressed="${s.when==="now"}">Now</button><button data-when="date" aria-pressed="${s.when==="date"}">On 4 January</button></div>
+   </div>
+   <div class="mailbox"><div class="pg">${email()}</div></div>
+  </div>`,
+ roles:()=>`${head("Who does what",link("All roles")+next("Keep these roles"))}
+  <div class="roles">
+   <div class="role"><span class="ic">${ICON.hr}</span><b>HR</b><span class="who">${face("Nadia Ferjani")}Nadia Ferjani</span><button class="btn line" style="min-height:38px">Add someone</button></div>
+   <div class="role"><span class="ic">${ICON.mgr}</span><b>Managers</b><span class="who"><span class="stack">${NAMES.slice(0,8).map(face).join("")}</span><span><strong>31 managers</strong>, everyone with someone reporting to them</span></span><span></span></div>
+   <div class="role"><span class="ic">${ICON.adm}</span><b>Administrators</b><span class="who">${face("Nadia Ferjani")}Nadia Ferjani</span><button class="btn line" style="min-height:38px">Add someone</button></div>
+  </div>`,
+ year:()=>{
+  const ph=[["Plans",0,1,"#5b6474"],["Goals running",1,6,"var(--co)"],["",6,6.5,"#7446c4"],["Goals running",6.5,10,"var(--co)"],["Reviews",10,11.4,"#a8620c"],["",11.4,12,"#0b7a53"]];
+  const pc=m=>`${m/12*100}%`;
+  return `${head("Your first year",link("Change the dates")+next("Set up FY2027"))}
+  <div class="yr">
+   <div class="flags"><div class="flag" style="--fc:#5b6474;inset-inline-start:${pc(0)}"><b>Plans</b><span>4 to 29 Jan</span></div><div class="flag" style="--fc:#a8620c;inset-inline-start:${pc(10)}"><b>Reviews</b><span>1 Nov to 11 Dec</span></div></div>
+   <div class="track">${ph.map(([n,a,b,c],i)=>`<span class="ph" style="inset-inline-start:calc(${pc(a)} + 3px);width:calc(${pc(b-a)} - 6px);background:${c};animation-delay:${i*.07}s">${n}</span>`).join("")}</div>
+   <div class="months">${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map(m=>`<span>${m}</span>`).join("")}</div>
+   <div class="flags down"><div class="flag" style="--fc:#7446c4;inset-inline-start:${pc(6)}"><b>Check-in</b><span>1 to 14 Jul</span></div><div class="flag end" style="--fc:#0b7a53;inset-inline-end:0"><b>Results</b><span>From 14 Dec</span></div></div>
+  </div>
+  <div class="yrsum"><div><b>248</b><span>people in the year</span></div><div><b>31</b><span>managers reviewing</span></div><div><b>5</b><span>departments</span></div></div>`},
+ done:()=>`<div class="head"><h2 class="big-done">TMS Consult R1 is ready</h2><div class="acts">${next("Go to your Home")}</div></div>
+  <div class="ready">${STEPS.map(([k,l])=>`<div><b>${l}</b><span>${RESULT[k]()}</span></div>`).join("")}</div>
+  <div class="scene" style="height:360px"><div class="pg a" style="font-size:12px;width:62%;height:78%;top:9%">${home()}</div><div class="pg b" style="top:14%;height:64%">${signin()}</div></div>`
+};
+function confetti(){const cs=["var(--co)","#f59e0b","#7c3aed","#0b7a53","#e11d48","#0ea5e9"];return `<div class="confetti">${Array.from({length:46},(_,i)=>`<i style="left:${(i*37)%100}%;background:${cs[i%cs.length]};animation-delay:${(i%9)*.06}s;transform:rotate(${i*29}deg)"></i>`).join("")}</div>`}
+function newView(){
+ const entering=prevSt!==s.st;
+ return `<div class="hello">${logo(56)}<h1>Welcome to TMS Consult R1, Nadia</h1></div><section class="card guide">${rail()}<div class="stage${entering?" enter":""}">${STAGE[s.st]()}${s.st==="done"&&entering?confetti():""}</div></section>`}
+/* today, drawn from setup-guide.tsx, setup-recap.tsx and the messages */
+const CUR={
+ brand:["Your brand","Your logo, colour, words and language, on every page","Make it yours"],
+ invite:["247 people are in. Invite them","Who signs in, and from when","Invite people"],
+ roles:["Choose who does what","HR, managers and administrators","Choose roles"],
+ year:["Your first year","When goals, check-ins and reviews happen","Set up the year"]};
+function todayView(){
+ const ppl=idx(s.st)>idx("people");
+ const chips=STEPS.map(([k,l])=>isDone(k)?`<span class="chip ok"><i>✓</i>${l}</span>`:k===s.st?`<span class="chip on">${l}</span>`:`<span class="chip"><i></i>${l}</span>`).join("");
+ let open="";
+ if(s.st==="people")open=`<div class="cdrop"><div class="d"><b style="font:500 22px var(--serif)">Bring your people in</b><small style="color:var(--dim)">Excel or CSV</small><span class="btn go">Choose the spreadsheet</span><span style="font-size:14px;color:var(--co);font-weight:600">Template · Build by hand</span></div><div class="gc"><div class="n"><i>NF</i><span><b style="font-weight:600">You</b></span></div><div class="v"></div><div class="kids"><div class="g"></div><div class="g"></div><div class="g"></div></div></div></div>`;
+ else if(CUR[s.st]){const [a,b,c]=CUR[s.st];open=`<div class="ostep"><div><b>${a}</b><small>${b}</small></div><span class="btn go">${c}</span></div>`}
+ const rec=[];
+ if(isDone("brand"))rec.push(`<div class="recap"><b>Your brand</b><div class="pg" style="height:110px;font-size:8px">${signin()}</div><small>Sign-in · Emails · Sidebar</small><a href="#">Open the brand</a></div>`);
+ if(isDone("people"))rec.push(`<div class="recap"><b>Your people</b><span class="stack">${NAMES.slice(0,6).map(face).join("")}</span><small>5 units · 38 jobs</small><a href="#">Open the org chart</a></div>`);
+ if(isDone("invite"))rec.push(`<div class="recap"><b>Invite</b><small>Live · Sent 247 · 0 joined</small><a href="#">See who is invited</a></div>`);
+ return `<h1 class="now-h">Welcome to TMS Consult R1, Nadia</h1><p class="now-d">Friday 18 December</p>
+ <section class="cur"><div class="co">${logo(70)}<span><b>TMS Consult R1</b><small>English · Tunis · Mon–Fri</small></span><span class="ppl">${ppl?`<span class="stack">${NAMES.slice(0,4).map(face).join("")}</span>248 people`:`${face("Nadia Ferjani")}1 person`}</span></div>
+ <div class="chips">${chips}</div>${open}</section>
+ ${s.st==="done"?`<p style="margin-top:14px;color:var(--dim)">(Every step done: the guide leaves Home.)</p>`:""}
+ ${rec.length?`<div class="recaps">${rec.join("")}</div>`:""}`}
+
+function render(){
+ document.documentElement.style.setProperty("--co",s.color);
+ document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-current",b.dataset.view===s.view));
+ document.getElementById("steps").innerHTML=KEYS.map((k,i)=>`<button data-go="${k}" aria-pressed="${k===s.st}">${k==="done"?"All done":`${i+1} · ${STEPS[i][1]}`}</button>`).join("");
+ const a=document.getElementById("app");
+ a.innerHTML=s.view==="new"?newView():s.view==="today"?todayView():`<p class="lbl">Today</p>${todayView()}<p class="lbl" style="margin-top:48px">New</p>${newView()}`;
+ prevSt=s.st; just=null;
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button,a");if(!b)return;
+ if(b.tagName==="A")e.preventDefault();
+ const d=b.dataset;
+ if(d.view){s.view=d.view;prevSt=null}else if(d.go)s.st=d.go;else if(d.color)s.color=d.color;else if(d.lang)s.lang=d.lang;else if(d.when)s.when=d.when;
+ else if("next" in d){just=s.st;s.st=KEYS[Math.min(idx(s.st)+1,KEYS.length-1)]}
+ else if(b.id==="theme"){const r=document.documentElement,dk=r.dataset.theme!=="dark";r.dataset.theme=dk?"dark":"light";b.textContent=dk?"Light":"Dark";return}
+ else return;
+ render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useTranslations } from "next-intl";
 import { newClientId, type DirectoryPersonDto } from "@repo/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@repo/ds/components/ui/dialog";
@@ -175,7 +175,7 @@ export function PraiseComposer({ to, onClose }: { to?: Person; onClose: () => vo
           </div>
           {give.error ? <p className="type-body text-destructive" role="alert">{give.error.message}</p> : null}
         </div>
-        <div className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-popover px-6 pt-1 pb-6">
+        <div data-bottom-bar className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-popover px-6 pt-1 pb-6">
           <span className="inline-flex items-center gap-2 type-body text-foreground">
             <Users className="size-4 text-muted-foreground" aria-hidden />
             {t("everyoneSees")}

@@ -619,6 +619,9 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("ObjectiveId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("OwnerEmployeeId")
                         .HasColumnType("uuid");
 

@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   /** Leila: an employee with Core HR and Performance, no team, no HR rights. */
   manager: false,
   hr: false,
+  yearAdmin: false,
   started: [] as string[],
 }));
 vi.mock("@repo/api/query", async (original) => ({
@@ -61,7 +62,7 @@ vi.mock("../module-navigation", () => ({
   }),
   usePerformancePages: () => ({
     items: [
-      { href: "/" },
+      ...(mocks.yearAdmin ? [{ href: "/" }] : []),
       { href: "/goals" },
       { href: "/one-on-ones" },
       { href: "/feedback" },
@@ -99,6 +100,7 @@ beforeEach(() => {
   };
   mocks.manager = false;
   mocks.hr = false;
+  mocks.yearAdmin = false;
   mocks.started = [];
   setTourBoard({ here: ["core.people"], offer: null, running: null });
   assign.mockReset();
@@ -121,7 +123,7 @@ const openHelp = () => {
 it("lists the tours of the person's pages, this page's first, those seen ticked", () => {
   const help = openHelp();
   expect(within(help).getByText("Learn Fusion")).toBeTruthy();
-  expect(within(help).getByText("1 of 5 seen")).toBeTruthy();
+  expect(within(help).getByText("1 of 6 seen")).toBeTruthy();
   const here = within(help).getByRole("group", { name: "On this page" });
   expect(
     within(here).getByRole("button", { name: /People.*Show me around/ })
@@ -143,6 +145,17 @@ it("lists the tours of the person's pages, this page's first, those seen ticked"
     "Settings",
     "Change someone's manager",
     "Your team's year",
+    "Year setup",
   ])
     expect(within(help).queryByText(name)).toBeNull();
+});
+
+it("restarts year setup from Help on the setup page", () => {
+  mocks.yearAdmin = true;
+  mocks.guidance.toursOff = true;
+  setTourBoard({ here: ["performance.year-setup"] });
+  const help = openHelp();
+  const here = within(help).getByRole("group", { name: "On this page" });
+  fireEvent.click(within(here).getByRole("button", { name: /Year setup.*Show me around/ }));
+  expect(mocks.started).toEqual(["performance.year-setup"]);
 });

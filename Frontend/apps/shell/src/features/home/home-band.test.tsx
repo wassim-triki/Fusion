@@ -70,9 +70,8 @@ describe("Home's band (D-148)", () => {
       { id: "1", module: "performance", kind: "plan-decision", title: "Tarek sent their plan", href: "/p", subject: { displayName: "Tarek Ayari", employeeId: "tarek" } },
     ] as FusionWorkItem[];
     view(<ReportsCorner work={work} performance day={day} />);
-    expect(screen.getByText("Sami Ben Youssef")).toBeTruthy();
-    expect(screen.getByText("Amira Khelifi")).toBeTruthy();
-    expect(screen.getByText("You")).toBeTruthy();
+    expect(screen.getByText("Sami, your manager")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /You/ }).getAttribute("href")).toBe("/core/profile");
     const fares = screen.getByRole("link", { name: /Fares/ });
     expect(fares.getAttribute("href")).toBe("/core/people/E-fares");
     expect(fares.textContent).toContain("2 off track");

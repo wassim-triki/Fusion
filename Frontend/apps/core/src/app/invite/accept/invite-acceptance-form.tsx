@@ -339,7 +339,7 @@ function AcceptanceForm({
   }
 
   return (
-    <InvitationFrame company={company} companyName={invite.tenantName || null}>
+    <InvitationFrame company={company} companyName={invite.tenantName || null} team={invite.team ?? null}>
       <form onSubmit={submit} noValidate>
         <InvitationHeading
           join
@@ -458,7 +458,7 @@ function AcceptanceForm({
             ) : null}
           </Field>
 
-          <Button
+          <Button pending={pending}
             type="submit"
             size="lg"
             disabled={pending || !canSubmit}

@@ -4,7 +4,7 @@ import { tourStepDone } from "@repo/auth";
 import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { QuickPicks } from "@repo/ds/choice";
 import { Button, DatePicker, DateRangePicker, PersonAvatar, Skeleton, Spinner, Textarea, cn } from "@repo/ds";
 import { RecordPanelHeader, StatusBadge } from "@repo/ds/shell";
@@ -12,19 +12,20 @@ import { useFormat } from "@repo/ds/lib/use-format";
 import type {
   ChangeApprovalType,
   ChangePersonRef,
+  ChangeRequestActorRef,
   ManagerOptionDto,
   PeopleProfileDto,
   WorkforceChangeDto,
 } from "@repo/api";
 import { ArrowRight, Sparkles, Undo2 } from "@repo/ds/icons";
-import { useCompanyWorkWeek } from "@repo/api/query";
+import { useCompanyWorkWeek, usePhotoByKey } from "@repo/api/query";
 import { useRefusal } from "@/i18n/words";
 import { JobPicker, PlacePicker } from "@/features/catalog/components/catalog-pickers";
 import { useCompanyLists, useJobMutations, useJobs } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";
 import { usePeopleProfile } from "../api/use-people";
 import { ManagerPicker, OrganizationPicker, flattenOrg } from "../components/workforce-pickers";
-import { Monogram } from "../components/workforce-ui";
+import { Monogram, PersonFace } from "../components/workforce-ui";
 import {
   useApprovalSettings,
   useCancelChange,
@@ -42,6 +43,8 @@ export type ChangeKind = "job" | "end" | "start" | "leave";
 export interface ChangeDraft {
   managerKey: string | null;
   teamManagerKey: string | null;
+  /** The day it would take effect. */
+  date: string;
 }
 
 const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -66,8 +69,8 @@ export function ChangePanel({
   initialManagerKey?: string | null;
   onClose: () => void;
   onDraft?: (draft: ChangeDraft) => void;
-  /** A job change was saved: the chart keeps its preview until it reads the change back. */
-  onSaved?: () => void;
+  /** A job change was saved, or `asked` for when it waits for approval; the chart keeps a saved one's preview until it reads it back. */
+  onSaved?: (asked: boolean) => void;
   /** Opens a change the person already has (a picked date clashes with it). */
   onOpenChange?: (change: WorkforceChangeDto) => void;
 }) {
@@ -127,7 +130,7 @@ function JobForm({
   initialManagerKey: string | null;
   onClose: () => void;
   onDraft?: (draft: ChangeDraft) => void;
-  onSaved?: () => void;
+  onSaved?: (asked: boolean) => void;
   onOpenChange?: (change: WorkforceChangeDto) => void;
   reportingOnly: boolean;
 }) {
@@ -230,8 +233,9 @@ function JobForm({
     onDraft?.({
       managerKey: managerChanged ? (noManager ? null : chosen?.employeeKey ?? null) : current?.employeeKey ?? null,
       teamManagerKey: teamShown && teamStays ? (teamManager?.employeeKey ?? current?.employeeKey ?? null) : null,
+      date,
     });
-  }, [onDraft, managerChanged, noManager, chosen, current, teamShown, teamStays, teamManager]);
+  }, [onDraft, managerChanged, noManager, chosen, current, teamShown, teamStays, teamManager, date]);
 
   // A new change has to come after the last one already planned for the person (the server says the same on save).
   const latest = person.comingUp
@@ -317,9 +321,11 @@ function JobForm({
     };
     try {
       let done: string | null = null;
+      let asked = false;
       if (proposes) {
         const result = await propose.mutateAsync({ job: request, description: said.trim() || null });
         if (result.request) {
+          asked = true;
           done = t("request.sent", { name: firstName(person.identity.displayName) });
           toast.success(done);
         } else if (result.change) done = announce(result.change);
@@ -330,7 +336,7 @@ function JobForm({
       }
       // Ask Fusion's how-to waits on this (B-521).
       tourStepDone(CORE_SPOTS.personChange, { item: done ?? undefined });
-      onSaved?.();
+      onSaved?.(asked);
       onClose();
     } catch (caught) {
       setError(refusal(caught, t("failed")));
@@ -407,8 +413,8 @@ function JobForm({
               ) : null}
               {/* The move first (B-640 A): who they leave, who they join, from when. */}
               {managerChanged && chosen && current && !noManager ? (
-                <MovePicture from={current.displayName} fromUnit={work?.organizationName ?? null} to={chosen.displayName} toUnit={unitChanged ? unit!.name : null}
-                  who={person.identity.displayName} date={date} drafted={byAi.has("manager")} />
+                <MovePicture from={current} fromUnit={work?.organizationName ?? null} to={chosen} toUnit={unitChanged ? unit!.name : null}
+                  who={person.identity} date={date} drafted={byAi.has("manager")} />
               ) : null}
 
               {managerChanged || open === "manager" ? (
@@ -441,7 +447,7 @@ function JobForm({
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-inlay py-1.5 pe-1.5 ps-3">
                     <span className="min-w-0 type-meta">{t.rich("facts.missingJob", { title: missingJob, b })}</span>
                     {rights.jobs ? (
-                      <Button writes type="button" size="sm" variant="outline" disabled={jobMutations.create.isLoading} onClick={() => void addMissingJob()}>
+                      <Button pending={jobMutations.create.isLoading} writes type="button" size="sm" variant="outline" disabled={jobMutations.create.isLoading} onClick={() => void addMissingJob()}>
                         {t("facts.addJob")}
                       </Button>
                     ) : <span className="type-meta text-muted-foreground">{t("facts.askForJob")}</span>}
@@ -792,7 +798,7 @@ function EndForm({ person, editing, onClose }: { person: PeopleProfileDto; editi
       </div>
       <ApplyFooter blocked={null} date={lastDay} title={t("summary.lastDayPlain", { date: format.date(lastDay, { weekday: true }) })}
         sub={toMove.length ? t("summary.reportsMovePlain", { count: toMove.length, date: format.date(boundary) }) : null}>
-        <Button writes type="button" variant="destructive" disabled={missing || preview.isLoading || endEmployment.isLoading || editChange.isLoading} onClick={() => void save()}>
+        <Button pending={endEmployment.isLoading || editChange.isLoading} writes type="button" variant="destructive" disabled={missing || preview.isLoading || endEmployment.isLoading || editChange.isLoading} onClick={() => void save()}>
           {t("action.end", { date: format.date(lastDay) })}
         </Button>
       </ApplyFooter>
@@ -869,7 +875,7 @@ function StartForm({ person, editing, onClose }: { person: PeopleProfileDto; edi
         ? t.rich("summary.joins", { manager: manager.displayName, date: format.date(date), b })
         : t.rich("summary.joinsNoManager", { date: format.date(date), b })}>
         <Button type="button" variant="ghost" onClick={onClose}>{t("action.cancel")}</Button>
-        <Button writes type="button" disabled={!unit || !jobId || startEmployment.isLoading || editChange.isLoading} onClick={() => void save()}>
+        <Button pending={startEmployment.isLoading || editChange.isLoading} writes type="button" disabled={!unit || !jobId || startEmployment.isLoading || editChange.isLoading} onClick={() => void save()}>
           {isToday ? t("action.save") : t("action.schedule", { date: format.date(date) })}
         </Button>
       </Footer>
@@ -1071,16 +1077,22 @@ function FactLabel({ label, changed = false }: { label: string; changed?: boolea
   );
 }
 
+type MovedPerson = { employeeKey: string; displayName: string };
+
+function Face({ person, size }: { person: MovedPerson; size: "sm" | "lg" }) {
+  return <PersonAvatar name={person.displayName} photo={usePhotoByKey(person.employeeKey)} size={size} />;
+}
+
 /** The move (B-640 A): the manager they leave, them, the manager they join, and from when. */
 function MovePicture({ from, fromUnit, to, toUnit, who, date, drafted }: {
-  from: string; fromUnit: string | null; to: string; toUnit: string | null; who: string; date: string; drafted: boolean;
+  from: MovedPerson; fromUnit: string | null; to: MovedPerson; toUnit: string | null; who: MovedPerson; date: string; drafted: boolean;
 }) {
   const t = useTranslations("changes.lean");
   const format = useFormat();
-  const side = (name: string, unit: string | null) => (
+  const side = (person: MovedPerson, unit: string | null) => (
     <span className="grid min-w-0 justify-items-center gap-1.5 text-center">
-      <PersonAvatar name={name} size="lg" />
-      <span className="max-w-full truncate type-label font-semibold">{name}</span>
+      <Face person={person} size="lg" />
+      <span className="max-w-full truncate type-label font-semibold">{person.displayName}</span>
       {unit ? <span className="max-w-full truncate type-meta text-muted-foreground">{unit}</span> : null}
     </span>
   );
@@ -1089,7 +1101,7 @@ function MovePicture({ from, fromUnit, to, toUnit, who, date, drafted }: {
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         {side(from, fromUnit)}
         <span className="grid justify-items-center gap-1 text-primary-ink" aria-hidden>
-          <PersonAvatar name={who} size="sm" />
+          <Face person={who} size="sm" />
           <ArrowRight className="size-5 rtl:rotate-180" />
         </span>
         {side(to, toUnit)}
@@ -1244,7 +1256,7 @@ export function ApplyFooter({
   blocked: ReactNode | null;
   date: string;
   /** Who approves it, when it waits; null when it applies on its own. */
-  waits?: { displayName: string }[] | null;
+  waits?: ChangeRequestActorRef[] | null;
   /** A manager's change no one approves: said, so they know it applies as it is. */
   nobody?: boolean;
   /** Reports who change with the person. */
@@ -1273,7 +1285,7 @@ export function ApplyFooter({
           {waits.length ? (
             <span className="flex shrink-0">
               {waits.slice(0, 2).map((approver, index) => (
-                <Monogram key={`${approver.displayName}-${index}`} name={approver.displayName} size="sm" className={cn("ring-2 ring-popover", index > 0 && "-ms-2")} />
+                <PersonFace key={`${approver.displayName}-${index}`} employeeId={approver.employeeId} name={approver.displayName} size="sm" className={cn("ring-2 ring-popover", index > 0 && "-ms-2")} />
               ))}
             </span>
           ) : null}

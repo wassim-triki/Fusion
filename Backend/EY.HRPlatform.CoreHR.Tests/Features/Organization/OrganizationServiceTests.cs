@@ -27,6 +27,7 @@ public sealed class OrganizationServiceTests
 
         Assert.Equal(2, upcoming.Count(change => change.OrgUnitId == unit.Id));
         var rename = upcoming.Single(change => change.OrgUnitId == unit.Id && change.Kind == OrganizationChangeKind.Change);
+        Assert.Equal((await db.OrganizationChanges.SingleAsync(change => change.Id == rename.Id)).CreatedAt, rename.CreatedAt);
         var latest = await service.GetUnitAsync(unit.Id, today, default);
         await service.CancelChangeAsync(rename.Id, latest.Version, default);
 

@@ -9,12 +9,10 @@ using EY.HRPlatform.Interview.Features.Questions;
 using EY.HRPlatform.Interview.Features.TestQuestions;
 using EY.HRPlatform.Interview.Features.Tests;
 using EY.HRPlatform.Interview.Infrastructure;
-using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using EY.HRPlatform.SharedKernel.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
 
 namespace EY.HRPlatform.Interview.Extensions;
@@ -33,7 +31,7 @@ public static class ServiceCollectionExtensions
         var isTesting = !string.IsNullOrWhiteSpace(environment) &&
             string.Equals(environment, "Testing", StringComparison.OrdinalIgnoreCase);
 
-        AddJwtAuthentication(services, configuration, isTesting);
+        AddJwtAuthentication(services, configuration);
 
         if (isTesting)
         {
@@ -163,40 +161,11 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers JWT bearer authentication so protected endpoints can trust the
     /// caller identity from the Identity-issued token instead of request bodies.
-    /// Must use the same signing secret / issuer / audience as the Identity service.
+    /// Checks it with Identity's public key and the same issuer / audience.
     /// </summary>
-    private static void AddJwtAuthentication(IServiceCollection services, IConfiguration configuration, bool isTesting)
+    private static void AddJwtAuthentication(IServiceCollection services, IConfiguration configuration)
     {
-        var jwtSecret = configuration["Jwt:Secret"];
-        if (string.IsNullOrWhiteSpace(jwtSecret))
-        {
-            if (!isTesting)
-                throw new InvalidOperationException("Jwt:Secret is not configured.");
-
-            // Integration tests boot the full pipeline; this dummy key lets the scheme register
-            // without real secrets. Tests that call protected routes mint a token against it.
-            jwtSecret = TestingSigningKey;
-        }
-
-        services.AddAuthentication(options =>
-        {
-            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        })
-        .AddJwtBearer(options =>
-        {
-            options.TokenValidationParameters = new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
-                ValidIssuer = configuration["Jwt:Issuer"],
-                ValidAudience = configuration["Jwt:Audience"],
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
-                ClockSkew = TimeSpan.Zero
-            };
-        });
+        services.AddAccessTokenAuthentication(configuration);
 
         // SECURE BY DEFAULT. Without a fallback policy, any endpoint lacking [Authorize] is
         // anonymous — which left the whole authoring/admin surface open (questions incl. their
@@ -212,8 +181,4 @@ public static class ServiceCollectionExtensions
                 .Build();
         });
     }
-
-    /// <summary>Signing key used only when the Testing environment supplies no Jwt:Secret.
-    /// Integration tests mint bearer tokens against it to exercise protected routes.</summary>
-    internal const string TestingSigningKey = "interview-testing-signing-key-not-used-0123456789";
 }

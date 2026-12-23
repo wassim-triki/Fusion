@@ -74,8 +74,8 @@
   },
   "question": {
     "title": "{header} est-il {field} ?",
-    "yes": "Oui, c’est {field}",
-    "out": "Non, laisser {header} de côté",
+    "yes": "Oui",
+    "out": "Non, laisser de côté",
     "change": "Modifier",
     "phrase": {
       "employeeNumber": "le matricule",
@@ -102,9 +102,11 @@
       "out": "laissé de côté"
     },
     "dates": {
-      "title": "{example} commence-t-il par le jour ?",
+      "title": "Comment les dates sont-elles écrites dans {header} ?",
       "dayFirst": "Jour d’abord",
       "monthFirst": "Mois d’abord",
+      "dayFirstAs": "Jour d’abord : {date} est le {reads}",
+      "monthFirstAs": "Mois d’abord : {date} est le {reads}",
       "dayFirstDone": "Les dates de {header} commencent par le jour",
       "monthFirstDone": "Les dates de {header} commencent par le mois"
     },
@@ -192,23 +194,16 @@
     "hint": "Cliquez sur une colonne pour changer ce qu’elle est"
   },
   "across": {
-    "title": "Comment les fichiers s'assemblent",
-    "managers": "Managers",
-    "jobs": "Postes",
-    "you": "La ligne {row}, c'est vous",
-    "youDetail": "Même e-mail professionnel que votre compte",
-    "places": "Lieux",
+    "title": "Ce que devient votre fichier",
     "answered": "Vos réponses",
-    "summary": "{columns} colonnes · {used} utilisées · {out} écartées",
-    "yourFile": "Votre fichier",
-    "leftOut": "Écartées",
-    "inFusion": "Dans Fusion",
-    "people": "Personnes",
-    "units": "Unités",
-    "under": "{count} sous {name}",
-    "atTop": "{name} au sommet",
-    "without": "{count} sans",
-    "more": "+{count}"
+    "lead": "<f>{people, plural, one {# personne} other {# personnes}}</f> dans <f>{units, plural, one {# division} other {# divisions}}</f>, dirigées par <f>{top}</f>.",
+    "leadNoTop": "<f>{people, plural, one {# personne} other {# personnes}}</f> dans <f>{units, plural, one {# division} other {# divisions}}</f>.",
+    "work": "Elles travaillent à <f>{places}</f>, sur <f>{jobs, plural, one {# poste} other {# postes}}</f>.",
+    "workNoJobs": "Elles travaillent à <f>{places}</f>.",
+    "out": "<k>{what}</k> {count, plural, one {reste} other {restent}} de côté.",
+    "count": "{count, plural, one {<b>#</b> personne} other {<b>#</b> personnes}}",
+    "you": "(vous)",
+    "more": "{count} autres"
   },
   "chart": {
     "back": "Le fichier",
@@ -280,7 +275,10 @@
     "teamAll": "{direct} directs, {total} en tout",
     "teamDirect": "{direct} directs",
     "startsOn": "Arrivée",
-    "noDate": "Pas encore de date"
+    "noDate": "Pas encore de date",
+    "next": "Suivant : {what}",
+    "jobQuestion": "Un poste ou deux ?",
+    "holders": "{count, plural, one {# personne} other {# personnes}}"
   },
   "check": {
     "theFiles": "les fichiers",
@@ -418,7 +416,17 @@
   "settle": {
     "title": "Avant leur arrivée",
     "done": "{done} sur {total} réglés",
-    "change": "Modifier",
-    "changeOne": "Modifier : {what}"
+    "answered": "{count, plural, one {Réglé} other {Réglés}}"
+  },
+  "jobsView": {
+    "families": "Familles de postes",
+    "lead": "Fusion a rangé <f>{titles, plural, one {# intitulé} other {# intitulés}}</f> en <f>{families, plural, one {# famille} other {# familles}}</f>.",
+    "leadNoFamilies": "Fusion a trouvé <f>{titles, plural, one {# intitulé} other {# intitulés}}</f>.",
+    "head": "<b>{jobs}</b> {jobs, plural, one {poste} other {postes}}, occupés par <b>{people}</b> {people, plural, one {personne} other {personnes}}",
+    "more": "+{count}",
+    "move": "Déplacer",
+    "moveTo": "Déplacer {count, plural, one {{title}} other {les postes {title}}} vers",
+    "or": " ou ",
+    "rest": "{count, plural, one {# autre poste} other {# autres postes}}"
   }
 }

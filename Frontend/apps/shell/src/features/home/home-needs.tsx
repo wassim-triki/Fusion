@@ -2,17 +2,17 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { createPlatformApiClient, fusionAttentionQueryKeys, getFusionAttentionModule, type FusionUpcoming, type FusionWorkItem } from "@repo/api";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { useFusionUpcoming, useFusionWork } from "@repo/api/query";
-import { Button, PersonAvatar } from "@repo/ds";
-import { ArrowRight, CircleCheck } from "@repo/ds/icons";
+import { Button } from "@repo/ds";
+import { CircleCheck } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { WorkList, momentDay, orderWork } from "@repo/ds/shell";
 import { HomeCard } from "./home-card";
 import { HomePeerInput, peerRequestId } from "./home-peer-input";
-import { ManagerLines, isManagerLine } from "./home-lines";
-import { HomeRow } from "./home-row";
+import { ManagerLines, inReadingOrder, isManagerLine } from "./home-lines";
+import { Faces, HomeRow, NEED_ACTION, NEED_FACES, NEED_ROW } from "./home-row";
 
 /** The next thing ahead for the viewer: a 1:1 first, else whatever comes first. */
 function nextUp(
@@ -91,6 +91,29 @@ function QuietDay({
 }
 
 /**
+ * Needs you's order, once: a manager's lines, their team's mid-year check-ins as one row, the rest in the order it's
+ * due, then a team's first 1:1s as one row (B-637). `first` is what leads the page, so the band's button and the first
+ * row are always the same thing.
+ */
+export function arrangeNeeds(items: FusionWorkItem[], manager: boolean, today: Date) {
+  const booked = items.filter((item) => item.booking && item.subject);
+  const toBook = booked.length >= 3 ? booked : [];
+  const mid = items.filter((item) => item.kind === "mid-year-check-in" && item.actions?.length);
+  const checkIns = mid.length >= 3 ? mid : [];
+  const single = items.filter((item) => !toBook.includes(item) && !checkIns.includes(item));
+  const lines = manager ? inReadingOrder(single.filter(isManagerLine)) : [];
+  const rest = orderWork(single.filter((item) => !lines.includes(item)), today);
+  return {
+    toBook,
+    checkIns,
+    lines,
+    rest,
+    count: single.length + (toBook.length ? 1 : 0) + (checkIns.length ? 1 : 0),
+    first: lines[0] ?? (checkIns.length ? null : rest[0]) ?? null,
+  };
+}
+
+/**
  * Needs you as drawn (B-378): every module's work in the order things are due, each row answered where it stands (D-111);
  * on a quiet day, the calm card instead (D-116).
  */
@@ -98,11 +121,17 @@ export function HomeNeeds({
   work,
   upcoming,
   manager = false,
+  quiet = false,
+  ledId = null,
 }: {
   work: ReturnType<typeof useFusionWork>;
   upcoming: ReturnType<typeof useFusionUpcoming>;
+  /** Says nothing on a quiet day: the band above already says so. */
+  quiet?: boolean;
   /** A manager's Home (D-173, D-177): plans, goals off track, feedback asked, actions owed and 1:1s to book, one line each. */
   manager?: boolean;
+  /** The item the band above already leads with: when it's the first row, every button here is an outline. */
+  ledId?: string | null;
 }) {
   const t = useTranslations("home");
   const locale = useLocale();
@@ -110,22 +139,14 @@ export function HomeNeeds({
   const busy = work.modules.some((module) => module.status === "loading");
   const failed = work.modules.some((module) => module.status === "error");
   if (!busy && !failed && work.items.length === 0)
-    return <QuietDay upcoming={upcoming} />;
+    return quiet ? null : <QuietDay upcoming={upcoming} />;
   // Opened from its notification (`/?peer={id}`), a colleague's request starts open.
   const asked =
     typeof window === "undefined"
       ? null
       : new URLSearchParams(window.location.search).get("peer");
-
-  // A new manager's "no 1:1s yet with …" for a whole team is one line, not a row per person (B-637).
-  const toBook = work.items.filter((item) => item.booking && item.subject);
-  const grouped = toBook.length >= 3;
-  // Mid-year check-ins come for the whole team at once: one line with their faces, put on every agenda in one go.
-  const checkIns = work.items.filter((item) => item.kind === "mid-year-check-in" && item.actions?.length);
-  const checkInsGrouped = checkIns.length >= 3;
-  const apart = (item: (typeof work.items)[number]) => (grouped && toBook.includes(item)) || (checkInsGrouped && checkIns.includes(item));
-  const lines = manager ? work.items.filter((item) => isManagerLine(item) && !apart(item)) : [];
-  const rest = work.items.filter((item) => !apart(item) && !lines.includes(item));
+  const { toBook, checkIns, lines, rest, count, first } = arrangeNeeds(work.items, manager, today);
+  const led = Boolean(first && first.id === ledId);
 
   // During the round (D-185): what is due and how many reviews are still to write, at the card's end.
   const toWrite = lines.filter((item) => item.kind === "manager-assessment");
@@ -137,68 +158,67 @@ export function HomeNeeds({
     <HomeCard
       id="home-needs"
       title={t("needsYou")}
-      meta={busy || reviewsNote ? undefined : rest.length + lines.length + (grouped ? 1 : 0) + (checkInsGrouped ? 1 : 0)}
+      meta={busy || reviewsNote ? undefined : count}
       link={reviewsNote ? <span className="type-label font-semibold text-foreground">{reviewsNote}</span> : undefined}
       flush
       size="lg"
     >
-      {lines.length ? <ManagerLines items={lines} /> : null}
-      {/* Over the grouped 1:1s line, an empty list says nothing: that line is what needs them. */}
-      {checkInsGrouped ? <MidYearCheckIns items={checkIns} /> : null}
-      {(grouped || checkInsGrouped || lines.length > 0) && rest.length === 0 && !failed ? null : <WorkList
-        items={orderWork(rest, today)}
-        modules={work.modules}
-        today={today}
-        renderInPlace={(item) => {
-          const id = peerRequestId(item);
-          return id ? (
-            <HomePeerInput item={item} initiallyOpen={asked === id} />
-          ) : (
-            <HomeRow item={item} />
-          );
-        }}
-      />}
-      {/* Setting up 1:1s is a habit to start, not a deadline: after what is due (a team's goal on a year's first day). */}
-      {grouped ? <FirstOneOnOnes people={toBook.map((item) => item.subject!)} /> : null}
+      {/* Title, rows and the lines between them share the card's one edge. */}
+      <div className="grid px-surface pb-1.5">
+        {lines.length ? <ManagerLines items={lines} led={led} /> : null}
+        {checkIns.length ? <MidYearCheckIns items={checkIns} primary={!lines.length} /> : null}
+        {/* Beside a grouped row, an empty list says nothing: that row is what needs them. */}
+        {(toBook.length || checkIns.length || lines.length) && rest.length === 0 && !failed ? null : <WorkList
+          className="[&_li[aria-busy]]:px-0 [&>p]:px-0"
+          items={rest}
+          modules={work.modules}
+          today={today}
+          renderInPlace={(item) => {
+            const id = peerRequestId(item);
+            return id ? (
+              <HomePeerInput item={item} initiallyOpen={asked === id} />
+            ) : (
+              <HomeRow item={item} primary={!led && item.id === first?.id} />
+            );
+          }}
+        />}
+        {/* Setting up 1:1s is a habit to start, not a deadline: after what is due (a team's goal on a year's first day). */}
+        {toBook.length ? <FirstOneOnOnes people={toBook.map((item) => item.subject!)} /> : null}
+      </div>
     </HomeCard>
   );
 }
 
-/** Every report still without a 1:1, as one line with their faces and a way to book them on 1:1s (B-637). */
-function FirstOneOnOnes({ people }: { people: { displayName: string; photoUrl?: string | null }[] }) {
-  const t = useTranslations("home");
-  const firsts = people.map((person) => person.displayName.split(" ")[0] ?? person.displayName);
+/** One row for a whole team: what it is, their faces, one button. */
+function TeamRow({ title, people, children }: { title: string; people: NonNullable<FusionWorkItem["people"]>; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-6 py-4">
-      <span className="flex shrink-0" aria-hidden>
-        {people.slice(0, 5).map((person, index) => (
-          <PersonAvatar key={`${person.displayName}-${index}`} name={person.displayName} size="sm" className="-ms-2 ring-2 ring-card first:ms-0" />
-        ))}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block type-label text-foreground">{t("firstOneOnOnes.title", { count: people.length })}</span>
-        <span className="block truncate type-meta text-muted-foreground">
-          {t("firstOneOnOnes.names", { names: firsts.slice(0, 3).join(", "), count: Math.max(0, people.length - 3) })}
-        </span>
-      </span>
-      <Button asChild size="sm">
-        <a href="/performance/one-on-ones">
-          {t("firstOneOnOnes.book")}
-          <ArrowRight data-icon="inline-end" aria-hidden className="rtl:rotate-180" />
-        </a>
-      </Button>
+    <div className={`${NEED_ROW} border-border not-first:border-t not-last:border-b`}>
+      <span className="col-start-2 min-w-0 type-label font-semibold leading-snug text-foreground">{title}</span>
+      <div className={NEED_FACES}><Faces people={people} /></div>
+      <div className={`flex items-center ${NEED_ACTION}`}>{children}</div>
     </div>
   );
 }
 
-/** Every report's mid-year check-in as one line: their faces, then one button that puts it on each 1:1's agenda. */
-function MidYearCheckIns({ items }: { items: FusionWorkItem[] }) {
+/** Reports without a first 1:1 share one booking action (B-637). */
+function FirstOneOnOnes({ people }: { people: NonNullable<FusionWorkItem["people"]> }) {
+  const t = useTranslations("home.firstOneOnOnes");
+  return (
+    <TeamRow title={t("title", { count: people.length })} people={people}>
+      <Button asChild size="sm" variant="outline">
+        <a href="/performance/one-on-ones">{t("book")}</a>
+      </Button>
+    </TeamRow>
+  );
+}
+
+/** Every report's mid-year check-in as one row: their faces, then one button that puts it on each 1:1's agenda. */
+function MidYearCheckIns({ items, primary }: { items: FusionWorkItem[]; primary: boolean }) {
   const t = useTranslations("home.midYearCheckIns");
   const client = useMemo(() => createPlatformApiClient(), []);
   const cache = useQueryClient();
   const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
-  const people = items.map((item) => item.subject?.displayName ?? item.title);
-  const firsts = people.map((name) => name.split(" ")[0] ?? name);
+  const people = items.map((item) => item.subject ?? { displayName: item.title });
   const base = getFusionAttentionModule("performance").apiBase;
   const putAll = async () => {
     setState("busy");
@@ -214,25 +234,14 @@ function MidYearCheckIns({ items }: { items: FusionWorkItem[] }) {
     }
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-6 py-4">
-      <span className="flex shrink-0" aria-hidden>
-        {people.slice(0, 5).map((name, index) => (
-          <PersonAvatar key={`${name}-${index}`} name={name} size="sm" className="-ms-2 ring-2 ring-card first:ms-0" />
-        ))}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block type-label text-foreground">{t("title", { count: people.length })}</span>
-        <span className="block truncate type-meta text-muted-foreground">
-          {t("names", { names: firsts.slice(0, 3).join(", "), count: Math.max(0, people.length - 3) })}
-        </span>
-      </span>
+    <TeamRow title={t("title", { count: people.length })} people={people}>
       {state === "done" ? (
         <span className="type-control-strong text-success">{t("done", { count: people.length })}</span>
       ) : (
-        <Button size="sm" disabled={state === "busy"} onClick={() => void putAll()}>
+        <Button size="sm" variant={primary ? "default" : "outline"} disabled={state === "busy"} onClick={() => void putAll()}>
           {state === "failed" ? t("retry") : t("put")}
         </Button>
       )}
-    </div>
+    </TeamRow>
   );
 }

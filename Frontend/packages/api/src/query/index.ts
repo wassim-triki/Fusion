@@ -41,7 +41,7 @@ export {
   type ReactToPraiseArgs,
   type UsePraiseOptions,
 } from "./usePraise";
-export { usePersonPhoto, usePhoto, usePhotos } from "./usePhoto";
+export { usePersonPhoto, usePhoto, usePhotoByKey, usePhotos } from "./usePhoto";
 export {
   useFusionNavigation,
   useMyCard,
@@ -70,3 +70,4 @@ export { useSetupGuide, type SetupGuide, type SetupStep, type SetupStepKey } fro
 
 export * from "./useCompanyHome";
 export { useFusionSearch } from "./useFusionSearch";
+export { ARRIVALS_SHOWN, useCompanyArrivals, type ArrivingPerson, type CompanyArrivals } from "./useCompanyArrivals";

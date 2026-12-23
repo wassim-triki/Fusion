@@ -52,7 +52,7 @@ function SelectTrigger({
         "flex w-fit items-center justify-start gap-1.5 rounded-control border py-2 pe-2.5 ps-3 whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         size === "sm" ? "h-control-sm" : "h-control",
         variant === "control"
-          ? cn("border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary/80", size === "sm" ? "type-control-label" : "type-label")
+          ? cn("border-raised-border bg-raised text-foreground shadow-xs hover:bg-accent aria-expanded:bg-accent", size === "sm" ? "type-control-label" : "type-label")
           : cn("border-input bg-field dark:hover:bg-input/50", size === "sm" ? "type-control" : "type-body"),
         className
       )}

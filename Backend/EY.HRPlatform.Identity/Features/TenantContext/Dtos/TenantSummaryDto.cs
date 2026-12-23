@@ -16,4 +16,5 @@ public sealed record TenantSummaryDto(
     string? LogoUrl = null,
     string? Language = null,
     string? WelcomeLine = null,
-    BrandLookDto? Look = null);
+    BrandLookDto? Look = null,
+    DateTime? BrandedAt = null);

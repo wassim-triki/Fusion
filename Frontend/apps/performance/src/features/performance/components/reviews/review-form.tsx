@@ -12,14 +12,15 @@ import type {
   ReviewPotential,
 } from "@repo/api";
 import { REVIEW_POTENTIALS } from "@repo/api";
-import { cn, showStatus } from "@repo/ds";
+import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { Input } from "@repo/ds/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
 import { Pencil } from "@repo/ds/icons";
+import { toast } from "@repo/ds/toast";
 import { PersonInitials } from "@repo/performance-ui";
 import { useReviewAssessmentMutations } from "../../api/use-reviews";
-import { reportPerformanceFailure } from "../../api/performance-failure";
+import { performanceFailure, reportPerformanceFailure } from "../../api/performance-failure";
 import { firstName } from "../year/year-words";
 
 export type Side = "self" | "manager";
@@ -46,18 +47,23 @@ export function gradeShare(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-/** The measure's words behind the grade's icon (D-51): "66 % of 85 %", "2 of 3 milestones done", "71 %". */
+/** The measure's words behind the grade's icon (D-51): "From 6 to 3.5 seconds, aiming for 3", "2 of 3 milestones done", "71 %". */
 export function useMeasureWords() {
   const t = useTranslations("reviews.Form");
   return (item: ReviewItemAssessmentDto) => {
     const m = item.measurement;
     if (m?.method === "WeightedMilestones") return t("milestonesDone", { done: m.milestones.filter((x) => x.isCompleted).length, count: m.milestones.length });
+    if (m?.method === "NumericTarget" && m.target != null && m.baseline != null) {
+      const value = item.currentActual ?? m.baseline;
+      const there = m.target >= m.baseline ? value >= m.target : value <= m.target;
+      return t(value === m.baseline ? "stillAt" : there ? "fromTo" : "fromToAiming", { from: m.baseline, value, target: m.target, unit: m.unit ?? "" });
+    }
     if (m?.method === "NumericTarget" && m.target != null) return t("valueOfTarget", { value: item.currentActual ?? m.baseline ?? 0, target: m.target, unit: m.unit ?? "" });
     return t("percent", { value: Math.round(item.progress ?? 0) });
   };
 }
 
-/** The scale as pills, the picked level's meaning under them; the person's own pick marked with their face (the manager's form). */
+/** The scale as pills, a level's meaning on hover; the person's own pick marked with their face (the manager's form). */
 export function Scale({ levels, value, onPick, label, readOnly, mine }: {
   levels: RatingScaleLevelDto[];
   value: number | null;
@@ -66,12 +72,11 @@ export function Scale({ levels, value, onPick, label, readOnly, mine }: {
   readOnly?: boolean;
   mine?: { value: number | null; name: string; id?: string };
 }) {
-  const meaning = levels.find((level) => level.value === value)?.description;
   return (
     <div className="grid gap-2">
       <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-1.5">
         {levels.map((level) => (
-          <button key={level.value} type="button" aria-pressed={value === level.value} disabled={readOnly}
+          <button key={level.value} type="button" aria-pressed={value === level.value} disabled={readOnly} title={level.description ?? undefined}
             onClick={() => onPick(level.value)}
             className={cn("relative rounded-full px-3 py-2 text-center text-[13px] font-medium transition-colors disabled:cursor-default",
               value === level.value ? "bg-primary font-semibold text-primary-foreground" : "bg-inlay text-foreground enabled:hover:bg-foreground/[0.08]")}>
@@ -82,7 +87,6 @@ export function Scale({ levels, value, onPick, label, readOnly, mine }: {
           </button>
         ))}
       </div>
-      {meaning ? <p className="type-meta text-muted-foreground first-letter:uppercase">{meaning}</p> : null}
     </div>
   );
 }
@@ -122,15 +126,18 @@ function initial(record: PerformanceReviewDto, side: Side): Draft {
 
 /**
  * One side's review being written (H3): saved a moment after each change, then sent. The words are the round's questions;
- * goals carry their measure's grade; competencies and the overall view on the company's scale.
+ * goals carry their measure's grade; competencies and the overall view on the company's scale. Saving is the page's own
+ * to say (the header), so a message comes up only when it fails.
  */
 export function useReviewDraftForm(record: PerformanceReviewDto, side: Side) {
   const t = useTranslations("reviews.Form");
+  const tToast = useTranslations("ds.toast");
   const mutations = useReviewAssessmentMutations(record.id, record.cycleId);
   const [draft, setDraft] = useState<Draft>(() => initial(record, side));
   const version = useRef(record.version);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saving = useRef<Promise<unknown> | null>(null);
+  const saving = useRef<Promise<void> | null>(null);
+  const unsaved = useRef(false);
   const latest = useRef(draft);
   latest.current = draft;
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
@@ -150,15 +157,28 @@ export function useReviewDraftForm(record: PerformanceReviewDto, side: Side) {
     return { expectedVersion: version.current, summary: "", overallRating: d.overall, items, answers, potential: d.potential };
   }, [record.items, side]);
 
-  const save = useCallback(async () => {
-    if (saving.current) await saving.current.catch(() => undefined);
-    setState("saving");
-    const run = (side === "self" ? mutations.saveSelf.mutateAsync(request()) : mutations.saveManager.mutateAsync(request()))
-      .then((result) => { version.current = result.version; setState("saved"); showStatus(t("saved")); })
-      .catch((error) => { setState("failed"); reportPerformanceFailure(error, t("couldntSave")); });
+  const failed = `review-save-${record.id}-${side}`;
+  // One save after another, each with the version the last one left; sending waits for them all.
+  const save = useCallback((): Promise<void> => {
+    unsaved.current = false;
+    const run = (saving.current ?? Promise.resolve()).then(async () => {
+      setState("saving");
+      try {
+        const result = await (side === "self" ? mutations.saveSelf.mutateAsync(request()) : mutations.saveManager.mutateAsync(request()));
+        version.current = result.version;
+        setState("saved");
+        toast.dismiss(failed);
+      } catch (error) {
+        setState("failed");
+        const failure = performanceFailure(error, t("couldntSave"));
+        // Trying again only helps when nothing changed under the page.
+        if (failure.refresh) reportPerformanceFailure(error, t("couldntSave"));
+        else toast.error(failure.message, { id: failed, duration: Infinity, action: { label: tToast("retry"), onClick: () => void save() } });
+      }
+    });
     saving.current = run;
-    await run;
-  }, [mutations.saveManager, mutations.saveSelf, request, side, t]);
+    return run;
+  }, [mutations.saveManager, mutations.saveSelf, request, side, t, tToast, failed]);
 
   const change = useCallback((update: (d: Draft) => Draft) => {
     setDraft((d) => {
@@ -166,16 +186,38 @@ export function useReviewDraftForm(record: PerformanceReviewDto, side: Side) {
       latest.current = next;
       return next;
     });
+    unsaved.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), 700);
   }, [save]);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  // Leaving within that moment still saves the last words.
+  const saveNow = useRef(save);
+  useEffect(() => { saveNow.current = save; }, [save]);
+  useEffect(() => {
+    const flush = () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (unsaved.current) void saveNow.current();
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const send = async () => {
     if (timer.current) clearTimeout(timer.current);
-    if (saving.current) await saving.current.catch(() => undefined);
-    const input = request();
-    return side === "self" ? mutations.submitSelf.mutateAsync(input) : mutations.submitManager.mutateAsync(input);
+    const pending = unsaved.current;
+    unsaved.current = false;
+    try {
+      await saving.current;
+      const sent = await (side === "self" ? mutations.submitSelf.mutateAsync(request()) : mutations.submitManager.mutateAsync(request()));
+      toast.dismiss(failed);
+      return sent;
+    } catch (error) {
+      unsaved.current ||= pending;
+      throw error;
+    }
   };
   const sending = side === "self" ? mutations.submitSelf.isLoading : mutations.submitManager.isLoading;
   return { draft, change, send, sending, state };
@@ -228,10 +270,10 @@ export function GradeChange({ item, value, onChange, readOnly, className }: {
 export function PotentialPick({ value, onPick, readOnly }: { value: ReviewPotential | null; onPick: (p: ReviewPotential) => void; readOnly: boolean }) {
   const t = useTranslations("reviews.Form");
   return (
-    <div role="group" aria-label={t("potential")} className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={t("potential")} className="grid grid-cols-3 gap-2">
       {REVIEW_POTENTIALS.map((p) => (
         <button key={p} type="button" aria-pressed={value === p} disabled={readOnly} onClick={() => onPick(p)}
-          className={cn("rounded-full px-3 py-1.5 text-[13px] font-medium", value === p ? "bg-primary font-semibold text-primary-foreground" : "bg-inlay text-foreground enabled:hover:bg-foreground/[0.08]")}>
+          className={cn("min-h-12 rounded-control px-2 py-2 text-center type-control-strong transition-colors disabled:cursor-default", value === p ? "bg-primary text-primary-foreground" : "bg-inlay text-foreground enabled:hover:shadow-[inset_0_0_0_1.5px_var(--border)]")}>
           {t(`potentials.${p}`)}
         </button>
       ))}

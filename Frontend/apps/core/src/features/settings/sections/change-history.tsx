@@ -4,10 +4,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
-import { ArrowRight, ChevronRight, Search } from "@repo/ds/icons";
+import { ArrowRight, Search } from "@repo/ds/icons";
 import type { AccessAuditEventDto, FusionSettingsSection, RoleCellDto, SettingsAuditEventDto } from "@repo/api";
-import { Input } from "@repo/ds";
-import { FilterChips } from "@repo/ds/choice";
+import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds";
 import { formatDate, formatTime } from "@repo/ds/lib/dates";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
 import { useAccessAudit } from "@/features/settings/api/use-core-access";
@@ -15,10 +14,11 @@ import { useSettingsAudit } from "@/features/settings/api/use-tenant-settings";
 import { AUDIT_SECTION_IDS } from "@/features/settings/core-settings";
 import { sayInEnglish, useSettingsSay, type Say } from "@/features/settings/say";
 import { settingWords } from "@/features/settings/roles/role-words";
-import { LANGUAGES } from "@/features/settings/sections/brand";
+import { BRAND_LANGUAGES as LANGUAGES } from "@repo/auth/brand-studio";
 import { PageFailure } from "@repo/auth";
 import { usePeopleDirectory } from "@/features/people/api/use-people-directory";
 import { PersonFace } from "../../people/components/workforce-ui";
+import { ChangeHistorySkeleton } from "../section-skeletons";
 
 /** The profile fields Employee fields names (`employeeFields.fields.<key>.label`). */
 const FIELDS = new Set(["firstName", "lastName", "email", "hireDate", "phone", "jobTitle", "workLocation", "employmentType"]);
@@ -441,16 +441,18 @@ const hrefOf = (entry: HistoryEntry) => `/settings/${entry.section}`;
 function Values({ line }: { line: ChangeLine }) {
   const say = useSettingsSay();
   return (
-    <span className="flex flex-wrap items-center gap-2 type-meta">
-      {/* eslint-disable-next-line no-restricted-syntax -- the drawing's value chip radius */}
-      <span className="rounded-[10px] bg-inlay px-2.5 py-1.5 text-muted-foreground">{line.before}</span>
+    <span className="flex flex-wrap items-center gap-2 type-label">
+      <span className="text-muted-foreground line-through decoration-muted-foreground/50">{line.before}</span>
       <ArrowRight aria-hidden className="size-3.5 text-muted-foreground rtl:rotate-180" />
       <span className="sr-only">{say("changeHistory.changedTo")}</span>
-      {/* eslint-disable-next-line no-restricted-syntax -- the drawing's value chip radius */}
-      <span className="rounded-[10px] bg-primary-tint px-2.5 py-1.5 font-semibold text-primary-ink">{line.after}</span>
+      <span className="text-foreground">{line.after}</span>
     </span>
   );
 }
+
+/** "Created the Payroll role" reads as part of a sentence after the name. */
+const afterName = (headline: string, locale: string) =>
+  locale === "ar" ? headline : headline.charAt(0).toLocaleLowerCase(locale) + headline.slice(1);
 
 function Entry({ entry, faceOf }: { entry: HistoryEntry; faceOf: (name: string) => string | null }) {
   const say = useSettingsSay();
@@ -458,36 +460,21 @@ function Entry({ entry, faceOf }: { entry: HistoryEntry; faceOf: (name: string) 
   const sectionName = useSettingsSectionName();
   const actor = entry.actor ?? say("changeHistory.someone");
   return (
-    <li className="border-t border-border first:border-t-0">
-      <Link
-        href={hrefOf(entry)}
-        className="group -mx-3 flex items-start gap-3 rounded-control px-3 py-[13px] outline-none transition-colors hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="w-10 shrink-0 pt-[5px] font-mono type-meta tabular-nums text-muted-foreground">{formatTime(entry.at, "–", locale)}</span>
-        <PersonFace employeeId={faceOf(actor)} name={actor} size="sm" className="size-7" />
-        <span className="grid min-w-0 flex-1 gap-1.5 pt-[3px]">
-          <span className="type-body text-foreground">
-            <b className="font-semibold">{actor}</b>
-            <span className="text-muted-foreground"> · </span>
-            {entry.headline}
-          </span>
-          {entry.lines.length === 1 ? (
-            <Values line={entry.lines[0]!} />
-          ) : entry.lines.length > 1 ? (
-            <span className="grid gap-1.5">
-              {entry.lines.map((line, index) => (
-                <span key={`${line.label}-${index}`} className="flex flex-wrap items-center gap-2">
-                  <span className="type-meta text-muted-foreground">{line.label}</span>
-                  <Values line={line} />
-                </span>
-              ))}
+    <li>
+      <Link href={hrefOf(entry)}
+        className="grid grid-cols-[3.5rem_2.25rem_minmax(0,1fr)_auto] items-start gap-x-3 px-surface py-4 outline-none transition-colors hover:bg-inlay focus-visible:bg-inlay">
+        <time dateTime={entry.at.toISOString()} className="pt-2 type-label tabular-nums text-muted-foreground">{formatTime(entry.at, "–", locale)}</time>
+        <PersonFace employeeId={faceOf(actor)} name={actor} size="sm" className="size-9" />
+        <span className="grid min-w-0 gap-1.5 pt-1.5">
+          <span className="type-body text-foreground"><b className="font-semibold">{actor}</b> {afterName(entry.headline, locale)}</span>
+          {entry.lines.map((line, index) => (
+            <span key={`${line.label}-${index}`} className="flex flex-wrap items-center gap-2">
+              {entry.lines.length > 1 ? <span className="type-label text-muted-foreground">{line.label}</span> : null}
+              <Values line={line} />
             </span>
-          ) : null}
+          ))}
         </span>
-        <span className="mt-[3px] inline-flex h-7 shrink-0 items-center rounded-full border border-border px-2.5 type-meta text-muted-foreground">
-          {sectionName({ id: entry.section, label: entry.section })}
-        </span>
-        <ChevronRight aria-hidden className="mt-[9px] size-[15px] shrink-0 text-muted-foreground transition-colors group-hover:text-foreground rtl:rotate-180" />
+        <span className="pt-2 type-label text-muted-foreground">{sectionName({ id: entry.section, label: entry.section })}</span>
       </Link>
     </li>
   );
@@ -496,8 +483,8 @@ function Entry({ entry, faceOf }: { entry: HistoryEntry; faceOf: (name: string) 
 const ALL = "all";
 
 /**
- * Settings › Change history (D-140): one ledger by day, the time, the face, the sentence, its section, and the old and
- * new value where there is one; sections and people as filters, with a search; an entry opens the setting it changed.
+ * Settings › Change history (B-806): everything changed in Settings, newest first by day, each with who changed it
+ * and what it was and is now; a search and two filters on top; an entry opens the setting it changed.
  */
 export function ChangeHistorySettings({ section }: { section: FusionSettingsSection }) {
   const say = useSettingsSay();
@@ -509,7 +496,7 @@ export function ChangeHistorySettings({ section }: { section: FusionSettingsSect
   const directory = usePeopleDirectory();
   const asked = useSearchParams().get("section");
   const [sectionFilter, setSectionFilter] = useState<string>(asked ?? ALL);
-  const [actorFilter, setActorFilter] = useState<string | null>(null);
+  const [actorFilter, setActorFilter] = useState<string>(ALL);
   const [search, setSearch] = useState("");
 
   const english = locale === "en";
@@ -531,16 +518,15 @@ export function ChangeHistorySettings({ section }: { section: FusionSettingsSect
   const name = (id: string) => sectionName({ id, label: id });
   const actorName = (entry: HistoryEntry) => entry.actor ?? say("changeHistory.someone");
   const words = search.trim().toLocaleLowerCase(locale);
-  const found = entries.filter(
+  const shown = entries.filter(
     (entry) =>
-      !words ||
-      [actorName(entry), entry.headline, name(entry.section), ...entry.lines.flatMap((line) => [line.label, line.before, line.after])]
-        .some((text) => text.toLocaleLowerCase(locale).includes(words))
+      (sectionFilter === ALL || entry.section === sectionFilter) &&
+      (actorFilter === ALL || actorName(entry) === actorFilter) &&
+      (!words ||
+        [actorName(entry), entry.headline, name(entry.section), ...entry.lines.flatMap((line) => [line.label, line.before, line.after])]
+          .some((text) => text.toLocaleLowerCase(locale).includes(words)))
   );
-  const byPerson = found.filter((entry) => !actorFilter || actorName(entry) === actorFilter);
-  const shown = byPerson.filter((entry) => sectionFilter === ALL || entry.section === sectionFilter);
-  const sections = [...new Set(byPerson.map((entry) => entry.section))].sort((a, b) => name(a).localeCompare(name(b), locale));
-  const counted = (id: string) => byPerson.filter((entry) => entry.section === id).length;
+  const sections = [...new Set(entries.map((entry) => entry.section))].sort((a, b) => name(a).localeCompare(name(b), locale));
   const actors = [...new Set(entries.map(actorName))].sort((a, b) => a.localeCompare(b, locale));
   const now = new Date();
   const days = shown.reduce<{ key: string; day: string; entries: HistoryEntry[] }[]>((groups, entry) => {
@@ -552,7 +538,7 @@ export function ChangeHistorySettings({ section }: { section: FusionSettingsSect
   }, []);
   const clear = () => {
     setSectionFilter(ALL);
-    setActorFilter(null);
+    setActorFilter(ALL);
     setSearch("");
   };
 
@@ -565,65 +551,51 @@ export function ChangeHistorySettings({ section }: { section: FusionSettingsSect
   }
 
   return (
-    <SettingsPage title={title} wide loading={settings.isLoading}>
-      <div className="grid gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full max-w-[270px]">
-            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={say("changeHistory.find")} aria-label={say("changeHistory.find")} className="ps-9" />
+    <SettingsPage title={title} wide loading={settings.isLoading} skeleton={<ChangeHistorySkeleton />}>
+      <div className="overflow-hidden rounded-surface bg-card">
+        {entries.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 px-surface py-4">
+            <div className="relative min-w-56 flex-1">
+              <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={say("changeHistory.find")} aria-label={say("changeHistory.find")} className="ps-9" />
+            </div>
+            <Select value={sectionFilter} onValueChange={setSectionFilter}>
+              <SelectTrigger aria-label={say("changeHistory.section")} className="w-48"><SelectValue /></SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value={ALL}>{say("changeHistory.allSections")}</SelectItem>
+                {sections.map((id) => <SelectItem key={id} value={id}>{name(id)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {actors.length > 1 ? (
+              <Select value={actorFilter} onValueChange={setActorFilter}>
+                <SelectTrigger aria-label={say("changeHistory.person")} className="w-48"><SelectValue /></SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value={ALL}>{say("changeHistory.everyone")}</SelectItem>
+                  {actors.map((actor) => <SelectItem key={actor} value={actor}>{actor}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : null}
           </div>
-          <FilterChips
-            type="single"
-            label={say("changeHistory.section")}
-            value={sectionFilter}
-            onChange={setSectionFilter}
-            options={[
-              { value: ALL, label: say("changeHistory.allSections"), count: byPerson.length },
-              ...sections.map((id) => ({ value: id, label: name(id), count: counted(id) })),
-            ]}
-          />
-          {actors.length > 1 ? (
-            <span className="ms-auto flex flex-wrap items-center gap-1.5">
-              <span className="type-meta text-muted-foreground">{say("changeHistory.by")}</span>
-              <FilterChips
-                type="single"
-                clearable
-                label={say("changeHistory.person")}
-                value={actorFilter}
-                onChange={setActorFilter}
-                options={actors.map((actor) => ({
-                  value: actor,
-                  label: actor.split(/\s+/)[0] ?? actor,
-                  hint: actor,
-                  icon: <PersonFace employeeId={faceOf(actor)} name={actor} size="xs" className="size-[18px]" />,
-                }))}
-              />
-            </span>
-          ) : null}
-        </div>
+        ) : null}
 
         {entries.length === 0 ? (
-          <p className="type-body-secondary text-muted-foreground">{say("changeHistory.empty")}</p>
+          <p className="px-surface py-10 text-center type-body text-muted-foreground">{say("changeHistory.empty")}</p>
         ) : shown.length === 0 ? (
-          <p className="type-body-secondary text-muted-foreground">
+          <p className="border-t border-border px-surface py-10 text-center type-body text-muted-foreground">
             {words ? say("changeHistory.noMatchFor", { what: search.trim() }) : say("changeHistory.noMatch")}{" "}
             <button type="button" className="font-semibold text-foreground hover:underline" onClick={clear}>
               {say("changeHistory.clearFilters")}
             </button>
           </p>
         ) : (
-          <div className="rounded-surface bg-card px-[26px] py-2">
-            {days.map((group) => (
-              <section key={group.key} aria-label={group.day} className="grid gap-x-2.5 border-t border-border first:border-t-0 md:grid-cols-[170px_minmax(0,1fr)]">
-                <h2 className="pt-3.5 type-panel-title text-foreground">{group.day}</h2>
-                <ul className="grid">
-                  {group.entries.map((entry) => (
-                    <Entry key={entry.id} entry={entry} faceOf={faceOf} />
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          days.map((group) => (
+            <section key={group.key} aria-label={group.day}>
+              <h2 className="border-y border-border bg-inlay px-surface py-2.5 type-label text-muted-foreground">{group.day}</h2>
+              <ul className="divide-y divide-border">
+                {group.entries.map((entry) => <Entry key={entry.id} entry={entry} faceOf={faceOf} />)}
+              </ul>
+            </section>
+          ))
         )}
       </div>
     </SettingsPage>

@@ -7,6 +7,7 @@ using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
 using EY.HRPlatform.Performance.Features.Plans;
 using EY.HRPlatform.Performance.Infrastructure.Core;
+using EY.HRPlatform.Performance.Infrastructure.Notifications;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Models;
 using EY.HRPlatform.SharedKernel.CQRS;
@@ -385,7 +386,8 @@ public sealed class AlignObjectiveHandler(PerformanceDbContext db, ICoreWorkforc
 
 // ── Lifecycle: publish ───────────────────────────────────────────────────────
 
-public sealed class PublishObjectiveHandler(PerformanceDbContext db, ICoreWorkforceClient workforce, ITenantContext tenant, IPerformanceAudit audit, PerformanceViewer? caller = null)
+public sealed class PublishObjectiveHandler(PerformanceDbContext db, ICoreWorkforceClient workforce, ITenantContext tenant, IPerformanceAudit audit,
+    IPerformanceNotifications notifications, PerformanceViewer? caller = null)
     : GoalCommandHandlerBase(db, workforce, tenant, caller), ICommandHandler<PublishObjectiveCommand, Result<GoalDetailDto>>
 {
     public async Task<Result<GoalDetailDto>> Handle(PublishObjectiveCommand command, CancellationToken cancellationToken)
@@ -413,8 +415,17 @@ public sealed class PublishObjectiveHandler(PerformanceDbContext db, ICoreWorkfo
             var before = objective.State;
             objective.Publish();
             if (before != objective.State)
+            {
                 audit.Record(objective.TenantId, "Objective", objective.Id, cycle.Id, PerformanceAuditActions.ObjectivePublished,
                     new { before = before.ToString(), after = objective.State.ToString() });
+                // The team writes its goals under this one; before the launch nobody is in the year to hear it.
+                var actorId = command.Actor.CallerEmployeeId;
+                var actorName = await Db.Participants.AsNoTracking().Where(p => p.CycleId == cycle.Id && p.EmployeeId == actorId)
+                    .Select(p => p.DisplayName).FirstOrDefaultAsync(cancellationToken);
+                foreach (var member in await Db.Participants.AsNoTracking().Where(p => p.CycleId == cycle.Id && p.OrgUnitId == orgUnitId)
+                    .Select(p => p.EmployeeId).ToListAsync(cancellationToken))
+                    notifications.EnqueueTeamGoalPublished(objective, member, actorId, actorName);
+            }
             await Db.SaveChangesAsync(cancellationToken);
             return await ProjectAsync(cycle, objective.Id, command.Actor, cancellationToken);
         }

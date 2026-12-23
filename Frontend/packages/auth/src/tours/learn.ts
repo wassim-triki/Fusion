@@ -7,7 +7,6 @@ import { useFusionViewer } from "@repo/api/react";
 import { useAuth } from "../auth-context";
 import { useCorePages, usePerformancePages } from "../module-navigation";
 import {
-  canAccessCoreTeam,
   canManageCoreEmployees,
   canProposeCoreChanges,
   canSeeInsights,
@@ -20,7 +19,8 @@ import { useTourBoard } from "./tours";
 export interface LearnFusion {
   /** The tours of this page. */
   here: TourEntry[];
-  /** The others the person can take, by module, in the directory's order. */
+  /** The others the person can take, by module, in the directory's order; `home` is Around Fusion. */
+  home: TourEntry[];
   core: TourEntry[];
   performance: TourEntry[];
   /** Every tour listed, to send to Ask Fusion. */
@@ -57,16 +57,17 @@ export function useLearnFusion({
       performance: new Set(performance.items.map((item) => item.href)),
     };
     const can = (entry: TourEntry) => {
-      if (!modules.has(entry.module)) return false;
+      if (entry.gate === "everyone") return true;
+      if (entry.module === "home" || !modules.has(entry.module)) return false;
       switch (entry.gate) {
         case "insights":
           return canSeeInsights(user);
         case "coreSettings":
           return core.settings;
-        case "manager":
-          return canAccessCoreTeam(user);
         case "changeManager":
           return canManageCoreEmployees(user) || canProposeCoreChanges(user);
+        case "yearSetup":
+          return pages.performance.has("/");
         default:
           return entry.page === null
             ? pages.core.has("/people")
@@ -86,6 +87,7 @@ export function useLearnFusion({
     };
     return {
       here,
+      home: elsewhere.filter((entry) => entry.module === "home"),
       core: elsewhere.filter((entry) => entry.module === "core"),
       performance: elsewhere.filter((entry) => entry.module === "performance"),
       all,

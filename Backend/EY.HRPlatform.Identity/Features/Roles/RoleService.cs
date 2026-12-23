@@ -40,30 +40,33 @@ public sealed class RoleService(
     {
         var areas = await AreasAsync(tenantId, cancellationToken);
         var profiles = await ProfilesAsync(tenantId, cancellationToken);
-        var counts = await dbContext.UserAccessProfiles.IgnoreQueryFilters().AsNoTracking()
-            .Where(assignment => assignment.TenantId == tenantId)
-            .GroupBy(assignment => assignment.AccessProfileId)
-            .Select(group => new { group.Key, Count = group.Count() })
-            .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
         var administrators = await AdministratorsAsync(tenantId, cancellationToken);
-        var faces = await FacesAsync(tenantId, profiles.Select(profile => profile.Id).ToList(), cancellationToken);
+        var facts = await ReachFactsAsync(tenantId, profiles, cancellationToken);
+        var roles = new List<RoleSummaryDto>(profiles.Count);
+        foreach (var profile in profiles)
+        {
+            if (IsAdministrators(profile))
+            {
+                roles.Add(Summary(profile, areas, administrators.Count, administrators.Take(3).ToList()));
+                continue;
+            }
 
-        var roles = profiles.Select(profile => Summary(profile, areas,
-                IsAdministrators(profile) ? administrators.Count : counts.GetValueOrDefault(profile.Id),
-                IsAdministrators(profile) ? administrators.Take(3).ToList() : faces.GetValueOrDefault(profile.Id, [])))
-            .ToList();
+            var reached = await ReachedAsync(tenantId, profile, facts, cancellationToken);
+            roles.Add(Summary(profile, areas, reached.Count,
+                reached.Take(3).Select(person => new RoleFaceDto(person.UserId, person.EmployeeId, person.Name)).ToList()));
+        }
 
+        // Any change counts, a role since deleted included: the setup guide's Roles step reads this.
         var last = await dbContext.AccessAuditEvents.IgnoreQueryFilters().AsNoTracking()
             .Where(auditEvent => auditEvent.TenantId == tenantId && auditEvent.ResourceType == "AccessProfile")
             .OrderByDescending(auditEvent => auditEvent.OccurredAt)
-            .Select(auditEvent => new { auditEvent.OccurredAt, auditEvent.ActorName, auditEvent.ResourceId })
+            .Select(auditEvent => new RoleChangeDto(auditEvent.OccurredAt, auditEvent.ActorName))
             .FirstOrDefaultAsync(cancellationToken);
-        var lastRole = last is null ? null : profiles.FirstOrDefault(profile => profile.Id.ToString() == last.ResourceId)?.Name;
 
         return new RolesOverviewDto(
             areas,
             roles,
-            last is null || lastRole is null ? null : new RoleChangeDto(last.OccurredAt, last.ActorName, lastRole));
+            last);
     }
 
     public async Task<RoleDetailDto> GetRoleAsync(Guid tenantId, Guid roleId, CancellationToken cancellationToken)
@@ -72,40 +75,80 @@ public sealed class RoleService(
         var profile = (await ProfilesAsync(tenantId, cancellationToken)).FirstOrDefault(profile => profile.Id == roleId)
             ?? throw new RoleNotFoundException();
 
-        List<RoleHolderDto> people;
         if (IsAdministrators(profile))
         {
-            people = (await AdministratorsAsync(tenantId, cancellationToken))
+            var administrators = (await AdministratorsAsync(tenantId, cancellationToken))
                 .Select(face => new RoleHolderDto(face.UserId, face.EmployeeId, face.Name, null, IsChosen: true, ByRule: false))
+                .OrderBy(person => person.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            var holding = administrators.Count;
+            var faces = administrators.Take(3).Select(person => new RoleFaceDto(person.UserId, person.EmployeeId, person.Name)).ToList();
+
+            // Administrators waiting on an invitation count only while whoever chose them still administers the company.
+            var invited = await OpenInvitations.StillChosenByAnAdministratorAsync(dbContext, tenantId,
+                await OpenInvitations.ChosenAsync(dbContext, tenantId, profile.Id, cancellationToken), cancellationToken);
+            administrators.AddRange(invited
+                .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .Select(person => new RoleHolderDto(Guid.Empty, person.EmployeeId, person.DisplayName, person.Email, IsChosen: true, ByRule: false, Invited: true)));
+            return new RoleDetailDto(Summary(profile, areas, holding, faces), areas, administrators);
         }
-        else
+
+        var people = await ReachedAsync(tenantId, profile, await ReachFactsAsync(tenantId, [profile], cancellationToken), cancellationToken);
+        var reachedFaces = people.Take(3).Select(person => new RoleFaceDto(person.UserId, person.EmployeeId, person.Name)).ToList();
+        return new RoleDetailDto(Summary(profile, areas, people.Count, reachedFaces), areas, people);
+    }
+
+    /// <summary>
+    /// Today's Core HR facts when a role reaches people by its holders (everyone, team or rule), else none. Null when Core
+    /// HR can't answer: the role then shows its accounts alone rather than failing.
+    /// </summary>
+    private async Task<IReadOnlyList<CoreRoleFact>?> ReachFactsAsync(Guid tenantId, IReadOnlyCollection<AccessProfile> profiles, CancellationToken cancellationToken)
+    {
+        if (!profiles.Any(profile => !IsAdministrators(profile) && profile.HolderKind != AccessProfileHolderKinds.Chosen))
+            return [];
+        try
         {
-            people = await (
-                    from assignment in dbContext.UserAccessProfiles.IgnoreQueryFilters()
-                    join user in dbContext.Users.IgnoreQueryFilters() on assignment.UserId equals user.Id
-                    join membership in dbContext.TenantMemberships.IgnoreQueryFilters() on assignment.TenantMembershipId equals membership.Id
-                    where assignment.TenantId == tenantId && assignment.AccessProfileId == roleId
-                    select new RoleHolderDto(user.Id, membership.EmployeeId, (user.FirstName + " " + user.LastName).Trim(), user.Email,
-                        assignment.IsChosen, assignment.ByRule))
-                .AsNoTracking()
-                .ToListAsync(cancellationToken);
+            return await coreFacts.GetFactsAsync(tenantId, cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested && exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Everyone the role reaches (B-756): the accounts holding it, the people chosen by name while only invited (it starts
+    /// when they join, D-137), and the company's people its holders include who have no account yet. Accounts first, then by name.
+    /// </summary>
+    private async Task<List<RoleHolderDto>> ReachedAsync(Guid tenantId, AccessProfile profile, IReadOnlyList<CoreRoleFact>? facts, CancellationToken cancellationToken)
+    {
+        var accounts = await (
+                from assignment in dbContext.UserAccessProfiles.IgnoreQueryFilters()
+                join user in dbContext.Users.IgnoreQueryFilters() on assignment.UserId equals user.Id
+                join membership in dbContext.TenantMemberships.IgnoreQueryFilters() on assignment.TenantMembershipId equals membership.Id
+                where assignment.TenantId == tenantId && assignment.AccessProfileId == profile.Id
+                select new RoleHolderDto(user.Id, membership.EmployeeId, (user.FirstName + " " + user.LastName).Trim(), user.Email,
+                    assignment.IsChosen, assignment.ByRule))
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        var people = accounts.OrderBy(person => person.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var known = people.Where(person => person.EmployeeId.HasValue).Select(person => person.EmployeeId!.Value).ToHashSet();
+
+        var invited = (await OpenInvitations.ChosenAsync(dbContext, tenantId, profile.Id, cancellationToken))
+            .Where(person => known.Add(person.EmployeeId))
+            .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .Select(person => new RoleHolderDto(Guid.Empty, person.EmployeeId, person.DisplayName, person.Email, IsChosen: true, ByRule: false, Invited: true));
+        people.AddRange(invited);
+
+        if (facts is not null && profile.HolderKind != AccessProfileHolderKinds.Chosen)
+        {
+            people.AddRange(facts
+                .Where(fact => RoleHolderRules.Matches(profile.HolderKind, profile.RuleConditions, fact) && known.Add(fact.EmployeeId))
+                .OrderBy(fact => fact.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(fact => new RoleHolderDto(Guid.Empty, fact.EmployeeId, fact.Name, null, IsChosen: false, ByRule: true)));
         }
 
-        people = people.OrderBy(person => person.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        var holding = people.Count;
-        var faces = people.Take(3).Select(person => new RoleFaceDto(person.UserId, person.EmployeeId, person.Name)).ToList();
-
-        // People only invited, chosen by name: it starts when they join (D-137). Administrators waiting count only
-        // while whoever chose them still administers the company, as on joining.
-        var invited = await OpenInvitations.ChosenAsync(dbContext, tenantId, profile.Id, cancellationToken);
-        if (IsAdministrators(profile))
-            invited = await OpenInvitations.StillChosenByAnAdministratorAsync(dbContext, tenantId, invited, cancellationToken);
-        people.AddRange(invited
-            .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(person => new RoleHolderDto(Guid.Empty, person.EmployeeId, person.DisplayName, person.Email, IsChosen: true, ByRule: false, Invited: true)));
-
-        return new RoleDetailDto(Summary(profile, areas, holding, faces), areas, people);
+        return people;
     }
 
     public async Task<RoleDetailDto> CreateRoleAsync(Guid tenantId, CreateRoleRequest request, CancellationToken cancellationToken)
@@ -407,20 +450,19 @@ public sealed class RoleService(
         if (distinct.Count > MaxConditions)
             throw new InvalidOperationException($"A rule has at most {MaxConditions} values.");
         if (distinct.Any(condition => !AccessProfileRuleKinds.IsValid(condition.Kind) || condition.TargetId == Guid.Empty))
-            throw new InvalidOperationException("A rule looks at a department, job, place or unit.");
+            throw new InvalidOperationException("A rule looks at a unit, job or place.");
 
         // Core HR confirms each value is this company's; an id from anywhere else is refused, not stored.
         var known = await coreFacts.ResolveTargetsAsync(tenantId, distinct.Select(condition => condition.TargetId).ToList(), cancellationToken);
         bool Known(RoleConditionDto condition) => condition.Kind switch
         {
-            AccessProfileRuleKinds.Department => known.Departments.Contains(condition.TargetId),
             AccessProfileRuleKinds.Unit => known.Units.Contains(condition.TargetId),
             AccessProfileRuleKinds.Job => known.Jobs.Contains(condition.TargetId),
             AccessProfileRuleKinds.Place => known.Places.Contains(condition.TargetId),
             _ => false,
         };
         if (!distinct.All(Known))
-            throw new InvalidOperationException("Some of the rule's values aren't this company's departments, jobs, places or units.");
+            throw new InvalidOperationException("Some of the rule's values aren't this company's units, jobs or places.");
         return distinct;
     }
 
@@ -475,26 +517,6 @@ public sealed class RoleService(
                     (user.FirstName + " " + user.LastName).Trim()))
             .AsNoTracking()
             .ToListAsync(cancellationToken);
-
-    private async Task<Dictionary<Guid, List<RoleFaceDto>>> FacesAsync(Guid tenantId, IReadOnlyCollection<Guid> roleIds, CancellationToken cancellationToken)
-    {
-        var faces = new Dictionary<Guid, List<RoleFaceDto>>();
-        foreach (var roleId in roleIds)
-        {
-            faces[roleId] = await (
-                    from assignment in dbContext.UserAccessProfiles.IgnoreQueryFilters()
-                    join user in dbContext.Users.IgnoreQueryFilters() on assignment.UserId equals user.Id
-                    join membership in dbContext.TenantMemberships.IgnoreQueryFilters() on assignment.TenantMembershipId equals membership.Id
-                    where assignment.TenantId == tenantId && assignment.AccessProfileId == roleId
-                    orderby user.FirstName, user.LastName
-                    select new RoleFaceDto(user.Id, membership.EmployeeId, (user.FirstName + " " + user.LastName).Trim()))
-                .AsNoTracking()
-                .Take(3)
-                .ToListAsync(cancellationToken);
-        }
-
-        return faces;
-    }
 
     private static bool IsAdministrators(AccessProfile profile) => profile.InternalKey == TenantAdministratorAuthority.InternalKey;
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { Building2, CalendarClock, ChevronDown, FileOutput, Joins, List, MoreHorizontal, Network, Plus, Search, Settings2, Upload, UsersRound } from "@repo/ds/icons";
 import { coreOrgChartQueryKeys, coreOrganizationQueryKeys, createCoreOrgChartApi, createCoreOrganizationApi, createPlatformApiClient } from "@repo/api";
 import {
@@ -139,6 +139,7 @@ export default function OrganizationPlace() {
   const [replaying, setReplaying] = useState(false);
   // While the hand drags the slider, the chart follows it without animating each date.
   const [scrubbing, setScrubbing] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(0);
   const [searchTarget, setSearchTarget] = useState<HTMLDivElement | null>(null);
   const [command, setCommand] = useState<OrganizationCommand | null>(null);
   const [planQuery, setPlanQuery] = useState("");
@@ -206,7 +207,7 @@ export default function OrganizationPlace() {
     ...(canPlanView ? [{
       value: "plan" as const,
       icon: <CalendarClock aria-hidden />,
-      label: <>{t("views.plan")}{plannedCount ? <b className="ms-1.5 tabular-nums text-primary-ink">{plannedCount}</b> : null}</>,
+      label: <>{t("views.plan")}{plannedCount ? <b className="ms-1.5 tabular-nums">{plannedCount}</b> : null}</>,
     }] : []),
   ];
   const go = (next: { view?: OrganizationView; lens?: OrganizationLens; asOf?: string }) => { stop(); navigate(next); };
@@ -219,7 +220,7 @@ export default function OrganizationPlace() {
       const blob = await organizationApi.exportStructure(date);
       downloadBlob(blob, `Fusion-organization-${date}.xlsx`);
     } catch {
-      toast.error(t("export.failed"), { description: t("export.failedDescription") });
+      toast.error(t("export.failed"));
     }
   }
 
@@ -228,6 +229,7 @@ export default function OrganizationPlace() {
   const lensBar = view === "chart" && canPeople && canStructure && !settling;
   const time = canMoveTime && established && !timeLoading ? (
     <TimePill
+      panelWidth={lens === "people" ? panelWidth : 0}
       span={span}
       date={date}
       planned={planned.map((item) => ({ day: item.day, title: `${item.title} · ${item.meta}` }))}
@@ -242,15 +244,17 @@ export default function OrganizationPlace() {
     <div className="flex h-[calc(100dvh-4rem)] min-h-[600px] flex-col gap-4 px-6 pt-5 pb-6">
       <header className="flex shrink-0 flex-wrap items-center gap-3">
         <h1 className="type-page-title me-2">{t("title")}</h1>
-        {view === "plan" ? (
-          <div className="relative w-[320px] max-w-full">
-            <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input type="search" aria-label={t("plan.find")} placeholder={t("plan.find")} value={planQuery} onChange={(event) => setPlanQuery(event.target.value)} className="h-9 border-border bg-card ps-9" autoComplete="off" />
-          </div>
-        ) : <div ref={setSearchTarget} className="w-[320px] max-w-full empty:h-9 empty:animate-pulse empty:rounded-control empty:bg-muted" />}
-        <span data-tour="organization.views" className="inline-flex">
-          <Segmented tone="views" label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} />
-        </span>
+        <div className="flex min-w-0 max-w-full items-center gap-3">
+          {view === "plan" ? (
+            <div className="relative w-[320px] min-w-0">
+              <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input type="search" aria-label={t("plan.find")} placeholder={t("plan.find")} value={planQuery} onChange={(event) => setPlanQuery(event.target.value)} className="border-border bg-card ps-9" autoComplete="off" />
+            </div>
+          ) : <div ref={setSearchTarget} className="w-[320px] min-w-0 empty:h-control empty:animate-pulse empty:rounded-control empty:bg-muted" />}
+          <span data-tour={views.length > 1 ? "organization.views" : undefined} className="inline-flex shrink-0 rounded-control border bg-popover p-1 shadow-overlay select-none">
+            <Segmented label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} className="border-0 bg-transparent p-0" />
+          </span>
+        </div>
         <div className="ms-auto flex items-center gap-2">
           {canAddPeople || (canManageUnits && established) ? (
             <DropdownMenu>
@@ -293,7 +297,7 @@ export default function OrganizationPlace() {
       <div data-tour="organization.chart" data-lens-bar={lensBar ? "" : undefined} className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
         {/* The chart's own choice, on the chart: people or units, top right above the zoom. */}
         {lensBar ? (
-          <span data-tour="organization.lens" className="absolute end-3.5 top-3.5 z-20 inline-flex rounded-control border bg-popover p-1 shadow-overlay">
+          <span data-tour="organization.lens" className="absolute end-3.5 top-3.5 z-20 inline-flex rounded-control border bg-popover p-1 shadow-overlay select-none">
             <Segmented
               label={t("views.lens")}
               value={lens}
@@ -324,7 +328,7 @@ export default function OrganizationPlace() {
           lens === "people" ? <PeopleChartSkeleton place /> : view === "list" ? <ListSkeleton place /> : <UnitsChartSkeleton place />
         ) : lens === "people" ? (
           <>
-            <OrgChartWorkspace asOf={date === today ? null : date} replaying={replaying} reach={reach} still={scrubbing} searchTarget={searchTarget} />
+            <OrgChartWorkspace asOf={date === today ? null : date} replaying={replaying} reach={reach} still={scrubbing} searchTarget={searchTarget} onDate={time ? (day) => go({ asOf: day }) : undefined} onPanel={setPanelWidth} />
             {time}
           </>
         ) : (

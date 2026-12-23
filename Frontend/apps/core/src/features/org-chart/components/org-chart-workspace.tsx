@@ -1,15 +1,15 @@
 "use client";
 
-import { ChartZoomControls, useChartCamera, centerOn, fitTo, fitTop } from "@repo/ds/chart";
+import { ChartZoomControls, useChartCamera, centerOn, chartBar, chartBarButton, fitTo, fitTop } from "@repo/ds/chart";
 import { PeopleChartSkeleton } from "@/features/organization/components/organization-skeletons";
-import { SearchMark } from "@repo/ds";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
-import { AlertTriangle, ArrowLeftRight, Briefcase, Building2, Crosshair, Network, Palette, UserRoundPlus } from "@repo/ds/icons";
+import { toast } from "@repo/ds/toast";
+import { AlertTriangle, Briefcase, Check, ChevronDown, Joins, Network, Palette, TreePalm, UserRoundPlus, Users } from "@repo/ds/icons";
+import { usePhoto } from "@repo/api/query";
 import type { ChangePersonRef, OrgChartDto, OrgChartHistoryDto, OrgChartOpenRoleDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
 import { canAccessCorePeople, canEnterPerformance, canAccessCoreTeam, canManageCoreEmployees, canManageCoreReporting, canViewCoreOrganization, canViewWorkforceAccess, useAuth, PageRefusal } from "@repo/auth";
 import {
@@ -18,17 +18,16 @@ import {
   AlertTitle,
   Button,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  SearchMark,
   Spinner,
   cn,
 } from "@repo/ds";
-import { FilterChips, Segmented } from "@repo/ds/choice";
-import { PagePermissionNotice, RecordPanel, RecordPanelBody, RecordPanelFact, RecordPanelFacts, RecordPanelFooter, RecordPanelGroup, RecordPanelHeader, RecordPanelMark, recordPanelFloating } from "@repo/ds/shell";
-import { useFormat } from "@repo/ds/lib/use-format";
+import { Segmented } from "@repo/ds/choice";
+import { PagePermissionNotice } from "@repo/ds/shell";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
 import { useOrgChart, useOrgChartBranches, useOrgChartChanges, useOrgChartSearch, useReviewProgress, type ChartHistoryWindow } from "../api/use-org-chart";
 import { changesBetween, coversDay } from "../model/org-chart-history";
@@ -40,7 +39,6 @@ import {
   buildTree,
   createLens,
   dottedPath,
-  edgePath,
   isInBranchOf,
   isMore,
   isOrderedLens,
@@ -48,28 +46,29 @@ import {
   isRole,
   isoDay,
   layoutChart,
+  arriveOn,
   litLine,
   mergeWindows,
   parentOf,
+  placeOf,
   roleId,
   searchPeople,
   stepFrom,
+  teamOf,
   timeWindow,
   type LensKey,
   type LensWords,
-  type OrgTree,
-  type OrgView,
+  type WaitingMove,
 } from "../model/org-chart-model";
-import { ChainPill, LeadCard, MoreCard, OrgAvatar, PersonCard, RoleCard, type CardContext } from "./org-chart-cards";
+import { CardBody, FaceDot, OrgAvatar, Trays, cardClass, placed, type CardContext } from "./org-chart-cards";
+import { PANEL_ROOM, PersonPanel, RolePanel } from "./org-chart-panels";
 import { OpenRolePanel, type OpenRoleDraft } from "./open-role-panel";
 import { ChangePanel, type ChangeDraft, type ChangeKind } from "@/features/people/changes/change-panel";
-import { ComingUpCard } from "@/features/people/changes/coming-up";
-import { useChangeRights, useUpcomingChanges } from "@/features/people/changes/use-changes";
+import { useApprovalSettings, useChangeRequests, useChangeRights, useUpcomingChanges } from "@/features/people/changes/use-changes";
 import { useNotInvited } from "@/features/people/api/use-people";
 import { useOrganizationSearch } from "@/features/organization/api/use-organization";
 import { useInvitationMutations } from "@/features/people/api/use-people-directory";
 
-const PANEL_WIDTH = 344;
 const CHANGE_PANEL_WIDTH = 452;
 
 /** A change open in the panel slot: who, which kind, and (from a drop) the new manager, or the change being edited. */
@@ -79,16 +78,21 @@ type OpenRoleEdit = { editing: OrgChartOpenRoleDto | null; manager: ChangePerson
 /** The dashed card a new role previews as, until it is saved. */
 const DRAFT_ROLE = "draft";
 const SETTLE_MS = 470;
+/** Show the whole company this long before flying to someone. */
+const WHOLE_MS = 350;
+const ARRIVE_MS = 900;
 /** A windowed chart asks Core HR once typing pauses. */
 const SEARCH_PAUSE_MS = 200;
 const NO_ROOTS: string[] = [];
 
-type FitRequest = { mode: "fit" | "top" } | { mode: "centre"; id: string; s: number } | { mode: "ids"; ids: string[] } | null;
+type FitRequest = { mode: "fit" | "top" } | { mode: "whole"; id: string; viewer?: boolean }
+  | { mode: "arrive"; id: string } | { mode: "center"; id: string; preferAround?: boolean }
+  | { mode: "ids"; ids: string[] } | null;
+type WorkspaceView = "company" | "focus";
 
 /** The dock's populations (D-130): picking one dims the rest and frames its people. */
 type Population = "everyone" | "joining" | "leave" | "roles" | "uninvited";
-/** Above this many people, the whole company opens with each of the leader's reports folded, so it reads (B-488). */
-const FOLD_ABOVE = 40;
+const populationIcons = { everyone: Users, joining: Joins, leave: TreePalm, roles: Briefcase, uninvited: UserRoundPlus };
 /** How long a saved move keeps its preview while the chart reads it back. */
 const HOLD_MS = 3000;
 
@@ -96,11 +100,13 @@ const HOLD_MS = 3000;
  * Organization's People view: the people org chart on the Organization's date (null is today; another date is for
  * HR). The previous chart stays on screen while the next date loads; during Replay the camera fits each step.
  */
-export default function OrgChartWorkspace({ asOf, replaying, reach = null, still = false, searchTarget = null }: {
+export default function OrgChartWorkspace({ asOf, replaying, reach = null, still = false, searchTarget = null, onDate, onPanel }: {
   asOf: string | null;
   replaying: boolean;
   /** The page header's search slot: the chart's search sits there, beside the views. */
   searchTarget?: HTMLElement | null;
+  onDate?: (day: string) => void;
+  onPanel?: (width: number) => void;
   /** The hand is dragging the date: each one shows at once, without cards gliding into place. */
   still?: boolean;
   /** The days Organization's time slider reaches, read once as the chart's history (HR). */
@@ -157,7 +163,7 @@ export default function OrgChartWorkspace({ asOf, replaying, reach = null, still
       </Frame>
     );
   }
-  return <OrgChart data={chart.data} history={chart.history} historyWaiting={chart.historyWaiting} asOf={asOf} replaying={replaying} still={still} searchTarget={searchTarget} />;
+  return <OrgChart data={chart.data} history={chart.history} historyWaiting={chart.historyWaiting} asOf={asOf} replaying={replaying} still={still} searchTarget={searchTarget} onDate={onDate} onPanel={onPanel} />;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -169,9 +175,11 @@ function StageSkeleton() {
   return <PeopleChartSkeleton />;
 }
 
-function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searchTarget }: {
+function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searchTarget, onDate, onPanel }: {
   data: OrgChartDto;
   searchTarget: HTMLElement | null;
+  onDate?: (day: string) => void;
+  onPanel?: (width: number) => void;
   /** The chart's history over the slider's reach: the changes coming after the date are read from it. */
   history: OrgChartHistoryDto | undefined;
   historyWaiting: boolean;
@@ -220,6 +228,23 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
 
   // ── A change in the panel: the chart itself previews where the person (and their team) will sit ──
   const rights = useChangeRights();
+  const showsWaiting = (rights.propose || rights.people) && !replaying;
+  const pendingRequests = useChangeRequests("pending", undefined, showsWaiting);
+  const approvals = useApprovalSettings();
+  const waiting = useMemo<WaitingMove[]>(() => {
+    if (!showsWaiting) return [];
+    return (pendingRequests.data ?? []).flatMap((request) => {
+      const move = request.change?.managerChanged && request.change.managerTo;
+      if (!move) return [];
+      const approvers = approvals.data?.approvers.filter((person) => person.employeeId !== request.requestedBy.employeeId);
+      return [{
+        employeeKey: request.person.employeeKey,
+        date: request.effectiveDate,
+        managerKey: move.employeeKey,
+        by: approvers?.length === 1 ? approvers[0]!.displayName : null,
+      }];
+    });
+  }, [showsWaiting, pendingRequests.data, approvals.data]);
   const records = useUpcomingChanges(rights.seeComing && hr);
   const [change, setChange] = useState<OpenChange | null>(null);
   const [draft, setDraft] = useState<ChangeDraft | null>(null);
@@ -265,73 +290,192 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
           : person),
     };
   }, [withRoleDraft, change, draft, held]);
-  const tree = useMemo(() => buildTree(previewed, upcoming ?? []), [previewed, upcoming]);
+  const tree = useMemo(() => buildTree(previewed, upcoming ?? [], waiting), [previewed, upcoming, waiting]);
 
   const requested = params.get("focus");
-  const initialFocus = requested && tree.people.has(requested) ? requested : tree.viewerKey;
-  // HR, and anyone with nobody around or under them, open on the whole company (B-371); a link to someone opens on them.
-  const viewer = tree.viewerKey ? tree.people.get(tree.viewerKey) : undefined;
-  const alone = !viewer || (!viewer.managerKey && viewer.directCount === 0);
-  const wholeFirst = params.get("chart") === "company" || (!(requested && tree.people.has(requested)) && (hr || alone));
-  const [view, setView] = useState<OrgView>(wholeFirst || !initialFocus ? "company" : "focus");
-  const [focus, setFocus] = useState<string | null>(initialFocus);
-  // A large company opens on its top three levels: the leader, their reports and those reports' own reports, each
-  // team below that folded under its count.
-  const [folded, setFolded] = useState<Set<string>>(() => {
-    if (view !== "company" || tree.people.size <= FOLD_ABOVE) return new Set();
-    const leaders = new Set([...tree.people.values()].filter((person) => !person.managerKey).map((person) => person.employeeKey));
-    const second = new Set([...tree.people.values()].filter((person) => person.managerKey && leaders.has(person.managerKey)).map((person) => person.employeeKey));
-    return new Set([...tree.people.values()]
-      .filter((person) => person.managerKey && second.has(person.managerKey) && (tree.kids.get(person.employeeKey)?.length ?? 0) > 0)
-      .map((person) => person.employeeKey));
-  });
+  const linked = requested && tree.people.has(requested) ? requested : null;
+  const viewerKey = tree.viewerKey && tree.people.has(tree.viewerKey) ? tree.viewerKey : null;
+  const viewer = requested === null ? viewerKey : null;
+  const [chosenView, setView] = useState<WorkspaceView>("company");
+  const view = viewerKey ? chosenView : "company";
+  const [folded, setFolded] = useState<Set<string>>(() => new Set());
   const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set());
-  const [chosenLens, setLensKey] = useState<LensKey>("division");
-  const lensKey: LensKey = chosenLens === "review" && !reviewLens ? "division" : chosenLens;
+  const [chosenLens, setLensKey] = useState<LensKey>("none");
+  const lensKey: LensKey = chosenLens === "review" && !reviewLens ? "none" : chosenLens;
   const progress = useReviewProgress(lensKey === "review");
   const [chosenFilter, setFilter] = useState<string | null>(null);
   // A legend filter belongs to the lens it was picked in.
   const filter = lensKey === chosenLens ? chosenFilter : null;
   const reviewByKey = useMemo(() => new Map(progress.data?.people.map((p) => [p.employeeKey, p]) ?? []), [progress.data]);
-  const [selected, setSelected] = useState<string | null>(requested && tree.people.has(requested) ? requested : null);
-  const [lit, setLit] = useState<string | null>(null);
-  const [animate, setAnimate] = useState(true);
-  const [fitRequest, setFitRequest] = useState<FitRequest>({ mode: view === "focus" ? "top" : "fit" });
+  const [selected, setSelected] = useState<string | null>(viewer);
+  // Someone a link opened on: outlined among their own people until their card is clicked.
+  const [spot, setSpot] = useState<string | null>(null);
+  // Whole company keeps a link or a person hidden behind "+N" among the visible faces.
+  const [first, setFirst] = useState<string | null>(linked);
+  const [lit, setLit] = useState<string | null>(viewer);
+  const [animate, setAnimate] = useState(!linked && !viewer);
+  const [fitRequest, setFitRequest] = useState<FitRequest>(() => {
+    if (linked) return { mode: "whole", id: linked };
+    if (viewer) return { mode: "whole", id: viewer, viewer: true };
+    return { mode: "fit" };
+  });
 
-  const layout = useMemo(() => layoutChart(tree, { view, focus, folded, unfolded }), [tree, view, focus, folded, unfolded]);
   const lensWords = useMemo<LensWords>(() => ({
     leadership: t("lens.leadership"),
     tenure: [t("lens.tenure0"), t("lens.tenure1"), t("lens.tenure2"), t("lens.tenure3")],
     span: [t("lens.span0"), t("lens.span1"), t("lens.span2")],
     review: [t("lens.review0"), t("lens.review1"), t("lens.review2"), t("lens.review3"), t("lens.review4"), t("lens.review5")],
   }), [t]);
-  const lensOf = useMemo(() => createLens(tree, lensKey, lensWords, data.asOf, reviewByKey, data.window?.divisions),
-    [tree, lensKey, lensWords, data.asOf, reviewByKey, data.window]);
+  const lensOf = useMemo(() => createLens(tree, lensKey, lensWords, data.asOf, reviewByKey),
+    [tree, lensKey, lensWords, data.asOf, reviewByKey]);
+  const legend = useMemo(() => {
+    if (lensKey === "none") return [];
+    const counts = new Map<string, { key: string; label: string; color: string | null; n: number }>();
+    for (const id of tree.people.keys()) {
+      if (tree.ghosts.has(id)) continue;
+      const lens = lensOf(id);
+      if (!lens) continue;
+      const entry = counts.get(lens.key) ?? { ...lens, n: 0 };
+      entry.n += 1;
+      counts.set(lens.key, entry);
+    }
+    return [...counts.values()].sort((a, b) => isOrderedLens(lensKey) ? a.key.localeCompare(b.key)
+      : a.key === "lead" ? -1 : b.key === "lead" ? 1 : a.label.localeCompare(b.label));
+  }, [tree, lensOf, lensKey]);
+  const legendShown = legend.length > 0 || lensKey === "review";
+  // ── The dock: who to look at (D-130); a population dims the rest and frames its people ──
+  const workforce = canViewWorkforceAccess(user) && hr && !replaying;
+  const notInvited = useNotInvited(workforce);
+  const uninvited = useMemo(() => notInvited.data ?? new Map<string, string>(), [notInvited.data]);
+  const [population, setPopulation] = useState<Population>("everyone");
+  const members = useMemo<Record<Population, string[]>>(() => {
+    const people = [...tree.people.keys()];
+    return {
+      everyone: [],
+      joining: people.filter((id) => tree.ghosts.has(id)),
+      leave: people.filter((id) => Boolean(tree.people.get(id)?.leave?.now)),
+      roles: [...tree.roles.keys()],
+      uninvited: people.filter((id) => uninvited.has(id) && !tree.ghosts.has(id)),
+    };
+  }, [tree, uninvited]);
+  const draftRoleId = roleEdit ? roleId(roleEdit.editing?.id ?? DRAFT_ROLE) : null;
+  const movingId = change?.id;
+  const raised = useMemo(() => {
+    const ids = new Set(members[population]);
+    if (viewer) ids.add(viewer);
+    if (movingId) ids.add(movingId);
+    if (draftRoleId) ids.add(draftRoleId);
+    return ids;
+  }, [members, population, viewer, movingId, draftRoleId]);
+  const layout = useMemo(
+    () => layoutChart(tree, { view, focus: viewerKey, folded, unfolded, first: view === "company" ? first : null, raised }),
+    [tree, view, viewerKey, folded, unfolded, first, raised],
+  );
   const litIds = useMemo(() => litLine(tree, lit), [tree, lit]);
 
   // ── Camera: the Organization's shared chart canvas ──
-  const { stageRef, worldRef, cam, zoomLabel, panning, dragged, flyTo, zoomBy, viewport, startPan } =
-    useChartCamera(change || roleEdit ? CHANGE_PANEL_WIDTH : selected ? PANEL_WIDTH : 0);
+  const panelWidth = change || roleEdit ? CHANGE_PANEL_WIDTH : selected ? PANEL_ROOM : 0;
+  const { stageRef, worldRef, cam, zoomLabel, dragged, flyTo, jumpTo, zoomBy, viewport, startPan, startDrag } =
+    useChartCamera(panelWidth);
+  useEffect(() => { onPanel?.(panelWidth); }, [onPanel, panelWidth]);
+  useEffect(() => () => { onPanel?.(0); }, [onPanel]);
+  const searchBelowBar = !searchTarget && panelWidth > 0;
+  const under = searchBelowBar ? (legendShown ? 150 : 108) : searchTarget ? (legendShown ? 108 : 72) : 22;
+  const foot = searchTarget ? 90 : 20;
+  const fitRoom = useCallback(() => {
+    const room = viewport();
+    return { ...room, height: Math.max(1, room.height - under - foot) };
+  }, [viewport, under, foot]);
+  const panelId = change?.id ?? (roleEdit ? (roleEdit.editing ? roleId(roleEdit.editing.id) : roleEdit.manager.employeeKey) : selected);
+  const panelKind = change ? "change" : roleEdit ? "role" : selected ? "record" : null;
+  const lastPanel = useRef<{ kind: typeof panelKind; id: string } | null>(null);
+
+  // The flight an arrival still owes, while the whole company shows; touching the chart first keeps it where it is.
+  const pending = useRef<{ link: string | null; timer: number } | null>(null);
+  const holdStill = () => {
+    if (!pending.current) return;
+    window.clearTimeout(pending.current.timer);
+    if (pending.current.link) {
+      setSpot(pending.current.link);
+      setLit(pending.current.link);
+    }
+    pending.current = null;
+  };
+  useEffect(() => () => {
+    if (pending.current) window.clearTimeout(pending.current.timer);
+    pending.current = null;
+  }, []);
 
   useLayoutEffect(() => {
     if (!fitRequest) return;
-    const v = viewport();
-    if (fitRequest.mode === "centre") {
-      const node = layout.nodes.get(fitRequest.id);
-      if (node) flyTo(centerOn(node, v, fitRequest.s), 700);
+    const room = fitRoom();
+    if (fitRequest.mode === "whole") {
+      const { id, viewer } = fitRequest;
+      if (pending.current) window.clearTimeout(pending.current.timer);
+      const whole = fitTo(boundsOf(layout), room);
+      jumpTo({ ...whole, y: whole.y + under });
+      pending.current = { link: viewer ? null : id, timer: window.setTimeout(() => {
+        pending.current = null;
+        if (viewer) setFitRequest({ mode: "center", id });
+        else setFitRequest({ mode: "arrive", id });
+      }, WHOLE_MS) };
+    } else if (fitRequest.mode === "arrive" || fitRequest.mode === "center") {
+      const { id } = fitRequest;
+      const arrivingByLink = fitRequest.mode === "arrive";
+      if (arrivingByLink || id === selected) {
+        const node = placeOf(layout, id);
+        // Check placement after the change panel closes, when an approval no longer previews the move.
+        const preferAround = arrivingByLink || fitRequest.preferAround;
+        if (!node || preferAround) {
+          const around = viewerKey && (view === "focus" ? layout
+            : layoutChart(tree, { view: "focus", focus: viewerKey, folded, unfolded }));
+          const destination = around && placeOf(around, id) ? "focus" : "company";
+          if (destination !== view) {
+            setView(destination);
+            return;
+          }
+          if (!node && view === "company" && first !== id) {
+            // Put a person hidden behind their manager's "+N" among the visible faces.
+            setFirst(id);
+            return;
+          }
+        }
+        if (arrivingByLink) {
+          setSpot(id);
+          setLit(id);
+        }
+        const camera = arrivingByLink ? arriveOn(tree, layout, id, room)
+          : node && centerOn(node, room, Math.max(0.8, cam.current.s));
+        if (camera) flyTo({ ...camera, y: camera.y + under }, ARRIVE_MS, "inOut");
+      }
     } else if (fitRequest.mode === "ids") {
-      const ids = fitRequest.ids.filter((id) => layout.nodes.has(id));
-      if (ids.length) flyTo(fitTo(boundsOf(layout.nodes, ids), v), 700);
+      const ids = fitRequest.ids.filter((id) => placeOf(layout, id));
+      if (ids.length) {
+        const camera = fitTo(boundsOf(layout, ids), room);
+        flyTo({ ...camera, y: camera.y + under }, 700);
+      }
     } else {
-      const bounds = boundsOf(layout.nodes);
-      // In Organization the controls float over the stage's top and the dock and time over its foot: fits sit between.
-      const under = searchTarget ? 72 : 0;
-      const room = { ...v, height: v.height - under - (searchTarget ? 60 : 0) };
+      const bounds = boundsOf(layout);
       const camera = fitRequest.mode === "top" ? fitTop(bounds, room) : fitTo(bounds, room);
       flyTo({ ...camera, y: camera.y + under });
     }
     setFitRequest(null);
-  }, [fitRequest, layout, flyTo, viewport, searchTarget]);
+  }, [fitRequest, selected, view, viewerKey, first, folded, unfolded, tree, layout, cam, flyTo, jumpTo, fitRoom, under]);
+
+  useLayoutEffect(() => {
+    if (!panelId) {
+      lastPanel.current = null;
+      return;
+    }
+    if (lastPanel.current?.kind === panelKind && lastPanel.current.id === panelId && fitRequest?.mode !== "top") return;
+    const node = placeOf(layout, panelId);
+    if (!node) return;
+    lastPanel.current = { kind: panelKind, id: panelId };
+    if (fitRequest?.mode === "whole" || (fitRequest?.mode === "center" && fitRequest.id === panelId)) return;
+    const room = fitRoom();
+    const camera = centerOn(node, room, Math.max(0.8, cam.current.s));
+    flyTo({ ...camera, y: camera.y + under }, 360);
+  }, [panelKind, panelId, layout, cam, fitRequest, fitRoom, flyTo, under]);
 
   // Edges wait for the cards to settle in their new places; cards that jump (dragging the date) keep them drawn.
   const [edgesShown, setEdgesShown] = useState(false);
@@ -345,60 +489,65 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
     return () => window.clearTimeout(timer);
   }, [layout, animate]);
 
-  // ── Drag to change manager (HR who manage people, today or later) ──
-  const movable = (canManageCoreEmployees(user) || canManageCoreReporting(user)) && date >= today && !replaying;
+  // ── Drag to change manager: HR who manage people move anyone, a manager his direct reports (the change then waits
+  // when the company asks for approval), today or later ──
+  const movesAll = canManageCoreEmployees(user) || canManageCoreReporting(user);
+  const movable = (key: string) =>
+    tree.people.has(key) && !tree.ghosts.has(key) && date >= today && !replaying && (movesAll || (rights.propose && Boolean(tree.viewerKey) && tree.people.get(key)?.managerKey === tree.viewerKey));
   type CardDrag = { id: string; x: number; y: number; over: string | null; target: string | null; refused: string | null };
   const cardDrag = useRef<CardDrag | null>(null);
   const [drag, setDrag] = useState<CardDrag | null>(null);
-  // The chip follows the pointer on its own; the chart renders again only when what's under it changes (B-419).
-  const chipRef = useRef<HTMLSpanElement>(null);
-  const chipAt = (at: { x: number; y: number }) => `translate(${at.x + 14}px, ${at.y + 14}px)`;
+  // The hand follows the pointer without rendering the chart again (B-419).
+  const handRef = useRef<HTMLDivElement | null>(null);
+  const handAt = (at: { x: number; y: number }) => `translate(${at.x + 14}px, ${at.y + 14}px)`;
   /** A new manager must be on the chart today, outside the person's own branch, and not their manager already. */
   const canReportTo = (id: string, manager: string) =>
     manager !== id && tree.people.has(manager) && !tree.ghosts.has(manager)
     && !isInBranchOf(tree, manager, id) && tree.people.get(id)?.managerKey !== manager;
-  /** Why a drop is refused, in the chip under the pointer (the server refuses the same). */
+  const givenName = (key: string) => tree.people.get(key)?.displayName.split(" ")[0] ?? "";
+  /** Why the team under the pointer cannot take the person being moved. */
   const refusedBecause = (id: string, manager: string) => {
-    const name = (key: string) => (tree.people.get(key)?.displayName ?? "").split(" ")[0] ?? "";
     if (manager === id || !tree.people.has(manager)) return null;
     if (tree.people.get(id)?.managerKey === manager) return tc("refused.already", { name: tree.people.get(manager)?.displayName ?? "" });
-    if (isInBranchOf(tree, manager, id)) return tc("refused.inBranch", { target: name(manager), name: name(id) });
+    if (isInBranchOf(tree, manager, id)) return tc("refused.inBranch", { target: givenName(manager), name: givenName(id) });
     return null;
   };
 
   function startCardDrag(event: React.PointerEvent, id: string) {
-    const stage = stageRef.current!.getBoundingClientRect();
-    const start = { x: event.clientX, y: event.clientY };
-    dragged.current = false;
+    const stage = stageRef.current!;
+    const rect = stage.getBoundingClientRect();
     const move = (e: PointerEvent) => {
-      if (!dragged.current && Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 5) return;
-      dragged.current = true;
-      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-oc-id]")?.dataset.ocId ?? null;
-      const target = over && canReportTo(id, over) ? over : null;
-      const next = { id, x: e.clientX - stage.left, y: e.clientY - stage.top, over, target, refused: over && !target ? refusedBecause(id, over) : null };
+      stage.dataset.carrying = "";
+      hideTip();
+      const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-oc-id], [data-oc-tray]");
+      const over = cell?.dataset.ocId ?? cell?.dataset.ocTray ?? null;
+      const team = cell?.dataset.ocId ? teamOf(tree, cell.dataset.ocId) : cell?.dataset.ocTray;
+      const target = team && canReportTo(id, team) ? team : null;
+      const next = { id, x: e.clientX - rect.left, y: e.clientY - rect.top, over, target, refused: team && !target ? refusedBecause(id, team) : null };
+      const previous = cardDrag.current;
       cardDrag.current = next;
-      if (chipRef.current) chipRef.current.style.transform = chipAt(next);
-      setDrag((current) => (current && current.over === next.over && current.target === next.target && current.refused === next.refused ? current : next));
+      if (handRef.current) handRef.current.style.transform = handAt(next);
+      if (!previous || previous.over !== next.over || previous.target !== next.target || previous.refused !== next.refused) setDrag(next);
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+    const end = (released: boolean) => {
+      delete stage.dataset.carrying;
       const dropped = cardDrag.current;
       cardDrag.current = null;
+      if (!dropped) return;
       setDrag(null);
-      if (dropped?.target) {
+      if (released && dropped.target) {
         setSelected(null);
+        setSpot(null);
         setChange({ id: dropped.id, kind: "job", managerKey: dropped.target, editing: null });
       }
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    startDrag(event, { move, end });
   }
 
   function onPointerDown(event: React.PointerEvent) {
     if (event.button !== 0 || (event.target as HTMLElement).closest("[data-oc-overlay]")) return;
     const card = (event.target as HTMLElement).closest<HTMLElement>("[data-oc-drag]");
-    if (movable && card && !(event.target as HTMLElement).closest("button")) {
+    if (card && movable(card.dataset.ocId!) && !(event.target as HTMLElement).closest("button")) {
       startCardDrag(event, card.dataset.ocId!);
       return;
     }
@@ -410,56 +559,52 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
     setAnimate(!still);
     setFitRequest(fit);
   };
-  const centreOn = (target: string) => {
-    const id = isRole(target) ? parentOf(tree, target) ?? target : target;
-    setView("focus");
-    setFocus(id);
-    setSelected(id);
-    setLit(null);
-    relayout({ mode: "top" });
-  };
   const select = (id: string) => {
     setSelected(id);
+    setSpot(null);
     setLit(view === "company" ? (isRole(id) ? parentOf(tree, id) : id) : null);
     setAnimate(false);
   };
-  const [arriving, setArriving] = useState<string | null>(null);
-  const goTo = (id: string) => {
+  const [arriving, setArriving] = useState<{ id: string; fromLink: boolean } | null>(null);
+  const goTo = (id: string, fromLink = false) => {
+    holdStill();
     setQuery("");
     if (!tree.people.has(id)) {
       loadBranch(id);
-      setArriving(id);
+      setArriving({ id, fromLink });
       return;
     }
-    if (view === "focus") {
-      centreOn(id);
+    setArriving(null);
+    setSpot(null);
+    setAnimate(false);
+    if (fromLink) {
+      setSelected(null);
+      setLit(null);
+      setView("company");
+      setFirst(id);
+      setFitRequest({ mode: "whole", id });
       return;
     }
     setSelected(id);
     setLit(id);
-    setFolded((current) => {
-      const next = new Set(current);
-      for (let up = parentOf(tree, id); up; up = parentOf(tree, up)) next.delete(up);
-      return next;
-    });
-    relayout({ mode: "centre", id, s: 0.9 });
+    setFitRequest({ mode: "center", id });
   };
+  const centreOn = (id: string) => goTo(isRole(id) ? parentOf(tree, id) ?? id : id);
   // The latest goTo, for when the branch arrives (Next's bundled React has no useEffectEvent yet).
   const goToLatest = useRef(goTo);
   useEffect(() => { goToLatest.current = goTo; });
   useEffect(() => {
-    if (!arriving || !tree.people.has(arriving)) return;
-    setArriving(null);
-    goToLatest.current(arriving);
+    if (!arriving || !tree.people.has(arriving.id)) return;
+    goToLatest.current(arriving.id, arriving.fromLink);
   }, [arriving, tree]);
   // A link to someone outside the first window loads them.
   const missing = requested && windowed && !tree.people.has(requested) ? requested : null;
   useEffect(() => {
     if (!missing) return;
     loadBranch(missing);
-    setArriving(missing);
+    setArriving({ id: missing, fromLink: true });
   }, [missing, loadBranch]);
-  // Around someone shows their whole team.
+  // Around you shows the viewer's team.
   const aroundRoot = view === "focus" ? layout.root : null;
   useEffect(() => {
     if (aroundRoot && tree.loadable.has(aroundRoot)) loadBranch(aroundRoot);
@@ -468,7 +613,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const toggleFold = (id: string) => {
     if (tree.unopened.has(id)) {
       loadBranch(id);
-      if (view === "focus") setUnfolded((current) => new Set(current).add(id));
+      if (view === "focus" && id !== layout.root) setUnfolded((current) => new Set(current).add(id));
       else setFolded((current) => { const next = new Set(current); next.delete(id); return next; });
       relayout(null);
       return;
@@ -479,15 +624,14 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
       else next.add(id);
       return next;
     };
-    if (view === "focus") {
-      setUnfolded((current) => (layout.folded.has(id) ? new Set(current).add(id) : flip(current)));
-    } else setFolded(flip);
+    if (view === "focus" && id !== layout.root) setUnfolded(flip);
+    else setFolded(flip);
     relayout(null);
   };
-  const switchView = (next: OrgView) => {
-    if (next === "focus" && view === "focus") setFocus(tree.viewerKey);
-    if (next === "focus" && !focus) setFocus(tree.viewerKey);
+  const switchView = (next: WorkspaceView) => {
+    holdStill();
     setView(next);
+    setSpot(null);
     setLit(null);
     relayout({ mode: next === "focus" ? "top" : "fit" });
   };
@@ -515,31 +659,36 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   };
 
   const ctx: CardContext = {
-    tree, lensKey, lensOf, folded: layout.folded, loading,
-    onCopyEmail: copyEmail, movable, onToggleFold: toggleFold,
+    tree, lensOf, folded: layout.folded, loading, landing: drag?.target,
+    movable, onToggleFold: toggleFold,
+  };
+
+  const activate = (id: string, kind?: string) => {
+    holdStill();
+    if (kind === "chain") centreOn(id);
+    else if (isMore(id)) {
+      const manager = parentOf(tree, id);
+      if (!manager) return;
+      if (tree.loadable.has(manager)) loadBranch(manager);
+      else centreOn(manager);
+    } else select(id);
   };
 
   // ── Keyboard: Enter selects; arrows move to the manager, reports and peers ──
-  function onNodeKey(event: KeyboardEvent<HTMLDivElement>, id: string, kind: string) {
+  function onNodeKey(event: KeyboardEvent<HTMLDivElement>, id: string, kind?: string) {
+    if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (kind === "chain") centreOn(id);
-      else if (!isMore(id)) select(id);
-      else if (tree.loadable.has(parentOf(tree, id)!)) loadBranch(parentOf(tree, id)!);
+      activate(id, kind);
       return;
     }
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown" && event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const next = isMore(id) ? null : stepFrom(tree, id, event.key);
     if (!next) return;
-    if (!layout.nodes.has(next)) {
-      centreOn(next);
-      return;
-    }
-    setSelected(next);
-    setLit(view === "company" ? next : null);
-    setAnimate(false);
-    flyTo(centerOn(layout.nodes.get(next)!, viewport(), cam.current.s), 360);
+    holdStill();
+    if (!placeOf(layout, next)) centreOn(next);
+    else select(next);
     requestAnimationFrame(() => stageRef.current?.querySelector<HTMLElement>(`[data-oc-id="${CSS.escape(next)}"]`)?.focus({ preventScroll: true }));
   }
 
@@ -567,23 +716,6 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
     if (event.key === "Escape") setQuery("");
   }
 
-  // ── Legend ──
-  const legend = useMemo(() => {
-    if (lensKey === "none") return [];
-    const counts = new Map<string, { key: string; label: string; color: string | null; n: number }>();
-    for (const [id, node] of layout.nodes) {
-      if (node.kind === "chain" || node.kind === "more") continue;
-      const lens = lensOf(id);
-      if (!lens) continue;
-      const entry = counts.get(lens.key) ?? { ...lens, n: 0 };
-      entry.n += 1;
-      counts.set(lens.key, entry);
-    }
-    return [...counts.values()].sort((a, b) => isOrderedLens(lensKey) ? a.key.localeCompare(b.key)
-      : a.key === "lead" ? -1 : b.key === "lead" ? 1 : a.label.localeCompare(b.label));
-  }, [layout, lensOf, lensKey]);
-
-  const headcount = data.window?.headcount ?? data.people.length;
   /** HR who manage people add and edit open roles, on today's chart or later. */
   const managesRoles = rights.people && date >= today && !replaying;
   const closeRole = () => { setRoleEdit(null); setRoleDraft(null); };
@@ -605,44 +737,82 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
       unit: role.unit ? { id: role.unit.id, name: role.unit.name } : null,
     });
   };
-  const focusPerson = focus ? tree.people.get(focus) : undefined;
-  const aroundLabel = !focus || focus === tree.viewerKey ? t("views.aroundYou") : t("views.aroundName", { name: focusPerson?.displayName.split(" ")[0] ?? "" });
-  const bounds = boundsOf(layout.nodes);
+  const bounds = boundsOf(layout);
+  const spotted = spot && !selected && !change && !roleEdit && !replaying && tree.people.has(spot) ? spot : null;
+  /** Who stays at full strength around someone found: their managers, their teammates and their own team. */
+  const around = useMemo(() => {
+    if (!spotted) return null;
+    const manager = parentOf(tree, spotted);
+    return new Set([...litLine(tree, spotted), ...(manager ? tree.kids.get(manager) ?? [] : []), ...(tree.kids.get(spotted) ?? [])]);
+  }, [tree, spotted]);
 
-  // ── The dock: who to look at (D-130); a population dims the rest and frames its people ──
-  const workforce = canViewWorkforceAccess(user) && hr && !replaying;
-  const notInvited = useNotInvited(workforce);
-  const uninvited = useMemo(() => notInvited.data ?? new Map<string, string>(), [notInvited.data]);
-  const [population, setPopulation] = useState<Population>("everyone");
-  const members = useMemo<Record<Population, string[]>>(() => {
-    const people = [...tree.people.keys()];
-    return {
-      everyone: [],
-      joining: people.filter((id) => tree.ghosts.has(id)),
-      leave: people.filter((id) => Boolean(tree.people.get(id)?.leave?.now)),
-      roles: [...tree.roles.keys()],
-      uninvited: people.filter((id) => uninvited.has(id) && !tree.ghosts.has(id)),
-    };
-  }, [tree, uninvited]);
+  const tipRef = useRef<HTMLDivElement>(null);
+  function onFaceOver(event: ReactPointerEvent<HTMLDivElement>) {
+    const stage = stageRef.current;
+    const tip = tipRef.current;
+    const face = (event.target as Element).closest<HTMLElement>(".oc-face");
+    const name = face?.getAttribute("aria-label");
+    if (!tip || !stage || !face || !name || stage.hasAttribute("data-carrying") || stage.hasAttribute("data-panning")) return;
+    const box = face.getBoundingClientRect();
+    const rect = stage.getBoundingClientRect();
+    tip.textContent = name;
+    tip.style.transform = `translate(${box.left + box.width / 2 - rect.left}px, ${box.top - rect.top}px)`;
+    tip.hidden = false;
+  }
+
+  function hideTip() {
+    if (tipRef.current) tipRef.current.hidden = true;
+  }
+
+  function onFaceOut(event: ReactPointerEvent<HTMLDivElement>) {
+    const face = (event.target as Element).closest(".oc-face");
+    if (face && (!(event.relatedTarget instanceof Node) || !face.contains(event.relatedTarget))) hideTip();
+  }
+
+  const paths = useMemo(() => {
+    const edges = layout.edges.map((edge) => {
+      const lit = litIds.has(edge.from) && edge.to.some((id) => litIds.has(id));
+      const dashed = edge.to.every((id) => isPlaceholder(id) || tree.ghosts.has(id));
+      return { key: edge.key, d: edge.d, lit, className: cn(lit && "oc-lit", dashed && "oc-dash") };
+    });
+    for (const [id, person] of tree.people) {
+      const from = placeOf(layout, id);
+      if (!from || ("kind" in from && from.kind === "chain")) continue;
+      for (const key of person.dottedLineManagerKeys) {
+        const to = placeOf(layout, key);
+        if (to && !("kind" in to && to.kind === "chain")) {
+          edges.push({ key: `${id}~${key}`, d: dottedPath(from, to), lit: false, className: "oc-dot" });
+        }
+      }
+    }
+    return edges.sort((a, b) => Number(a.lit) - Number(b.lit));
+  }, [layout, tree, litIds]);
+
   const shownSet = useMemo(() => (population === "everyone" ? null : new Set(members[population])), [population, members]);
+  const headcount = data.window?.headcount ?? data.people.length;
   const populations = (["everyone", "joining", "leave", "roles", "uninvited"] as const)
     .filter((key) => key === "everyone" || members[key].length > 0 || key === population)
     .map((key) => ({ value: key, label: t(`dock.${key}`), count: key === "everyone" ? headcount : members[key].length }));
+  const activePopulation = populations.find(({ value }) => value === population)!;
+  const PopulationIcon = populationIcons[population];
+  const lenses = [
+    { key: "none", label: t("lens.none") },
+    { key: "division", label: t(`lens.${data.unitLevel.toLowerCase() as "division" | "department" | "unit"}`) },
+    { key: "location", label: t("lens.location") },
+    ...(hr ? HR_LENSES.map((key) => ({ key, label: t(`lens.${key}`) })) : []),
+    ...(reviewLens ? [{ key: "review" as const, label: t("lens.review") }] : []),
+  ] satisfies { key: LensKey; label: string }[];
+
   function pickPopulation(next: Population) {
     setPopulation(next);
+    setSpot(null);
     setAnimate(false);
     if (next === "everyone") {
       relayout({ mode: "fit" }, true);
       return;
     }
     const ids = members[next];
-    // Their managers open, so everyone picked is on the chart to frame.
     setView("company");
-    setFolded((current) => {
-      const opened = new Set(current);
-      for (const id of ids) for (let up = parentOf(tree, id); up; up = parentOf(tree, up)) opened.delete(up);
-      return opened;
-    });
     relayout({ mode: "ids", ids }, true);
   }
 
@@ -683,7 +853,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
             value={query}
             onChange={(event) => { setQuery(event.target.value); setHit(0); }}
             onKeyDown={onSearchKey}
-            className="h-9 border-border bg-card ps-9"
+            className="border-border bg-card ps-9"
             autoComplete="off"
           />
           {query.trim() ? (
@@ -698,12 +868,10 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
                   onClick={() => goTo(person.employeeKey)}
                   className={cn("flex w-full items-center gap-2.5 rounded-inset px-2 py-1.5 text-start outline-none", index === hit && "bg-inlay")}
                 >
-                  <OrgAvatar id={person.employeeKey} size="sm" ctx={ctx} person={person} />
+                  <OrgAvatar id={person.employeeKey} size={32} ctx={ctx} person={person} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{person.displayName}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {[person.jobTitle, person.unit?.name].filter(Boolean).join(" · ")}
-                    </span>
+                    {person.jobTitle ? <span className="block truncate text-xs">{person.jobTitle}</span> : null}
                   </span>
                 </button>
               )) : searching ? (
@@ -728,12 +896,32 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
         </div>
   );
 
+  const labelOf = (id: string) => isRole(id) ? tree.roles.get(id)?.jobTitle : tree.people.get(id)?.displayName;
+  const dimmed = (id: string) => (
+    (filter !== null && !isRole(id) && lensOf(id)?.key !== filter)
+    || (shownSet !== null && !shownSet.has(id))
+    || (around !== null && !around.has(id))
+  );
+  const nodeState = (id: string, canDrag: boolean) => cn(
+    id === draftRoleId && "oc-draft",
+    (selected === id || spotted === id) && "oc-sel",
+    spotted === id && "oc-found",
+    canDrag && "oc-movable",
+    drag?.id === id && "oc-lifted",
+    change && draft && change.id === id && "oc-preview",
+    drag?.target === id && "oc-drop",
+    drag?.over === id && !drag.target && "oc-nodrop",
+    dimmed(id) && "oc-dim",
+  );
+
   return (
     <Frame>
       {searchTarget ? createPortal(searchField, searchTarget) : null}
       <div
         ref={stageRef}
-        className={cn("oc-stage flex-1 bg-section", panning && "oc-panning")}
+        className="oc-stage flex-1 bg-section"
+        onPointerDownCapture={() => { holdStill(); hideTip(); }}
+        onWheelCapture={() => { holdStill(); hideTip(); }}
         onPointerDown={onPointerDown}
         onClickCapture={(event) => {
           if (dragged.current) {
@@ -744,156 +932,171 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
         }}
         onClick={(event) => {
           const target = event.target as HTMLElement;
-          if (!target.closest(".oc-node, [data-oc-overlay]") && selected) {
+          if (!target.closest(".oc-node, [data-oc-overlay]") && (selected || spot)) {
             setSelected(null);
+            setSpot(null);
             setLit(null);
             setAnimate(false);
           }
         }}
       >
-        <div ref={worldRef} className={cn("oc-world", !animate && "oc-still")}>
+        <div ref={worldRef} className={cn("oc-world", !animate && "oc-still")} onPointerOver={onFaceOver} onPointerOut={onFaceOut}>
+          {first ? <PhotoFirst photoUrl={tree.people.get(first)?.photoUrl} /> : null}
           <svg className={cn("oc-edges", !edgesShown && "oc-hide")} width={Math.max(1, bounds.x1 + 80)} height={Math.max(1, bounds.y1 + 80)} aria-hidden>
-            {edgesShown ? <Edges tree={tree} layout={layout} lit={litIds} /> : null}
+            {paths.map((path) => <path key={path.key} d={path.d} className={path.className} />)}
           </svg>
+          <Trays layout={layout} dimmed={(ids) => ids.every(dimmed)} />
           {[...layout.nodes].map(([id, node]) => {
-            const lens = isPlaceholder(id) ? null : lensOf(id);
             const isChain = node.kind === "chain";
-            const label = isMore(id) ? undefined : isRole(id) ? tree.roles.get(id)?.jobTitle : tree.people.get(id)?.displayName;
-            const ghost = tree.ghosts.has(id);
-            const loadsMore = isMore(id) && tree.loadable.has(parentOf(tree, id)!);
+            const more = isMore(id);
+            const canDrag = !isChain && movable(id);
+            const manager = more ? parentOf(tree, id) : null;
             return (
               <div
                 key={id}
                 data-oc-id={id}
-                data-oc-drag={movable && !isChain && !isPlaceholder(id) && !ghost ? "" : undefined}
-                role={isMore(id) && !loadsMore ? undefined : "button"}
-                tabIndex={isMore(id) && !loadsMore ? -1 : 0}
-                aria-label={label}
+                data-oc-drag={canDrag ? "" : undefined}
+                role="button"
+                tabIndex={0}
+                aria-label={manager ? t("card.restOf", { count: tree.folds.get(manager) ?? 0 }) : labelOf(id)}
                 // eslint-disable-next-line no-restricted-syntax -- a chart node toggles its own selection; not a choice among options
-                aria-pressed={isMore(id) || isChain ? undefined : selected === id}
+                aria-pressed={more || isChain ? undefined : selected === id}
                 onKeyDown={(event) => onNodeKey(event, id, node.kind)}
-                onClick={() => (isChain ? centreOn(id) : loadsMore ? loadBranch(parentOf(tree, id)!) : isMore(id) ? undefined : select(id))}
-                className={cn(
-                  "oc-node bg-card",
-                  node.kind === "lead" ? cn("oc-lead rounded-surface", node.top && "oc-top") : "oc-pc rounded-surface",
-                  isChain && "oc-chain",
-                  node.kind === "more" && "oc-more",
-                  loadsMore && "oc-more-load",
-                  node.kind === "role" && "oc-role",
-                  roleEdit && id === roleId(roleEdit.editing?.id ?? DRAFT_ROLE) && "oc-draft",
-                  id === tree.viewerKey && !isChain && "oc-you",
-                  selected === id && "oc-sel",
-                  ghost && "oc-ghost",
-                  movable && !isChain && !isPlaceholder(id) && !ghost && "oc-movable",
-                  drag?.id === id && "oc-lifted",
-                  change && draft && change.id === id && "oc-preview",
-                  drag && drag.over === id && (drag.target === id ? "oc-drop" : "oc-nodrop"),
-                  filter && !isRole(id) && (!lens || lens.key !== filter) && "oc-dim",
-                  shownSet && !shownSet.has(id) && "oc-dim",
-                )}
-                style={{
-                  transform: `translate(${node.x}px, ${node.y}px)`,
-                  width: node.w,
-                  height: node.h,
-                  ...(lens?.color ? ({ "--lc": lens.color } as CSSProperties) : {}),
-                }}
+                onClick={() => activate(id, node.kind)}
+                className={cn(cardClass(node, id, tree), more && "oc-more-load", nodeState(id, canDrag))}
+                style={placed(node)}
               >
-                {node.kind === "lead" ? <LeadCard id={id} ctx={ctx} />
-                  : node.kind === "more" ? <MoreCard id={id} ctx={ctx} />
-                  : node.kind === "role" ? <RoleCard id={id} ctx={ctx} />
-                  : isChain ? <ChainPill id={id} ctx={ctx} />
-                  : <PersonCard id={id} ctx={ctx} />}
+                <CardBody id={id} node={node} ctx={ctx} />
+              </div>
+            );
+          })}
+          {[...layout.faces].map(([id, face]) => {
+            const more = isMore(id);
+            const canDrag = movable(id);
+            return (
+              <div
+                key={id}
+                data-oc-id={more ? undefined : id}
+                data-oc-drag={canDrag ? "" : undefined}
+                role="button"
+                tabIndex={0}
+                aria-label={more ? t("card.restOf", { count: face.rest ?? 0 }) : labelOf(id)}
+                // eslint-disable-next-line no-restricted-syntax -- a face opens its own record panel
+                aria-pressed={more ? undefined : selected === id}
+                onKeyDown={(event) => onNodeKey(event, id)}
+                onClick={() => activate(id)}
+                className={cn("oc-node oc-face", tree.ghosts.has(id) && "oc-ghost", nodeState(id, canDrag))}
+                style={placed(face)}
+              >
+                <FaceDot id={id} rest={face.rest} ctx={ctx} />
               </div>
             );
           })}
         </div>
+        <div ref={tipRef} className="oc-tip" hidden aria-hidden />
 
-        <div data-oc-overlay className="absolute top-3.5 start-3.5 z-10 grid max-w-[calc(100%-7rem)] justify-items-start gap-2">
-          <div className="flex items-center gap-2">
-            {searchTarget ? null : searchField}
-            {/* One floating bar on the canvas, the zoom's material: what the chart shows, then what colours it. */}
-            <div className="inline-flex items-center gap-1 rounded-control border bg-popover p-1 shadow-overlay">
-              <Segmented
-                label={t("views.label")}
-                value={view}
-                onChange={switchView}
-                className="border-0 bg-transparent p-0"
-                options={[
-                  ...(tree.viewerKey || focus ? [{ value: "focus" as const, label: aroundLabel, icon: <Crosshair aria-hidden /> }] : []),
-                  { value: "company" as const, label: t("views.company"), icon: <Building2 aria-hidden /> },
-                ]}
-              />
-              <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-              <Select value={lensKey} onValueChange={(value) => { setLensKey(value as LensKey); setFilter(null); setAnimate(false); }}>
-                <SelectTrigger aria-label={t("lens.label")} className="h-7 w-auto gap-2 border-0 bg-transparent ps-2 shadow-none hover:bg-inlay dark:bg-transparent">
-                  <Palette aria-hidden className="size-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">{t("lens.label")}</span>
-                  <span className="font-medium text-foreground"><SelectValue /></span>
-                </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="division">{t(`lens.${data.unitLevel.toLowerCase() as "division"}`)}</SelectItem>
-                <SelectItem value="location">{t("lens.location")}</SelectItem>
-                {hr ? HR_LENSES.map((key) => <SelectItem key={key} value={key}>{t(`lens.${key}`)}</SelectItem>) : null}
-                {reviewLens ? <SelectItem value="review">{t("lens.review")}</SelectItem> : null}
-                <SelectItem value="none">{t("lens.none")}</SelectItem>
-              </SelectContent>
-              </Select>
-            </div>
-          </div>
-          {legend.length ? (
-            <FilterChips
-              type="single"
-              clearable
-              overlay
-              label={t("lens.legend")}
-              value={filter}
-              onChange={(next) => { setFilter(next); setAnimate(false); }}
-              options={legend.map((entry) => ({
-                value: entry.key,
-                label: entry.label,
-                count: entry.n,
-                hint: t("lens.filter", { label: entry.label }),
-                icon: entry.color ? <i className="oc-swatch" style={{ background: entry.color }} /> : undefined,
-              }))}
-            />
-          ) : lensKey === "review" ? (
-            <div className="inline-flex h-7 items-center gap-1.5 rounded-full border bg-popover px-2.5 text-xs text-muted-foreground">
-              {progress.isLoading ? <><Spinner className="size-3" />{t("lens.reviewLoading")}</>
-                : progress.error ? (
-                  <>
-                    <AlertTriangle className="size-3 text-destructive" />
-                    {t("lens.reviewError")}
-                    <button type="button" onClick={() => void progress.refetch()} className="font-medium text-foreground underline-offset-2 hover:underline">{t("states.retry")}</button>
-                  </>
-                ) : t("lens.reviewNone")}
-            </div>
-          ) : null}
-        </div>
-
-        <div data-oc-overlay className="absolute bottom-3.5 start-3.5 z-10 max-w-[calc(100%-30rem)]">
-          <FilterChips
-            type="single"
-            overlay
-            label={t("dock.label")}
-            value={population}
-            onChange={(next) => pickPopulation((next ?? "everyone") as Population)}
-            options={populations}
+        <div data-oc-overlay className={cn(chartBar, "top-3.5 start-3.5")}>
+          <Segmented
+            label={t("views.label")}
+            value={view}
+            onChange={switchView}
+            className="h-9 border-0 bg-transparent p-0 [&>span]:rounded-control [&>span]:bg-inlay [&>span]:shadow-none [&_button]:h-9 [&_button]:rounded-control [&_button[data-state=checked]]:text-foreground"
+            options={[
+              ...(viewerKey ? [{ value: "focus" as const, label: t("views.aroundYou") }] : []),
+              { value: "company" as const, label: t("views.company") },
+            ]}
           />
+          <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+          {hr && populations.length > 1 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className={chartBarButton} aria-label={t("dock.label")}>
+                  <PopulationIcon aria-hidden className="text-muted-foreground" />
+                  {activePopulation.label}
+                  <ChevronDown aria-hidden className="text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" data-oc-overlay>
+                {populations.map(({ value, label, count }) => {
+                  const Icon = populationIcons[value];
+                  return (
+                    <DropdownMenuItem key={value} onSelect={() => pickPopulation(value)} className={cn(population === value && "bg-inlay")}>
+                      <Icon aria-hidden />{label}<span className="ms-auto ps-4 tabular-nums">{count}</span>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className={chartBarButton}>
+                <Palette aria-hidden className="text-muted-foreground" />
+                {lensKey === "none" ? t("lens.label") : lenses.find(({ key }) => key === lensKey)?.label}
+                <ChevronDown aria-hidden className="text-muted-foreground" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" data-oc-overlay>
+              {lenses.map(({ key, label }) => (
+                <DropdownMenuItem key={key} onSelect={() => { setLensKey(key); setFilter(null); setAnimate(false); }}>
+                  {label}{key === lensKey ? <Check aria-hidden className="ms-auto" /> : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-
-        {drag ? (
-          <span ref={chipRef} className={cn("oc-dragchip oc-dragcard rounded-surface border bg-popover shadow-overlay", drag.refused && "oc-refused")} style={{ transform: chipAt(drag) }}>
-            <OrgAvatar id={drag.id} size="md" ctx={ctx} />
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{tree.people.get(drag.id)?.displayName}</span>
-              <span className={cn("block truncate text-xs", drag.refused ? "text-destructive" : "text-muted-foreground")}>
-                {drag.refused ?? (drag.target ? t("dock.dropHere", { name: tree.people.get(drag.target)?.displayName ?? "" }) : tree.people.get(drag.id)?.jobTitle)}
-              </span>
-            </span>
-          </span>
+        {searchTarget ? null : (
+          <div
+            data-oc-overlay
+            className={cn("absolute z-10", searchBelowBar ? "start-3.5 top-[66px]" : "end-3.5 top-3.5")}
+            style={searchBelowBar ? { maxWidth: `calc(100% - ${panelWidth + 28}px)` } : undefined}
+          >
+            {searchField}
+          </div>
+        )}
+        {legendShown ? (
+          <div data-oc-overlay role="group" aria-label={t("lens.legend")} className={cn("absolute start-3.5 z-10 flex max-w-[calc(100%-1.75rem)] flex-wrap gap-1.5", searchBelowBar ? "top-[108px]" : "top-[66px]")}>
+            {legend.length ? legend.map(({ key, label, color, n }) => (
+              <button key={key} type="button"
+                // eslint-disable-next-line no-restricted-syntax -- a legend chip toggles its own filter
+                aria-pressed={filter === key}
+                title={t("lens.filter", { label })}
+                onClick={() => { setFilter(filter === key ? null : key); setAnimate(false); }}
+                className="inline-flex h-control-sm items-center gap-1.5 rounded-control bg-popover px-2.5 text-sm font-medium shadow-raised hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background">
+                {color ? <span aria-hidden className="size-3 rounded-full border-[3px]" style={{ borderColor: color }} /> : null}
+                {label} {n}
+              </button>
+            )) : (
+              <div className="inline-flex h-control-sm items-center gap-1.5 rounded-control bg-popover px-2.5 text-xs">
+                {progress.isLoading ? <><Spinner className="size-3" />{t("lens.reviewLoading")}</>
+                  : progress.error ? (
+                    <>
+                      <AlertTriangle className="size-3 text-destructive" />
+                      {t("lens.reviewError")}
+                      <button type="button" onClick={() => void progress.refetch()} className="font-medium underline-offset-2 hover:underline">{t("states.retry")}</button>
+                    </>
+                  ) : t("lens.reviewNone")}
+              </div>
+            )}
+          </div>
         ) : null}
 
-        <ChartZoomControls placement={searchTarget ? "top" : "bottom"} label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(layout.nodes), viewport()))} />
+        {drag ? (
+          <div ref={(element) => {
+            handRef.current = element;
+            if (element && cardDrag.current) element.style.transform = handAt(cardDrag.current);
+          }} className="oc-hand rounded-surface bg-popover shadow-overlay">
+            <OrgAvatar id={drag.id} size={38} ctx={ctx} />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{tree.people.get(drag.id)?.displayName}</span>
+              <span className={cn("block truncate text-sm", drag.refused && "text-destructive")}>
+                {drag.refused ?? (drag.target ? t("hand.to", { name: givenName(drag.target) }) : tree.people.get(drag.id)?.jobTitle)}
+              </span>
+            </span>
+          </div>
+        ) : null}
+
+        <ChartZoomControls label={zoomLabel} onZoom={zoomBy} onFit={() => relayout({ mode: "fit" }, true)} />
 
         {roleEdit ? (
           <aside
@@ -925,14 +1128,22 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
               editing={change.editing}
               initialManagerKey={change.managerKey}
               onDraft={setDraft}
-              onSaved={() => { if (draft) setHeld({ id: change.id, draft, data }); }}
+              onSaved={(asked) => {
+                const { id } = change;
+                if (!asked && draft) setHeld({ id, draft, data });
+                holdStill();
+                setSelected(id);
+                setLit(id);
+                setSpot(null);
+                relayout({ mode: "center", id, preferAround: true }, true);
+              }}
               onClose={() => { setChange(null); setDraft(null); }}
             />
           </aside>
         ) : selected && tree.roles.has(selected) ? (
           <RolePanel
             role={tree.roles.get(selected)!}
-            tree={tree}
+            ctx={ctx}
             canEdit={managesRoles}
             onEdit={editRole}
             onClose={() => { setSelected(null); setLit(null); setAnimate(false); }}
@@ -941,13 +1152,13 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
         ) : selected && tree.people.has(selected) ? (
           <PersonPanel
             person={tree.people.get(selected)!}
-            tree={tree}
             ctx={ctx}
-            showCentre={view === "company" || focus !== selected}
+            showCentre
             profileHref={profileHref(tree.people.get(selected)!)}
             coming={(records.data ?? []).filter((item) => item.person.employeeKey === selected)}
-            canChangeLines={movable}
-            canChangeAll={rights.people}
+            canChangeLines={movable(selected)}
+            // A manager proposes any change for his direct reports, the sentence included (map 2.2).
+            canChangeAll={rights.people || (movable(selected) && !movesAll)}
             canAddRole={managesRoles && !tree.ghosts.has(selected)}
             canInvite={uninvited.has(selected) && date === today}
             inviting={invitations.send.isLoading}
@@ -958,6 +1169,8 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
             onClose={() => { setSelected(null); setLit(null); setAnimate(false); }}
             onGoTo={goTo}
             onCentre={centreOn}
+            onCopyEmail={copyEmail}
+            onSeeDay={onDate}
           />
         ) : null}
       </div>
@@ -965,191 +1178,8 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   );
 }
 
-function Edges({ tree, layout, lit }: { tree: OrgTree; layout: ReturnType<typeof layoutChart>; lit: Set<string> }) {
-  const paths: { key: string; d: string; className?: string }[] = [];
-  for (const edge of layout.edges) {
-    const to = layout.nodes.get(edge.to);
-    if (!to) continue;
-    const isLit = lit.has(edge.to) && lit.has(edge.from);
-    const dashed = isPlaceholder(edge.to) || tree.ghosts.has(edge.to);
-    paths.push({ key: `${edge.from}>${edge.to}`, d: edgePath(edge, to), className: isLit ? "oc-lit" : dashed ? "oc-dash" : undefined });
-  }
-  for (const [id, person] of tree.people) {
-    const from = layout.nodes.get(id);
-    if (!from || from.kind === "chain") continue;
-    for (const key of person.dottedLineManagerKeys) {
-      const to = layout.nodes.get(key);
-      if (to) paths.push({ key: `${id}~${key}`, d: dottedPath(from, to), className: "oc-dot" });
-    }
-  }
-  // Lit lines draw last, over the rest.
-  paths.sort((a, b) => Number(a.className === "oc-lit") - Number(b.className === "oc-lit"));
-  return <>{paths.map((path) => <path key={path.key} d={path.d} className={path.className} />)}</>;
-}
-
-function PersonPanel({
-  person, tree, ctx, showCentre, profileHref, coming, canChangeLines, canChangeAll, canAddRole, canInvite, inviting, onInvite, onAddRole, onChangeJob, onEdit, onClose, onGoTo, onCentre,
-}: {
-  person: OrgChartPersonDto;
-  tree: OrgTree;
-  ctx: CardContext;
-  showCentre: boolean;
-  profileHref: string | null;
-  /** The person's coming change records (HR), with Edit and Cancel. */
-  coming: WorkforceChangeDto[];
-  canChangeLines: boolean;
-  canChangeAll: boolean;
-  canAddRole: boolean;
-  /** They aren't in Fusion yet and the viewer may invite them. */
-  canInvite: boolean;
-  inviting: boolean;
-  onInvite: () => void;
-  onAddRole: () => void;
-  onChangeJob: () => void;
-  onEdit: (change: WorkforceChangeDto) => void;
-  onClose: () => void;
-  onGoTo: (id: string) => void;
-  onCentre: (id: string) => void;
-}) {
-  const t = useTranslations("orgChart.panel");
-  const tc = useTranslations("changes");
-  const format = useFormat();
-  const manager = person.managerKey ? tree.people.get(person.managerKey) : undefined;
-  const flag = tree.flags.get(person.employeeKey);
-  const flagManager = flag?.managerKey ? tree.people.get(flag.managerKey)?.displayName ?? "" : "";
-  const dotted = person.dottedLineManagerKeys.map((key) => tree.people.get(key)).filter((p): p is OrgChartPersonDto => Boolean(p));
-  const personLink = (target: OrgChartPersonDto) => (
-    <button type="button" className="text-start font-semibold hover:underline" onClick={() => onGoTo(target.employeeKey)}>{target.displayName}</button>
-  );
-  // The entity panel (D-122): the change panel's frame, floating over the stage at its width.
-  return (
-    <RecordPanel data-oc-overlay aria-label={person.displayName} className={recordPanelFloating} style={{ width: CHANGE_PANEL_WIDTH }}>
-      <RecordPanelHeader
-        mark={<OrgAvatar id={person.employeeKey} size="md" ctx={ctx} />}
-        eyebrow={person.unit?.name}
-        title={person.displayName}
-        meta={person.jobTitle}
-        onClose={onClose}
-        closeLabel={t("close")}
-      />
-      <RecordPanelBody>
-        {canInvite ? <span className="w-fit rounded-full bg-inlay px-2.5 py-0.5 type-meta font-medium">{t("notInFusion")}</span> : null}
-        {flag ? (
-          <span className="inline-flex items-center gap-1.5 text-xs">
-            <i className="oc-swatch" style={{ background: flag.kind === "leave" ? "var(--destructive)" : "var(--info)" }} />
-            {t(`upcoming.${flag.kind}`, { date: format.date(flag.date, { year: "always" }), manager: flagManager })}
-          </span>
-        ) : person.isNew && person.startYear ? (
-          <span className="inline-flex items-center gap-1.5 text-xs">
-            <i className="oc-swatch" style={{ background: "var(--primary)" }} />
-            {t("joined", { year: String(person.startYear) })}
-          </span>
-        ) : null}
-        {coming.length ? (
-          <RecordPanelGroup title={tc("coming.title")}>
-            {coming.map((item) => (
-              <ComingUpCard key={item.id} compact change={item} canChange={item.details.isReportingOnly ? canChangeLines : canChangeAll} onEdit={onEdit} />
-            ))}
-          </RecordPanelGroup>
-        ) : null}
-        <RecordPanelFacts>
-          {person.unit ? (
-            <RecordPanelFact label={t("unit")}>
-              {person.unit.name}
-              {person.unit.divisionName && person.unit.divisionName !== person.unit.name ? (
-                <span className="block text-muted-foreground">{person.unit.divisionName}</span>
-              ) : null}
-            </RecordPanelFact>
-          ) : null}
-          <RecordPanelFact label={t("manager")}>{manager ? personLink(manager) : <span className="text-muted-foreground">{t("top")}</span>}</RecordPanelFact>
-          {dotted.length ? <RecordPanelFact label={t("dotted")}><span className="grid">{dotted.map((m) => <span key={m.employeeKey}>{personLink(m)}</span>)}</span></RecordPanelFact> : null}
-          <RecordPanelFact label={t("team")}>
-            {person.directCount
-              ? person.totalCount > person.directCount
-                ? t("teamCountAll", { direct: person.directCount, total: person.totalCount })
-                : t("teamCount", { direct: person.directCount })
-              : <span className="text-muted-foreground">{t("noReports")}</span>}
-          </RecordPanelFact>
-          {person.workLocation ? <RecordPanelFact label={t("location")}>{person.workLocation}</RecordPanelFact> : null}
-          {person.startYear ? <RecordPanelFact label={t("since")}>{String(person.startYear)}</RecordPanelFact> : null}
-          {person.workEmail ? <RecordPanelFact label={t("email")}>{person.workEmail}</RecordPanelFact> : null}
-        </RecordPanelFacts>
-      </RecordPanelBody>
-      {showCentre || profileHref || canChangeLines || canAddRole || canInvite ? (
-        <RecordPanelFooter>
-          {canInvite ? (
-            <Button writes size="sm" disabled={inviting} onClick={onInvite}>
-              {inviting ? <Spinner className="size-3.5" /> : <UserRoundPlus className="size-3.5" />}
-              {t("invite", { name: person.displayName.split(" ")[0] ?? person.displayName })}
-            </Button>
-          ) : null}
-          {profileHref ? <Button asChild size="sm" variant={canInvite ? "outline" : "default"}><Link href={profileHref}>{t("openProfile")}</Link></Button> : null}
-          {canChangeLines ? (
-            <Button variant="outline" size="sm" onClick={onChangeJob}>
-              <ArrowLeftRight className="size-3.5" /> {canChangeAll ? tc("menu.changeJob") : tc("menu.changeManager")}
-            </Button>
-          ) : null}
-          {canAddRole ? (
-            <Button writes variant="outline" size="sm" onClick={onAddRole}>
-              <Briefcase className="size-3.5" /> {t("addRole")}
-            </Button>
-          ) : null}
-          {showCentre ? (
-            // An icon, so the footer's actions keep to one row (B-492).
-            <Button variant="ghost" size="icon-sm" className="ms-auto" aria-label={t("centre")} title={t("centre")} onClick={() => onCentre(person.employeeKey)}>
-              <Crosshair className="size-4" />
-            </Button>
-          ) : null}
-        </RecordPanelFooter>
-      ) : null}
-    </RecordPanel>
-  );
-}
-
-/** An open role: what it is, whose team, where, and when; people admins edit it. */
-function RolePanel({
-  role, tree, canEdit, onEdit, onClose, onGoTo,
-}: {
-  role: OrgChartOpenRoleDto;
-  tree: OrgTree;
-  canEdit: boolean;
-  onEdit: (role: OrgChartOpenRoleDto) => void;
-  onClose: () => void;
-  onGoTo: (id: string) => void;
-}) {
-  const t = useTranslations("orgChart");
-  const format = useFormat();
-  const manager = tree.people.get(role.managerKey);
-  return (
-    <RecordPanel data-oc-overlay aria-label={role.jobTitle} className={recordPanelFloating} style={{ width: CHANGE_PANEL_WIDTH }}>
-      <RecordPanelHeader
-        mark={<RecordPanelMark><Briefcase /></RecordPanelMark>}
-        eyebrow={role.status === "OnHold" ? t("role.onHold") : t("role.kind")}
-        title={role.jobTitle}
-        meta={role.unit?.name}
-        onClose={onClose}
-        closeLabel={t("panel.close")}
-      />
-      <RecordPanelBody>
-        <RecordPanelFacts>
-          <RecordPanelFact label={t("role.team")}>
-            {manager ? (
-              <button type="button" className="text-start font-semibold hover:underline" onClick={() => onGoTo(manager.employeeKey)}>{manager.displayName}</button>
-            ) : null}
-          </RecordPanelFact>
-          {role.unit ? <RecordPanelFact label={t("panel.unit")}>{role.unit.name}</RecordPanelFact> : null}
-          <RecordPanelFact label={t("role.targetStart")}>
-            {role.targetStartDate
-              ? format.date(role.targetStartDate, { year: "always" })
-              : <span className="text-muted-foreground">{t("role.noStart")}</span>}
-          </RecordPanelFact>
-        </RecordPanelFacts>
-      </RecordPanelBody>
-      {canEdit ? (
-        <RecordPanelFooter>
-          <Button size="sm" onClick={() => onEdit(role)}>{t("role.edit")}</Button>
-        </RecordPanelFooter>
-      ) : null}
-    </RecordPanel>
-  );
+/** Asks for one photo ahead of the cards after it: a whole chart asks for all of them at once, and theirs is the one looked at. */
+function PhotoFirst({ photoUrl }: { photoUrl: string | null | undefined }) {
+  usePhoto(photoUrl);
+  return null;
 }

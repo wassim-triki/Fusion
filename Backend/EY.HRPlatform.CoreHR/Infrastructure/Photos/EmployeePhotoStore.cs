@@ -71,7 +71,7 @@ public sealed class LocalEmployeePhotoStore(ITenantContext tenant, string rootPa
     }
 }
 
-/// <summary>Production until a private object store is chosen (B-053): photos can't be stored and none are found.</summary>
+/// <summary>Production without a named photo folder: photos can't be stored and none are found.</summary>
 public sealed class UnconfiguredEmployeePhotoStore : IEmployeePhotoStore
 {
     public Task<string> SaveAsync(Stream content, string extension, CancellationToken cancellationToken)

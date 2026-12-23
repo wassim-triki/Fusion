@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { QuickPicks } from "@repo/ds/choice";
 import { Button, DatePicker, Popover, PopoverContent, PopoverTrigger, cn } from "@repo/ds";
 import { useFormat } from "@repo/ds/lib/use-format";
@@ -58,7 +58,7 @@ export function DottedLines({ person, canEdit }: { person: PeopleProfileDto; can
             </span>
           </Link>
           {canEdit ? (
-            <Button type="button" variant="ghost" size="sm" disabled={dottedLine.isLoading} onClick={() => void end(line.employeeId)}>{t("end")}</Button>
+            <Button pending={dottedLine.isLoading} type="button" variant="ghost" size="sm" disabled={dottedLine.isLoading} onClick={() => void end(line.employeeId)}>{t("end")}</Button>
           ) : <span />}
         </li>
       ))}
@@ -130,7 +130,7 @@ function AddDottedLine({ person, onDone }: { person: PeopleProfileDto; onDone: (
       {error ? <p role="alert" className="type-meta text-destructive">{error}</p> : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>{t("action.cancel")}</Button>
-        <Button type="button" size="sm" disabled={!manager || dottedLine.isLoading} onClick={() => void add()}>{t("dotted.add")}</Button>
+        <Button pending={dottedLine.isLoading} type="button" size="sm" disabled={!manager || dottedLine.isLoading} onClick={() => void add()}>{t("dotted.add")}</Button>
       </div>
     </div>
   );

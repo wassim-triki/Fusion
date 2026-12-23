@@ -522,6 +522,7 @@ export function SignInFrame({
   pending = false,
   language,
   welcome,
+  beside,
   className,
   children,
 }: {
@@ -530,6 +531,8 @@ export function SignInFrame({
   language?: React.ReactNode;
   /** Brand's editor draws the welcome line itself, to type it where it shows (B-591). */
   welcome?: React.ReactNode;
+  /** Drawn at the company column's foot, above Fusion's mark: the invitation's team (B-756 2.2). */
+  beside?: React.ReactNode;
   /** The studio's preview sizes the frame to its own box instead of the screen. */
   className?: string;
   children: React.ReactNode;
@@ -592,8 +595,11 @@ export function SignInFrame({
             </>
           ) : null}
         </div>
-        {/* Fusion signs small at the column's foot; the company leads (round 3 S2 a). */}
-        <FusionLockup tone="current" className="relative h-[18px] w-auto self-start opacity-70" />
+        <div className="relative flex flex-col items-start gap-12">
+          {pending ? null : beside}
+          {/* Fusion signs small at the column's foot; the company leads (round 3 S2 a). */}
+          <FusionLockup tone="current" className="h-[18px] w-auto self-start opacity-70" />
+        </div>
       </aside>
       <SignInFormColumn screen={screen} language={language}>
         {children}

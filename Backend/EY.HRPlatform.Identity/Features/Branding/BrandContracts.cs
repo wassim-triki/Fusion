@@ -64,7 +64,9 @@ public sealed record BrandLookDto(
 public sealed record PublicCoverDto(string Kind, string? Pattern, string Layout, string? PhotoUrl);
 
 /// <summary>Draft values the email preview renders, before anything is saved. A look that wouldn't save renders as Fusion's.</summary>
-public sealed record BrandEmailPreviewRequest(string Name, string? Color, string Language, bool HasLogo, BrandLookRequest? Look = null);
+/// <summary><c>Recipient</c>: the first name the preview greets (the invite page's first person); none greets the viewer.</summary>
+public sealed record BrandEmailPreviewRequest(string Name, string? Color, string Language, bool HasLogo, BrandLookRequest? Look = null,
+    [System.ComponentModel.DataAnnotations.MaxLength(100)] string? Recipient = null);
 
 /// <summary>The invitation as it would arrive: who it is from, its subject and its HTML.</summary>
 public sealed record BrandEmailPreviewDto(string Subject, string Html, string LogoContentId, string? Sender);

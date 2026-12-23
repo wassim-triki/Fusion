@@ -14,7 +14,6 @@ export const PERFORMANCE_SPOTS = {
   feedbackGive: "feedback.give",
   reviewsLead: "reviews.lead",
   reviewsTeam: "reviews.team",
-  reviewsRounds: "reviews.rounds",
   yearStops: "year.stops",
   yearSetUp: "year.set-up",
 } as const;
@@ -25,7 +24,7 @@ export const YEAR_TOUR = "performance.year";
 /**
  * Performance's screen tours (B-518): each main screen's own, offered by Show me around at the sidebar's foot on the
  * person's first visit (Goals' and the year setup's live beside their screens). A step whose spot this person doesn't
- * have (no team, no rounds) is left out by the runner.
+ * have (no team) is left out by the runner.
  */
 export function useScreenTours(): Tour[] {
   const typed = useTranslations("common.Tours");
@@ -68,7 +67,6 @@ export function useScreenTours(): Tour[] {
       tour("reviews", /^\/performance\/reviews\/?$/, [
         step("reviews", "lead", PERFORMANCE_SPOTS.reviewsLead),
         step("reviews", "team", PERFORMANCE_SPOTS.reviewsTeam),
-        step("reviews", "rounds", PERFORMANCE_SPOTS.reviewsRounds),
       ]),
       {
         id: YEAR_TOUR,

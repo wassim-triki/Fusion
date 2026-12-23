@@ -52,6 +52,8 @@ internal static class InsightsData
         /// <summary>The manager's own rating and whether calibration moved it, for how many changed and which way.</summary>
         public int? ManagerRating { get; init; }
         public bool CalibrationChanged { get; init; }
+        /// <summary>HR looked at the rating in calibration and left it as it was.</summary>
+        public bool CalibrationKept { get; init; }
         public DateTime? FinalizedAt { get; init; }
         public DateTime? AcknowledgedAt { get; init; }
     }
@@ -166,11 +168,15 @@ internal static class InsightsData
                     ManagerRating = r.ManagerAssessment.OverallRating, r.CalibrationChangedRating, r.FinalizedAt, r.AcknowledgedAt,
                 })
                 .ToListAsync(token);
+            var kept = (await (from subject in db.CalibrationSubjects.AsNoTracking()
+                               join session in db.CalibrationSessions.AsNoTracking() on subject.SessionId equals session.Id
+                               where session.ReviewRoundId == round.Id && subject.DecidedAt != null && subject.CalibratedRating == null
+                               select subject.ReviewId).ToListAsync(token)).ToHashSet();
             foreach (var r in rows)
                 reviews[r.SubjectEmployeeId] = new Review(r.Id, r.ReviewerEmployeeId, r.ReviewerDisplayName, r.SubmittedAt, r.FinalRating,
                     r.State == PerformanceReviewState.Finalized)
                 {
-                    ManagerRating = r.ManagerRating, CalibrationChanged = r.CalibrationChangedRating, FinalizedAt = r.FinalizedAt, AcknowledgedAt = r.AcknowledgedAt,
+                    ManagerRating = r.ManagerRating, CalibrationChanged = r.CalibrationChangedRating, CalibrationKept = kept.Contains(r.Id), FinalizedAt = r.FinalizedAt, AcknowledgedAt = r.AcknowledgedAt,
                 };
             scale = rows.Select(r => r.RatingScaleSnapshotJson).FirstOrDefault() is string json
                 ? JsonSerializer.Deserialize<RatingScaleLevel[]>(json) ?? []
@@ -573,7 +579,9 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             IReadOnlyList<InsightsDayPointDto>? lastLine = null;
             if (last?.Round is { } lastRound)
                 lastLine = Line(last, lastPeople, lastRound.LaunchedAt is { } lastAt ? DateOnly.FromDateTime(lastAt) : lastRound.OpensOn!.Value);
-            reviews = new InsightsReviewsDto(opened, year.Cycle.ResultsOutOn, people.Count(p => p.Review is not null), Line(year, people, opened), lastLine);
+            // The day results really went out, the planned day until then.
+            var releasedOn = people.Where(p => p.Review is { Released: true, FinalizedAt: not null }).Select(p => DateOnly.FromDateTime(p.Review!.FinalizedAt!.Value)).ToList();
+            reviews = new InsightsReviewsDto(opened, releasedOn.Count > 0 ? releasedOn.Min() : year.Cycle.ResultsOutOn, people.Count(p => p.Review is not null), Line(year, people, opened), lastLine);
         }
 
         // Goal updates each month of the year, against the same months of the one before.
@@ -612,7 +620,7 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             Calibration = calibration, Acknowledgements = acknowledgements,
             Rated = people.Where(p => p.Review is { Released: true, FinalRating: not null }).OrderBy(p => p.Name, StringComparer.Ordinal)
                 .Select(p => new InsightsRatedDto(p.EmployeeId, p.Name, p.Review!.FinalRating!.Value, p.ManagerId, p.ManagerName, departmentName(p),
-                    BucketOf(year, p), p.Review.CalibrationChanged ? p.Review.ManagerRating : null)).ToList(),
+                    BucketOf(year, p), p.Review.CalibrationChanged ? p.Review.ManagerRating : null, p.Review.CalibrationKept)).ToList(),
         };
     }
 }

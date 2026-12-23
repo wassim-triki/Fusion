@@ -2,6 +2,7 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { fastTests } from "../../vitest.shared";
 
 export default defineConfig({
   plugins: [react()],
@@ -18,6 +19,7 @@ export default defineConfig({
     ],
   },
   test: {
+    ...fastTests("@repo/ds"),
     globals: true,
     // Pure .ts tests run in node with no catalogues; components get a DOM and English by default.
     projects: [

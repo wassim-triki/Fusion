@@ -15,6 +15,6 @@ export function useSaveFailure(): (error: unknown, fallback: string) => string |
   const locale = useLocale();
   return (error, fallback) => {
     if (!error) return null;
-    return locale === "en" && error instanceof ApiError && error.errors[0] ? error.errors[0] : fallback;
+    return locale === "en" && error instanceof ApiError && error.status < 500 && error.errors[0] ? error.errors[0] : fallback;
   };
 }

@@ -8,6 +8,7 @@ import {
   OneOnOnesSkeleton,
   SeriesSkeleton,
 } from "@/features/performance/components/one-on-ones/one-on-one-skeletons";
+import { CalibrationSkeleton } from "@/features/performance/components/calibration/calibration-skeleton";
 import {
   FeedbackPageSkeleton,
   WorkspaceSkeleton,
@@ -28,6 +29,7 @@ export function PerformanceRouteSkeleton({ label }: { label?: string }) {
   else if (path === "/reviews") skeleton = <WorkspaceSkeleton />;
   else if (path.startsWith("/reviews/peer-requests/"))
     skeleton = <PageSkeleton rows={5} />;
+  else if (path.endsWith("/calibration")) skeleton = <CalibrationSkeleton />;
   else if (path.startsWith("/reviews/"))
     skeleton = <PageSkeleton rows={7} width="wide" />;
   else skeleton = <PageSkeleton rows={4} label={t("loading")} />;

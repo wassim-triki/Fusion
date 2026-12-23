@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { createPerformanceApi, createPlatformApiClient, performanceQueryKeys, type WorkspaceDestinationsDto } from "@repo/api";
+import { createPerformanceApi, createPlatformApiClient, performanceQueryKeys } from "@repo/api";
 import { useApiQuery, useFieldVisibility } from "@repo/api/query";
 import { useFusionViewer } from "@repo/api/react";
 import {
@@ -105,16 +105,9 @@ export function useCorePages(): ModulePages {
   }, [t, user, isLoading, orgChart.canSee]);
 }
 
-/** Which Performance pages the caller has, from the server's workspace context (navigation, never access). */
-const DESTINATION_OF: Record<string, keyof WorkspaceDestinationsDto> = {
-  "/one-on-ones": "oneOnOnes",
-  "/feedback": "feedback",
-  "/reviews": "reviews",
-};
-
 /**
- * Performance's pages for the year in view (`cycleId`, else the current one): destinations come from the server's
- * workspace context, participation and recorded responsibility rather than claims, so nothing flashes and disappears.
+ * Performance's pages for the year in view (`cycleId`, else the current one): the same ones all year. Only
+ * the role decides what shows, never what is happening in the company: a page with nothing yet says so itself (D-192).
  */
 export function usePerformancePages(cycleId: string | null = null): ModulePages {
   const t = useTranslations("auth.nav");
@@ -139,9 +132,7 @@ export function usePerformancePages(cycleId: string | null = null): ModulePages 
     const items = all
       .filter(([, href]) => {
         // The Year page is HR's (D-159); everyone else's Performance starts on Goals.
-        if (href === "/") return context.data?.capabilities.administers ?? false;
-        const key = DESTINATION_OF[href];
-        return key ? (destinations?.[key] ?? false) : true;
+        return href !== "/" || (context.data?.capabilities?.administers ?? false);
       })
       .map(([label, href, icon]) => ({
         label: t(label),

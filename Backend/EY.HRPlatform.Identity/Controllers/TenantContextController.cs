@@ -85,6 +85,7 @@ public class TenantContextController(
             BrandAddresses.LogoUrl(tenant.Id, tenant.LogoVersion),
             BrandAddresses.LanguageOf(tenant),
             tenant.WelcomeLine,
-            BrandAddresses.LookOf(tenant))));
+            BrandAddresses.LookOf(tenant),
+            tenant.BrandedAt)));
     }
 }

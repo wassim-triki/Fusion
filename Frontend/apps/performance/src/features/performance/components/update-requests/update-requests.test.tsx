@@ -14,7 +14,7 @@ vi.mock("../../api/use-update-requests", () => ({
   useUpdateRequestMutations: () => ({ request: state.request, withdraw: state.withdraw }),
 }));
 vi.mock("@/features/performance/api/performance-failure", () => ({ reportPerformanceFailure: vi.fn() }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn() } }));
 
 function request(overrides: Partial<UpdateRequestDto> = {}): UpdateRequestDto {
   return {
@@ -46,7 +46,6 @@ describe("update requests", () => {
     render(<RequestBand request={request()} />);
     expect(screen.getByText("Karim Haddad asked for an update")).toBeTruthy();
     expect(screen.getByText("Where are we on the sandbox?")).toBeTruthy();
-    expect(screen.getByText("Recording progress answers it.")).toBeTruthy();
   });
 
   it("offers the requester a request, then Withdraw once asked", () => {

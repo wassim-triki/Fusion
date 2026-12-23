@@ -1,9 +1,45 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefCallback } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "../lib/utils";
-import { Maximize, Minus, Plus } from "../icons";
+import { Minus, Plus } from "../icons";
+
+export interface DragHandlers {
+  /** Every move past the click threshold. */
+  move: (event: PointerEvent) => void;
+  /** Once, however the press ends. `released`: the button came up; false when the press was lost, so nothing may be dropped. */
+  end: (released: boolean) => void;
+}
+
+/**
+ * Follows a press until it ends. The release isn't always reported: another window can take it, a context menu or the
+ * browser's own drag can take the press over. So losing any of those ends it too, and so does a move with the button up.
+ * Returns a function that drops the press.
+ */
+export function trackDrag(event: ReactPointerEvent, { move, end }: DragHandlers): () => void {
+  const { pointerId, clientX, clientY } = event;
+  const listeners = new AbortController();
+  let past = false;
+  const finish = (released: boolean) => {
+    if (listeners.signal.aborted) return;
+    listeners.abort();
+    end(released);
+  };
+  const on = <K extends keyof WindowEventMap>(type: K, handle: (e: WindowEventMap[K]) => void) =>
+    window.addEventListener(type, handle, { signal: listeners.signal });
+  on("pointermove", (e) => {
+    if (e.pointerId !== pointerId) return;
+    if (!(e.buttons & 1)) return finish(false);
+    past ||= Math.hypot(e.clientX - clientX, e.clientY - clientY) > 5;
+    if (past) move(e);
+  });
+  on("pointerup", (e) => { if (e.pointerId === pointerId) finish(true); });
+  on("pointercancel", (e) => { if (e.pointerId === pointerId) finish(false); });
+  on("contextmenu", () => finish(false));
+  on("blur", () => finish(false));
+  return () => finish(false);
+}
 
 /**
  * A chart canvas (B-183, shared since B-709 by the org chart and Performance's Who's in): a stage that pans on drag and zooms around the pointer, and a world
@@ -15,25 +51,36 @@ export function useChartCamera(panelWidth: number) {
   const worldRef = useRef<HTMLDivElement>(null);
   const cam = useRef<Camera>({ x: 0, y: 0, s: 1 });
   const flight = useRef(0);
-  const [zoomLabel, setZoomLabel] = useState("100%");
-  const [panning, setPanning] = useState(false);
+  const zoomText = useRef<HTMLElement | null>(null);
+  const dropPress = useRef<(() => void) | null>(null);
   /** Set once a pointer moves past the click threshold: a drag never counts as a click on what it started on. */
   const dragged = useRef(false);
+
+  // The zoom read and the grabbing cursor are written straight on the elements: as state, each redrew every card.
+  const writeZoom = useCallback(() => {
+    if (zoomText.current) zoomText.current.textContent = `${Math.round(cam.current.s * 100)}%`;
+  }, []);
+  /** Ref for the element that reads the zoom. */
+  const zoomLabel = useCallback((element: HTMLElement | null) => {
+    zoomText.current = element;
+    writeZoom();
+  }, [writeZoom]);
 
   const applyCam = useCallback(() => {
     const world = worldRef.current;
     if (!world) return;
     world.style.transform = `translate(${cam.current.x}px, ${cam.current.y}px) scale(${cam.current.s})`;
-    setZoomLabel(`${Math.round(cam.current.s * 100)}%`);
-  }, []);
+    writeZoom();
+  }, [writeZoom]);
 
-  const flyTo = useCallback((target: Camera, ms = 560) => {
+  /** `inOut` eases both ends, for long reveals; `out` lands softly, for jumps the person asked for. */
+  const flyTo = useCallback((target: Camera, ms = 560, ease: "out" | "inOut" = "out") => {
     cancelAnimationFrame(flight.current);
     const from = { ...cam.current };
     const start = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - start) / ms);
-      const e = 1 - Math.pow(1 - k, 3);
+      const e = ease === "out" ? 1 - Math.pow(1 - k, 3) : k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       cam.current = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, s: from.s + (target.s - from.s) * e };
       applyCam();
       if (k < 1) flight.current = requestAnimationFrame(step);
@@ -78,54 +125,71 @@ export function useChartCamera(panelWidth: number) {
     return () => stage.removeEventListener("wheel", onWheel);
   }, [zoomBy]);
 
-  useEffect(() => () => cancelAnimationFrame(flight.current), []);
-
-  /** Drag on the empty stage pans the world. */
-  const startPan = useCallback((event: ReactPointerEvent) => {
+  useEffect(() => () => {
     cancelAnimationFrame(flight.current);
-    const start = { x: event.clientX, y: event.clientY, cx: cam.current.x, cy: cam.current.y };
-    dragged.current = false;
-    const move = (e: PointerEvent) => {
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
-      if (!dragged.current && Math.hypot(dx, dy) <= 5) return;
-      if (!dragged.current) setPanning(true);
-      dragged.current = true;
-      cam.current = { ...cam.current, x: start.cx + dx, y: start.cy + dy };
-      applyCam();
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      setPanning(false);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  }, [applyCam]);
+    dropPress.current?.();
+  }, []);
 
-  return { stageRef, worldRef, cam, zoomLabel, panning, dragged, flyTo, jumpTo, zoomBy, viewport, startPan };
+  /** Follows a press on the canvas, panning or carrying a card, and keeps `dragged` for the click that comes after it. */
+  const startDrag = useCallback((event: ReactPointerEvent, { move, end }: DragHandlers) => {
+    dropPress.current?.();
+    dragged.current = false;
+    dropPress.current = trackDrag(event, {
+      move: (e) => {
+        dragged.current = true;
+        move(e);
+      },
+      end: (released) => {
+        end(released);
+        // The click this press makes comes right after it, or never when it ended off the chart: the next one is a real click.
+        window.setTimeout(() => { dragged.current = false; });
+      },
+    });
+  }, []);
+
+  /** Drag on the empty stage pans the world; the stage carries `data-panning` meanwhile. */
+  const startPan = useCallback((event: ReactPointerEvent) => {
+    if (event.button !== 0) return;
+    cancelAnimationFrame(flight.current);
+    let last = { x: event.clientX, y: event.clientY };
+    const stage = stageRef.current;
+    startDrag(event, {
+      move: (e) => {
+        stage?.setAttribute("data-panning", "");
+        // From the last move, not the press: a wheel zoom on the way moves the camera too.
+        cam.current = { ...cam.current, x: cam.current.x + e.clientX - last.x, y: cam.current.y + e.clientY - last.y };
+        last = { x: e.clientX, y: e.clientY };
+        applyCam();
+      },
+      end: () => stage?.removeAttribute("data-panning"),
+    });
+  }, [applyCam, startDrag]);
+
+  return { stageRef, worldRef, cam, zoomLabel, dragged, flyTo, jumpTo, zoomBy, viewport, startPan, startDrag };
 }
 
-/** Zoom in, out and fit, with the zoom read beside them: the same corner on every chart. */
-export function ChartZoomControls({ label, onZoom, onFit, placement = "bottom" }: {
-  /** The zoom read beside the controls; leave out to show the controls alone. */
-  label?: string;
+/** A bar floating over a chart: every control on the canvas sits in one of these. Place it with `className`. */
+export const chartBar =
+  // eslint-disable-next-line no-restricted-syntax -- wraps control buttons at p-1: their corner plus that padding
+  "absolute z-10 flex h-11 cursor-default items-center gap-0.5 rounded-[calc(var(--corner-control)+4px)] bg-popover p-1 shadow-[0_1px_2px_rgb(20_20_45/0.06),0_8px_24px_-12px_rgb(20_20_45/0.28)] select-none";
+/** A button in a chart's bar. */
+export const chartBarButton =
+  "inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-control px-2.5 text-sm font-medium whitespace-nowrap outline-none transition-colors hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-inlay [&_svg]:size-4 [&_svg]:shrink-0";
+
+/** Zoom out, the zoom itself (a press shows everything) and in: the same corner on every chart. */
+export function ChartZoomControls({ label, onZoom, onFit }: {
+  /** The camera's `zoomLabel`. */
+  label: RefCallback<HTMLElement>;
   onZoom: (factor: number) => void;
   onFit: () => void;
-  /** Organization keeps the bottom corner for its time, so its zoom sits at the top. */
-  placement?: "bottom" | "top";
 }) {
   const t = useTranslations("ds.chart.zoom");
-  const top = placement === "top";
   return (
-    <>
-      {label ? <span className={cn("pointer-events-none absolute end-[58px] text-xs text-muted-foreground tabular-nums", top ? "top-[18px] in-data-[lens-bar]:top-[70px]" : "bottom-[18px]")}>{label}</span> : null}
-      <div data-oc-overlay className={cn("absolute end-3.5 grid overflow-hidden rounded-control border bg-popover shadow-overlay", top ? "top-3.5 in-data-[lens-bar]:top-[66px]" : "bottom-3.5")}>
-        <button type="button" aria-label={t("in")} onClick={() => onZoom(1.25)} className="grid h-8 w-[34px] place-items-center text-muted-foreground hover:bg-inlay hover:text-foreground"><Plus className="size-4" /></button>
-        <button type="button" aria-label={t("out")} onClick={() => onZoom(0.8)} className="grid h-8 w-[34px] place-items-center border-t text-muted-foreground hover:bg-inlay hover:text-foreground"><Minus className="size-4" /></button>
-        <button type="button" aria-label={t("fit")} onClick={onFit} className="grid h-8 w-[34px] place-items-center border-t text-muted-foreground hover:bg-inlay hover:text-foreground"><Maximize className="size-4" /></button>
-      </div>
-    </>
+    <div data-oc-overlay className={cn(chartBar, "start-3.5 bottom-3.5")}>
+      <button type="button" aria-label={t("out")} title={t("out")} onClick={() => onZoom(0.8)} className={chartBarButton}><Minus /></button>
+      <button type="button" aria-label={t("fit")} title={t("fit")} onClick={onFit} className={cn(chartBarButton, "w-14 tabular-nums")}><span ref={label} /></button>
+      <button type="button" aria-label={t("in")} title={t("in")} onClick={() => onZoom(1.25)} className={chartBarButton}><Plus /></button>
+    </div>
   );
 }
 

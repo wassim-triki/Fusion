@@ -37,6 +37,7 @@ public sealed class UpdateRequestHttpTests
         var work = await Data(await nourClient.GetAsync("/api/performance/work"));
         var asked = work.EnumerateArray().Single(item => item.GetProperty("kind").GetString() == "update-request");
         Assert.Equal($"/performance/cycles/{cycleId}/objectives/{objectiveId}?mode=record", asked.GetProperty("href").GetString());
+        Assert.Equal("Please add this week's numbers.", asked.GetProperty("quote").GetString());
 
         var progress = await Data(await nourClient.GetAsync($"/api/performance/cycles/{cycleId}/objectives/{objectiveId}/progress"));
         var recorded = await nourClient.PostAsJsonAsync($"/api/performance/cycles/{cycleId}/objectives/{objectiveId}/progress", new

@@ -14,6 +14,7 @@ import {
 import { useApiQuery } from "@repo/api/query";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { GoalSheet } from "./goal-sheet";
 import { InsightsFrame, PeopleSheet } from "./insights-frame";
 import { PerformanceYear } from "./performance-year";
 
@@ -118,11 +119,21 @@ export function PerformanceInsights() {
 
 function YearFigures({ data, unitId, lineOf, refetch }: { data: InsightsDto; unitId: string | null; lineOf: string | null; refetch: () => void }) {
   const [opened, setOpened] = useState<Opened | null>(null);
+  const [goal, setGoal] = useState<{ id: string; open: boolean } | null>(null);
+  const openGoal = (id: string) => setGoal({ id, open: true });
   const open = (title: string, query: InsightsPeopleQuery) => setOpened({ title, query: { ...query, unitId, lineOf } });
   return (
     <>
-      <PerformanceYear data={data} open={open} refetch={refetch} scoped={unitId !== null || lineOf !== null} />
+      <PerformanceYear data={data} open={open} openGoal={openGoal} refetch={refetch} scoped={unitId !== null || lineOf !== null} />
       <FigurePeople cycleId={data.cycleId} opened={opened} onClose={() => setOpened(null)} />
+      <GoalSheet
+        cycleId={data.cycleId}
+        teams={data.companyGoals.flatMap((g) => g.teams)}
+        goalId={goal?.id ?? null}
+        open={goal?.open ?? false}
+        onOpen={openGoal}
+        onClose={() => setGoal((g) => g && { ...g, open: false })}
+      />
     </>
   );
 }

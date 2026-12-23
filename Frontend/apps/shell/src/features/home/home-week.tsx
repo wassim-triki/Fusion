@@ -45,12 +45,15 @@ export function HomeWeek({
   upcoming,
   canBook = false,
   todayLine = false,
+  quiet = false,
 }: {
   upcoming: ReturnType<typeof useFusionUpcoming>;
   /** Offers Book a 1:1 when the week is empty. */
   canBook?: boolean;
   /** A 1:1 today is the whole week in one line, with its agenda (D-180). */
   todayLine?: boolean;
+  /** Says nothing until the week holds something. */
+  quiet?: boolean;
 }) {
   const t = useTranslations("home.week");
   const locale = useLocale();
@@ -67,6 +70,7 @@ export function HomeWeek({
   const empty = !busy && byDay.size === 0;
   const oneOnOne = todayLine && !busy ? (byDay.get(isoDay(today)) ?? []).find((moment) => moment.kind === "one-on-one") : undefined;
 
+  if (quiet && byDay.size === 0 && !failed.length) return null;
   if (oneOnOne)
     return (
       <HomeCard id="home-week" title={t("title")}>

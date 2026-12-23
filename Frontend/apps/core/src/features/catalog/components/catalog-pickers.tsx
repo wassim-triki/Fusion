@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ApiError, type CompanyListValueDto, type JobDto, type PlaceDto } from "@repo/api";
 import { canManageCoreOrganization, useAuth } from "@repo/auth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds";

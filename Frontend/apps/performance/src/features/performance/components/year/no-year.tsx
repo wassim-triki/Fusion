@@ -2,12 +2,7 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  tourStepDone,
-  useTourBoard,
-  SETUP_STEP_TOUR,
-  TOUR_PARAM,
-} from "@repo/auth";
+import { TOUR_PARAM, YEAR_SETUP_TOUR, tourStepDone, useTourBoard } from "@repo/auth";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { PageContainer } from "@repo/ds/shell";
@@ -110,11 +105,7 @@ export function NoYear({
   const people = setup.data?.everyone ?? [];
   const loading = administers && !setup.data && !setup.error;
 
-  // The year tour's last step waits on Set up the year, which carries the tour on to the year's setup.
-  const setupHref =
-    running === YEAR_TOUR
-      ? `/year/setup?${TOUR_PARAM}=${SETUP_STEP_TOUR.performance}`
-      : "/year/setup";
+  const setupHref = running === YEAR_TOUR ? `/year/setup?${TOUR_PARAM}=${YEAR_SETUP_TOUR}` : "/year/setup";
 
   const dates = year
     ? t("dates", { start: range.format(start), end: range.format(end) })

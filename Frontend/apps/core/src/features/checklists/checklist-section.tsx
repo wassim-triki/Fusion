@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import type { ChecklistDto, ChecklistTaskDto } from "@repo/api";
 import { Button, Checkbox, cn } from "@repo/ds";
 import { Section, StatusBadge } from "@repo/ds/shell";

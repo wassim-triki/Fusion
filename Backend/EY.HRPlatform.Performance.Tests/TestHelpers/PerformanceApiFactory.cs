@@ -31,7 +31,7 @@ public sealed class PerformanceApiFactory(string environment = "Testing") : WebA
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
-        builder.UseSetting("Jwt:Secret", PerformanceTestJwt.Secret);
+        builder.UseSetting("Jwt:PublicKey", PerformanceTestJwt.PublicKey);
         builder.UseSetting("Jwt:Issuer", PerformanceTestJwt.Issuer);
         builder.UseSetting("Jwt:Audience", PerformanceTestJwt.Audience);
         builder.UseSetting("Database:AutoMigrate", "false");

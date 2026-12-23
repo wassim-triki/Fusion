@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import type { AlignmentMapNodeDto, GoalNodeDto, UnitWithoutGoalDto } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
 import { useAuth } from "@repo/auth";
@@ -155,7 +155,7 @@ function CompanyColumn({ company, hue, tree, myUnitId, onOpen, onOpenUnit, onAdd
           {t("teamsUnder", { count: teams.length })}
           {straight > 0 ? (
             <span className="flex items-center gap-1.5">
-              {people.length ? <AvatarStack names={people.slice(0, 4).map((goal) => goal.ownerName)} size="xs" max={4} /> : null}
+              {people.length ? <AvatarStack names={people.slice(0, 4).map((goal) => goal.ownerName)} ids={people.slice(0, 4).map((goal) => goal.ownerEmployeeId)} size="xs" max={4} /> : null}
               {t("peopleStraightUnder", { count: straight })}
             </span>
           ) : null}

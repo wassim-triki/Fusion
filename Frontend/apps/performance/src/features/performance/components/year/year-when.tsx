@@ -1,5 +1,7 @@
 "use client";
 
+import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
+
 import {
   Fragment,
   useMemo,
@@ -10,7 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import type { YearPlanDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import {
@@ -587,6 +589,7 @@ export function YearWhen({
     if (phase.key === "checkIn" && !hasCheckIn(year)) {
       return (
         <div
+          data-tour={YEAR_SETUP_SPOTS.when.checkIn}
           className="grid gap-3.5 rounded-surface p-5 shadow-[inset_0_0_0_1px_var(--border)]"
           style={{ "--c": phase.hue } as CSSProperties}
         >
@@ -621,6 +624,7 @@ export function YearWhen({
       >
         <PopoverAnchor asChild>
           <div
+            data-tour={YEAR_SETUP_SPOTS.when[phase.key]}
             onPointerEnter={() => setHot(phase.key)}
             onPointerLeave={() => {
               setHot(null);

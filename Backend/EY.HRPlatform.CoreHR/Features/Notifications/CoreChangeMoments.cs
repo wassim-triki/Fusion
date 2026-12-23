@@ -182,12 +182,13 @@ public static class CoreChangeMoments
                 href = TeamPath;
                 break;
             case CoreNotificationKind.TeamLeave:
+            case CoreNotificationKind.YourLeave:
                 values["name"] = moment.People[0].DisplayName;
                 values["type"] = moment.Summary ?? "";
-                title = moment.Occasion is { } occasion ? $"TeamLeave.{occasion}" : "TeamLeave" + suffix;
+                title = moment.Occasion is { } occasion ? $"{moment.Kind}.{occasion}" : moment.Kind + suffix;
                 if (moment.Back is { } back) values["back"] = back.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 context = moment.Back is null ? "TeamLeave.context" : "TeamLeave.context.back";
-                href = TeamPath;
+                href = moment.Kind == CoreNotificationKind.YourLeave ? ProfilePath : TeamPath;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(moment), moment.Kind, "Choose a Core HR moment.");
@@ -206,7 +207,7 @@ public static class CoreChangeMoments
             CoreNotificationKind.TeamJoining when told.ContextKey == "TeamJoining.context.hire" => "TeamJoining.hire.cancelled",
             CoreNotificationKind.TeamLeaving when told.TitleKey.StartsWith("TeamLeaving.lastDay", StringComparison.Ordinal) => "TeamLeaving.lastDay.cancelled",
             CoreNotificationKind.ManagerChanged or CoreNotificationKind.JobChanged or CoreNotificationKind.TeamJoining
-                or CoreNotificationKind.TeamLeaving or CoreNotificationKind.TeamLeave => $"{told.Kind}.cancelled",
+                or CoreNotificationKind.TeamLeaving or CoreNotificationKind.TeamLeave or CoreNotificationKind.YourLeave => $"{told.Kind}.cancelled",
             _ => throw new ArgumentOutOfRangeException(nameof(told), told.Kind, "A cancellation answers what the change told."),
         };
         return new CoreNotificationMessage(title, actor is null ? null : "Context.cancelledBy", values, actor, told.Href,

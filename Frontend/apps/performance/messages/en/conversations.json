@@ -146,9 +146,7 @@
     "couldNotWithdrawTheRequest": "Could not withdraw the request."
   },
   "RequestBand": {
-    "askedForAnUpdate": "{requestedByName} asked for an update",
-    "recordingProgressAnswersIt": "Recording progress answers it.",
-    "recordProgress": "Record progress"
+    "askedForAnUpdate": "{requestedByName} asked for an update"
   },
   "ObjectiveRequestMarker": {
     "asked": "{value} asked · {formatDate}"

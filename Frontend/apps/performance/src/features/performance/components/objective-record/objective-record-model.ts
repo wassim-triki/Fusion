@@ -113,6 +113,7 @@ export function directionScopeLabel(node: Pick<GoalNodeDto, "ownershipScope" | "
 }
 
 export type RecordSectionId =
+  | "ask"
   | "hero"
   | "status"
   | "details"
@@ -131,7 +132,9 @@ export type RecordSectionRow = RecordSectionId | readonly [RecordSectionId, Reco
  */
 export function resolveSections(record: ObjectiveRecord): RecordSectionRow[] {
   // What the goal is comes first, then its year against the pace (B-753).
-  const rows: RecordSectionRow[] = ["details", "hero"];
+  // Once it runs, its year says all of that at once: the figure, the line and the steps, updated in place.
+  const rows: RecordSectionRow[] = record.isExecuting ? ["hero"] : ["details", "hero"];
+  if (record.isExecuting && record.kind === "plan" && record.can.updateProgress) rows.unshift("ask");
   // The owner's state already reads in the head and the story; the reviewer acknowledges a risky one here.
   if (record.source.status && record.source.canAcknowledgeStatus) rows.push("status");
   // A person's goal tells its story of updates; direction shows the units carrying it, and its updates too where

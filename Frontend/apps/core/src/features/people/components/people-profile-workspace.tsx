@@ -29,7 +29,7 @@ import {
   SheetTitle,
 } from "@repo/ds";
 import { PageListSkeleton } from "@repo/ds/shell";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useBreadcrumbLabel } from "@repo/ds/shell";
 import { useOrgChartAccess } from "@repo/auth";
 import {
@@ -458,7 +458,7 @@ export default function PeopleProfileWorkspace({
         }
         photoAction={
           canChangePhoto ? (
-            <Button writes size="icon" variant="outline" className="size-9 rounded-full bg-popover shadow-raised dark:bg-popover dark:hover:bg-muted" aria-label={tPhoto("changePhoto")} onClick={() => setPhotoOpen(true)}>
+            <Button writes size="icon" className="size-9 rounded-full shadow-raised ring-4 ring-card" aria-label={tPhoto("changePhoto")} onClick={() => setPhotoOpen(true)}>
               <Camera className="size-4" aria-hidden />
             </Button>
           ) : undefined
@@ -466,8 +466,9 @@ export default function PeopleProfileWorkspace({
         headerActions={
           <>
             {isAsOf ? (
-              <div className="inline-flex items-center gap-2.5 rounded-full border border-primary/30 bg-primary/[0.06] py-1.5 ps-3.5 pe-1.5 animate-in fade-in">
-                <span className="type-label">
+              <div className="inline-flex items-center gap-2.5 rounded-full border border-primary-ring bg-primary-tint py-1.5 ps-3.5 pe-1.5 animate-in fade-in">
+                <span className="inline-flex items-center gap-1.5 type-label text-foreground">
+                  <CalendarDays aria-hidden className="size-4 shrink-0" />
                   {t("asOf", { date: workforceDate(employee.viewedDate, { month: "long" }) })}
                 </span>
                 <Button
@@ -714,7 +715,7 @@ function WorkEmailEditorDialog({
             >
               {t("cancel")}
             </Button>
-            <Button writes
+            <Button pending={updateWorkEmail.isLoading} writes
               type="submit"
               disabled={!draft.trim() || updateWorkEmail.isLoading}
             >

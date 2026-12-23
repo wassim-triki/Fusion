@@ -3,9 +3,10 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { AlignmentMapNodeDto, PlanObjectiveDto } from "@repo/api";
-import { cn } from "@repo/ds";
-import { ArrowUp, Plus } from "@repo/ds/icons";
+import { Button, cn } from "@repo/ds";
+import { ArrowRight, Landmark, Plus } from "@repo/ds/icons";
 import { GOAL_HUES, useGoalFigure } from "../goal-figure";
+import { PersonInitials } from "../people";
 
 /** A team's goal from the map: the unit's goal under its company goal, coloured like that company goal. */
 export interface TeamGoal {
@@ -48,6 +49,7 @@ export function PlanChain({
   onAddCompany,
   onAdd,
   whose,
+  ownerOf,
 }: {
   team: TeamGoal | null;
   goals: PlanObjectiveDto[];
@@ -65,6 +67,8 @@ export function PlanChain({
   onAdd?: () => void;
   /** The owner's first name, when the plan is read by someone else. */
   whose?: string;
+  /** Whose a company goal is, so its face can head the goals under it. */
+  ownerOf?: (objectiveId: string) => GoalOwner | null;
 }) {
   const t = useTranslations("performanceUi.Chain");
   const under = team
@@ -76,73 +80,51 @@ export function PlanChain({
   // Toward a company goal, or the person's alone: two groups, so what each goal serves reads from where it sits.
   const company = own.filter((goal) => goal.parentObjectiveId);
   const mine = own.filter((goal) => !goal.parentObjectiveId);
+  const byParent = new Map<string, PlanObjectiveDto[]>();
+  for (const goal of company)
+    byParent.set(goal.parentObjectiveId!, [...(byParent.get(goal.parentObjectiveId!) ?? []), goal]);
   const hueOf = chainHues(team, goals);
-  // What the chosen weights leave, striped until the plan adds up to 100.
+  // What the chosen weights leave: the bar's empty end, until the plan adds up to 100.
   const left =
     100 - [...shares.values()].reduce((sum, share) => sum + share, 0);
 
   return (
     <div className="grid gap-5">
-      <div className="flex h-3.5 gap-[3px]" aria-hidden={goals.length === 0}>
-        {goals.length ? (
-          goals
-            .map((goal) => (
-              <button
-                key={goal.id}
-                type="button"
-                onClick={() => onOpen(goal.id)}
-                title={t("share", {
-                  title: goal.title,
-                  weight: Math.round(shares.get(goal.id)!),
-                })}
-                className="h-full min-w-2 rounded-detail first:rounded-s-full last:rounded-e-full"
-                style={{
-                  flex: shares.get(goal.id),
-                  background: hueOf(goal.id),
-                }}
-              />
-            ))
-            .concat(
-              left > 0.5
-                ? [
-                    <span
-                      key="left"
-                      title={t("left", { weight: Math.round(left) })}
-                      className="bar-stripes h-full min-w-2 rounded-detail last:rounded-e-full"
-                      style={{ flex: left }}
-                    />,
-                  ]
-                : []
-            )
-        ) : (
-          <span className="bar-stripes h-full grow rounded-full" />
-        )}
-      </div>
-      {goals.length ? (
-        <div className="-mt-3 flex items-center justify-between type-control text-foreground/75">
-          <span>
-            <b className="type-control-strong tabular-nums text-foreground">
-              {Math.round(100 - Math.max(0, left))}%
-            </b>{" "}
-            {whose ? t("givenOf", { name: whose }) : t("given")}
+      <div className="flex h-control-sm gap-1 type-control-strong tabular-nums" aria-hidden={goals.length === 0}>
+        {goals.map((goal) => {
+          const weight = Math.round(shares.get(goal.id)!);
+          return (
+            <button
+              key={goal.id}
+              type="button"
+              onClick={() => onOpen(goal.id)}
+              title={t("share", { title: goal.title, weight })}
+              aria-label={t("share", { title: goal.title, weight })}
+              className="h-full min-w-2 overflow-hidden rounded-control-sm px-3 text-start text-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              style={{ flex: shares.get(goal.id), background: hueOf(goal.id) }}
+            >
+              {weight}%
+            </button>
+          );
+        })}
+        {goals.length === 0 || left > 0.5 ? (
+          <span
+            title={t("left", { weight: Math.round(left) })}
+            className="flex h-full min-w-2 items-center overflow-hidden rounded-control-sm bg-inlay px-3 whitespace-nowrap text-foreground ring-1 ring-inset ring-border"
+            style={{ flex: goals.length ? left : 1 }}
+          >
+            {goals.length ? t("left", { weight: Math.round(left) }) : null}
           </span>
-          {left > 0.5 ? (
-            <span>
-              <b className="type-control-strong tabular-nums text-foreground">
-                {Math.round(left)}%
-              </b>{" "}
-              {t("toGive")}
-            </span>
-          ) : (
-            <span className="text-primary-ink">{whose ? t("fullOf") : t("full")}</span>
-          )}
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       {team ? (
-        <div className="grid gap-1 rounded-inset bg-inlay p-4 lg:p-5">
-          <TeamHead team={team} whose={whose} />
-          <div className="ms-[46px] grid border-s border-border ps-4">
+        <div className="overflow-hidden rounded-inset" style={{ background: `color-mix(in oklab, ${team.hue} 8%, var(--inlay))` }}>
+          {team.parent ? (
+            <CompanyGoal title={team.parent.title} owner={{ id: team.parent.ownerEmployeeId, name: team.parent.ownerName }} />
+          ) : null}
+          <TeamHead team={team} mine={Boolean(whose) && team.goal.isOwn} linked={under.length > 0 || Boolean(onAddUnder)} />
+          <div className="grid pb-2">
             {under.map((goal) => (
               <Row
                 key={goal.id}
@@ -152,65 +134,53 @@ export function PlanChain({
                 open={openId === goal.id}
                 onOpen={() => onOpen(goal.id)}
                 below={below(goal)}
-                whose={whose}
+                inBlock
               />
             ))}
             {adding === "team" ? (
-              <div className="py-2">{writer}</div>
+              <div className="px-4 py-2">{writer}</div>
             ) : onAddUnder ? (
-              <AddRow
-                onClick={onAddUnder}
-                empty={under.length === 0}
-                hue={team.hue}
-              >
+              <AddUnder onClick={onAddUnder} hue={team.hue}>
                 {under.length
                   ? t("addUnder", { name: firstName(team.goal.ownerName) })
                   : t("firstUnder", { name: firstName(team.goal.ownerName) })}
-              </AddRow>
+              </AddUnder>
             ) : null}
           </div>
         </div>
       ) : null}
 
       {company.length || adding === "company" || onAddCompany ? (
-        <div className="grid">
-          <span className="pb-1 type-label text-foreground">
-            {t("towardCompany")}
-          </span>
-          {company.map((goal) => (
-            <Row
-              key={goal.id}
-              goal={goal}
-              hue={hueOf(goal.id)}
-              share={shares.get(goal.id)!}
-              open={openId === goal.id}
-              onOpen={() => onOpen(goal.id)}
-              below={below(goal)}
-              parentShown
-              whose={whose}
-            />
+        <Group title={t("towardCompany")} addLabel={t("addCompany")}
+          onAdd={company.length && adding !== "company" ? onAddCompany : undefined}>
+          {[...byParent].map(([parentId, under]) => (
+            <div key={parentId} className="overflow-hidden rounded-inset bg-inlay">
+              <CompanyGoal title={under[0]!.directionPath.at(-1) ?? ""} owner={ownerOf?.(parentId) ?? null} />
+              {under.map((goal) => (
+                <Row
+                  key={goal.id}
+                  goal={goal}
+                  hue={hueOf(goal.id)}
+                  share={shares.get(goal.id)!}
+                  open={openId === goal.id}
+                  onOpen={() => onOpen(goal.id)}
+                  below={below(goal)}
+                  inBlock
+                />
+              ))}
+            </div>
           ))}
           {adding === "company" ? (
             <div className="py-2">{writer}</div>
-          ) : onAddCompany ? (
-            <AddRow
-              onClick={onAddCompany}
-              empty={company.length === 0}
-              hue={company.length ? hueOf(company[0]!.id) : undefined}
-            >
-              {t("addCompany")}
-            </AddRow>
+          ) : onAddCompany && !company.length ? (
+            <AddRow onClick={onAddCompany}>{t("addCompany")}</AddRow>
           ) : null}
-        </div>
+        </Group>
       ) : null}
 
       {mine.length || adding === "own" || onAdd ? (
-        <div className="grid">
-          {team && (mine.length || adding === "own") ? (
-            <span className="pb-1 type-label text-foreground">
-              {whose ? t("justTheirs", { name: whose }) : t("justYours")}
-            </span>
-          ) : null}
+        <Group title={team ? (whose ? t("justTheirs", { name: whose }) : t("justYours")) : null} addLabel={team ? t("addOwn") : t("add")}
+          onAdd={mine.length && adding !== "own" ? onAdd : undefined}>
           {mine.map((goal) => (
             <Row
               key={goal.id}
@@ -220,21 +190,14 @@ export function PlanChain({
               open={openId === goal.id}
               onOpen={() => onOpen(goal.id)}
               below={below(goal)}
-              whose={whose}
             />
           ))}
           {adding === "own" ? (
             <div className="py-2">{writer}</div>
-          ) : onAdd ? (
-            <AddRow
-              onClick={onAdd}
-              empty={mine.length === 0}
-              hue={mine.length ? hueOf(mine[0]!.id) : undefined}
-            >
-              {team ? t("addOwn") : t("add")}
-            </AddRow>
+          ) : onAdd && !mine.length ? (
+            <AddRow onClick={onAdd}>{team ? t("addOwn") : t("add")}</AddRow>
           ) : null}
-        </div>
+        </Group>
       ) : null}
     </div>
   );
@@ -254,39 +217,130 @@ export function chainHues(team: TeamGoal | null, goals: PlanObjectiveDto[]) {
   return (id: string) => map.get(id) ?? "var(--muted-foreground)";
 }
 
-function TeamHead({ team, whose }: { team: TeamGoal; whose?: string }) {
-  const t = useTranslations("performanceUi.Chain");
-  const { goal, parent, hue } = team;
-  const { figure, line } = useGoalFigure(goal.measurement);
+export interface GoalOwner {
+  id: string | null;
+  name: string | null;
+}
+
+/**
+ * One goal above the person's, in the chain they hang from: its owner's face, and a line running down to the next.
+ * The faces share the column of the shares below, so the line lands on the person's own goal.
+ */
+function ChainLink({ owner, label, title, lead = false, linked = true, onOpen, children }: {
+  owner: GoalOwner | null;
+  label: string;
+  title: string;
+  /** The goal the block is about, said larger. */
+  lead?: boolean;
+  linked?: boolean;
+  /** Opens the goal from its title. */
+  onOpen?: () => void;
+  children?: ReactNode;
+}) {
+  const words = cn("text-foreground", lead ? "type-page-title" : "type-narrative");
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 pb-3">
-      <span className="grid min-w-[86px] justify-items-center gap-0.5 text-center">
-        <span
-          className="type-moment leading-none tabular-nums"
-          style={{ color: hue }}
-        >
-          {figure}
-        </span>
-        <span className="max-w-28 type-meta text-foreground/75">{line}</span>
+    <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 px-4 pt-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto]">
+      <span className="row-span-2 flex flex-col items-center gap-2 sm:row-span-1" aria-hidden>
+        {owner ? (
+          <PersonInitials name={owner.name} id={owner.id} size="lg" />
+        ) : (
+          <span className="grid size-10 place-items-center rounded-full bg-foreground/10 text-foreground"><Landmark className="size-5" /></span>
+        )}
+        <span className={cn("-mb-2 min-h-5 w-0.5 flex-1 rounded-full", linked && "bg-foreground/30")} />
       </span>
-      <div className="grid min-w-0 gap-1">
-        <span className="type-label text-primary-ink">
-          {whose && goal.isOwn ? t("teamGoalYours") : t("teamGoal", { name: firstName(goal.ownerName) })}
-        </span>
-        <span className="type-section-title text-foreground">{goal.title}</span>
-        {parent ? (
-          <span className="flex min-w-0 items-center gap-1.5 type-control text-foreground/75">
-            <ArrowUp aria-hidden className="size-3.5 shrink-0" />
-            <span className="truncate">
-              {t("serves", { goal: parent.title })}
-            </span>
-          </span>
-        ) : null}
-      </div>
+      <span className="grid min-w-0 content-start gap-0.5 pb-3">
+        <span className="type-label text-foreground/80">{label}</span>
+        {onOpen ? (
+          <button type="button" onClick={onOpen} className={cn("justify-self-start rounded-detail text-start outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring", words)}>{title}</button>
+        ) : (
+          <span className={words}>{title}</span>
+        )}
+      </span>
+      {children}
     </div>
   );
 }
 
+/** The team's goal at the head of what counts toward it, with its figure. `mine`: read by the person whose goal it is. */
+export function TeamHead({ team, mine = false, linked, onOpen }: { team: TeamGoal; mine?: boolean; linked: boolean; onOpen?: () => void }) {
+  const t = useTranslations("performanceUi.Chain");
+  const { goal } = team;
+  const { figure, line, from, what } = useGoalFigure(goal.measurement);
+  return (
+    <ChainLink
+      lead
+      linked={linked}
+      onOpen={onOpen}
+      owner={{ id: goal.ownerEmployeeId, name: goal.ownerName }}
+      label={mine ? t("teamGoalYours") : t("teamGoal", { name: firstName(goal.ownerName) })}
+      title={goal.title}
+    >
+      <span className="grid content-start gap-1 pb-3 sm:justify-items-end">
+        <span className="flex items-center gap-2 type-moment-figure text-foreground">
+          {from ? (
+            <>
+              <span className="text-foreground/60">{from}</span>
+              <ArrowRight aria-hidden className="size-5 text-foreground/60" />
+            </>
+          ) : null}
+          {figure}
+        </span>
+        <span className="type-body text-foreground/80">{from ? what : line}</span>
+      </span>
+    </ChainLink>
+  );
+}
+
+export function CompanyGoal({ title, owner, onOpen }: { title: string; owner: GoalOwner | null; onOpen?: () => void }) {
+  const t = useTranslations("performanceUi.Chain");
+  return (
+    <ChainLink
+      owner={owner?.name ? owner : null}
+      label={owner?.name ? t("companyGoalOf", { name: firstName(owner.name) }) : t("companyGoal")}
+      title={title}
+      onOpen={onOpen}
+    />
+  );
+}
+
+/** The chain's open end: a share not given yet, in the place the next goal takes. */
+function AddUnder({ onClick, hue, children }: { onClick: () => void; hue: string; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 rounded-inset px-4 py-3 text-start type-control-strong text-foreground outline-none hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="grid h-control-sm place-items-center rounded-control-sm border border-dashed" style={{ borderColor: hue, color: hue }}>
+        <Plus aria-hidden className="size-4" />
+      </span>
+      {children}
+    </button>
+  );
+}
+
+/** Goals that serve the same thing: what that is, with the way to add one more on its line. */
+function Group({ title, addLabel, onAdd, children }: { title: string | null; addLabel: string; onAdd?: () => void; children: ReactNode }) {
+  const t = useTranslations("performanceUi.Chain");
+  return (
+    <div className="grid gap-2">
+      {title || onAdd ? (
+        <div className="flex min-h-control-sm items-center gap-3">
+          {title ? <h3 className="type-subsection-title text-foreground">{title}</h3> : null}
+          {onAdd ? (
+            <Button size="sm" variant="ghost" aria-label={addLabel} onClick={onAdd} className="ms-auto">
+              <Plus data-icon="inline-start" aria-hidden />
+              {t("add")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+/** A goal in the plan: its share in the colour it has on the bar, what it is, and how it's measured. */
 function Row({
   goal,
   hue,
@@ -294,8 +348,7 @@ function Row({
   open,
   onOpen,
   below,
-  parentShown,
-  whose,
+  inBlock = false,
 }: {
   goal: PlanObjectiveDto;
   hue: string;
@@ -303,53 +356,29 @@ function Row({
   open: boolean;
   onOpen: () => void;
   below: ReactNode;
-  /** Say what it counts toward: for the goals outside the team's. */
-  parentShown?: boolean;
-  whose?: string;
+  /** Inside the block of the goal it counts toward: a line in it, not a block of its own. */
+  inBlock?: boolean;
 }) {
-  const t = useTranslations("performanceUi.Chain");
   const manual = goal.measurement?.method === "ManualPercentage";
-  const parent = goal.directionPath.at(-1);
   return (
-    <div className="border-b border-border last:border-b-0">
+    <div className={inBlock ? undefined : "rounded-inset bg-inlay"}>
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          "-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-inset px-3 py-3.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 rounded-inset px-4 py-3.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_auto]",
           open ? "bg-primary/[0.07]" : "hover:bg-foreground/[0.035]"
         )}
       >
-        <i
-          aria-hidden
-          className="size-2.5 rounded-full"
+        <span
+          className="grid h-control-sm w-14 place-items-center rounded-control-sm type-control-strong tabular-nums text-background"
           style={{ background: hue }}
-        />
-        <span className="grid min-w-0 gap-0.5">
-          <span className="type-narrative text-foreground">{goal.title}</span>
-          <span className="truncate type-control text-foreground/75">
-            {manual ? (whose ? t("manualOf", { name: whose }) : t("manual")) : goal.measurementSummary}
-          </span>
-          {parentShown && parent ? (
-            <span className="flex min-w-0 items-center gap-1.5 type-meta text-foreground/75">
-              <ArrowUp aria-hidden className="size-3.5 shrink-0" />
-              <span className="truncate">{parent}</span>
-            </span>
-          ) : null}
+        >
+          {Math.round(share)}%
         </span>
-        <span className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className="h-1.5 w-16 overflow-hidden rounded-full bg-foreground/10"
-          >
-            <span
-              className="block h-full rounded-full"
-              style={{ width: `${Math.min(100, share)}%`, background: hue }}
-            />
-          </span>
-          <span className="w-10 text-end type-subsection-title tabular-nums text-foreground">
-            {Math.round(share)}%
-          </span>
+        <span className="min-w-0 type-section-title text-foreground">{goal.title}</span>
+        <span className="col-start-2 type-body tabular-nums text-foreground sm:col-start-3">
+          {manual ? "0 → 100%" : goal.measurementSummary?.replace(/(\d) %/g, "$1%")}
         </span>
       </button>
       {below}
@@ -357,48 +386,15 @@ function Row({
   );
 }
 
-/** How every group adds a goal: a dashed slot in the group's colour while it has none, a plain row once it has some. */
-function AddRow({
-  onClick,
-  children,
-  empty = false,
-  hue = "var(--primary)",
-}: {
-  onClick: () => void;
-  children: ReactNode;
-  empty?: boolean;
-  hue?: string;
-}) {
-  if (empty)
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        className="my-1.5 flex items-center gap-3 rounded-inset border border-dashed px-4 py-3.5 text-start type-control-strong text-primary-ink outline-none transition-colors hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring"
-        style={{ borderColor: `color-mix(in oklab, ${hue} 55%, transparent)` }}
-      >
-        <span
-          className="grid size-7 place-items-center rounded-full text-background"
-          style={{ background: hue }}
-        >
-          <Plus aria-hidden className="size-4" />
-        </span>
-        {children}
-      </button>
-    );
+/** How a group with no goal yet adds its first one. */
+function AddRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="-mx-3 flex items-center gap-3 rounded-inset px-3 py-3.5 text-start type-control-strong text-primary-ink outline-none hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span
-        className="grid size-7 place-items-center rounded-full"
-        style={{
-          background: `color-mix(in oklab, ${hue} 16%, transparent)`,
-          color: hue,
-        }}
-      >
+      <span className="grid size-7 place-items-center rounded-full bg-primary/15 text-primary">
         <Plus aria-hidden className="size-4" />
       </span>
       {children}

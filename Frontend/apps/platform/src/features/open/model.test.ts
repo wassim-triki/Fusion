@@ -39,8 +39,6 @@ function company(changes: Partial<CompanySummary>): CompanySummary {
 
 const draft = (changes: Partial<OpenDraft>): OpenDraft => ({
   name: "Sfax Ceramics",
-  colour: "#f4c414",
-  logo: null,
   modules: ["CoreHR"],
   admin: "Yasmine Trabelsi",
   email: "yasmine@sfax.example",

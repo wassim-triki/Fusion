@@ -1,71 +1,5 @@
 {
   "didNotLoad": "Core HR settings didn't load",
-  "brand": {
-    "didNotLoad": "Your brand didn't load",
-    "notSaved": "Your brand didn't save. Try again.",
-    "leave": "Leave without saving? Your brand changes are discarded.",
-    "logo": "Logo",
-    "upload": "Upload",
-    "replace": "Replace",
-    "remove": "Remove",
-    "name": "Company name",
-    "nameTooShort": "At least 2 characters",
-    "welcomeLine": "Welcome line",
-    "welcomeLinePlaceholder": "Good to see you.",
-    "color": "Color",
-    "language": "Default language",
-    "previewHome": "Home",
-    "previewSignIn": "Sign-in",
-    "previewEmail": "Invitation email",
-    "save": "Save changes",
-    "saving": "Saving…",
-    "discard": "Discard",
-    "unsaved": "Unsaved changes",
-    "placeIt": "Place it",
-    "previewWelcome": "Welcome",
-    "customize": "Make it yours",
-    "message": "Welcome message",
-    "messagePlaceholder": "What every new person reads first: what Fusion is for here, and where to start.",
-    "sidebar": "Sidebar",
-    "sidebarGraphite": "Graphite",
-    "sidebarTinted": "Tinted",
-    "sidebarFilled": "Your colour",
-    "cover": "Cover",
-    "coverNone": "Fusion's",
-    "coverBand": "Colour",
-    "coverPhoto": "Photo",
-    "patternDots": "Dots",
-    "patternLines": "Stripes",
-    "patternWaves": "Waves",
-    "layoutBeside": "Beside",
-    "layoutBehind": "On top",
-    "coverUpload": "Upload a photo",
-    "coverReplace": "Replace",
-    "coverHint": "JPEG or PNG",
-    "coverNeeded": "Upload a photo, or pick another cover",
-    "coverNotRead": "That file isn't a JPEG or PNG photo",
-    "signInHeadline": "Sign-in heading",
-    "joinHeading": "Invitation page heading",
-    "sender": "Sender name",
-    "emailHeader": "Email top",
-    "headerLeft": "Logo left",
-    "headerCenter": "Centred",
-    "headerBand": "Colour band",
-    "invitationSubject": "Subject",
-    "invitationHeading": "Heading",
-    "invitationIntro": "Message",
-    "invitationButton": "Button",
-    "footer": "Footer",
-    "resetWording": "Fusion's words",
-    "screens": "Screens",
-    "done": "Done",
-    "coverForm": "Form",
-    "tokenFirst": "First name",
-    "tokenCompany": "Company",
-    "footerPlaceholder": "Your address or a help contact",
-    "signInPage": "Signing in",
-    "joinPage": "Joining"
-  },
   "details": {
     "didNotLoad": "Company details didn't load",
     "note": "Set when {name} joined Fusion. Your Fusion provider changes these.",
@@ -239,7 +173,39 @@
     "jobRow": "Job, unit, place, manager and employment type",
     "jobRowMeta": "Change through Make a change, with a date",
     "jobEditors": "HR and managers",
-    "notFilled": "Not filled in yet"
+    "notFilled": "Not filled in yet",
+    "showsOn": "Shows on",
+    "removeField": "Remove field",
+    "fieldName": "Name the field",
+    "addField": "Add field",
+    "tab": "Tab",
+    "seenAs": "Seen as",
+    "hiddenFrom": "Hidden from {viewer}",
+    "missing": "Missing {fields}",
+    "tabs": {
+      "About": "About",
+      "Personal": "Personal",
+      "Job": "Job"
+    },
+    "seen": {
+      "Everyone": "Everyone",
+      "ManagersAndHr": "Their manager and HR",
+      "YouAndHr": "Them and HR",
+      "Hr": "HR only",
+      "Hidden": "Nobody"
+    },
+    "changes": {
+      "Employee": "They change it",
+      "EmployeeWithApproval": "They change it, HR approves",
+      "Hr": "HR changes it",
+      "DatedChange": "Changes with a date"
+    },
+    "viewers": {
+      "them": "Them",
+      "manager": "Manager",
+      "colleague": "Colleague",
+      "hr": "HR"
+    }
   },
   "invitations": {
     "notSaved": "Invitations didn't save. Try again.",
@@ -281,7 +247,12 @@
     "firstDay": "Invite joiners on their first day",
     "on": "On",
     "off": "Off",
-    "title": "Invitations"
+    "title": "Invitations",
+    "rule": {
+      "expires": "Invitations expire after {n} {count, plural, one {day} other {days}}.",
+      "remind": "Remind people who haven't accepted after {n} {count, plural, one {day} other {days}}.",
+      "cooldown": "People can ask for a new link after {n} {count, plural, one {hour} other {hours}}."
+    }
   },
   "roles": {
     "title": "Roles",
@@ -362,12 +333,11 @@
       "protected": "Protected"
     },
     "people": "{count, plural, =0 {Nobody} one {# person} other {# people}}",
-    "whoHasIt": "Who has it",
+    "whoHasIt": "Members",
     "whatItCanDo": "What {role} can do",
     "rule": "Rule",
     "also": "Also",
     "conditionKinds": {
-      "department": "Department",
       "job": "Job",
       "place": "Place",
       "unit": "Unit"
@@ -375,7 +345,7 @@
     "is": "is",
     "or": "or",
     "and": "and",
-    "holderKind": "Who has it: {kind}",
+    "holderKind": "Members: {kind}",
     "condition": "Condition",
     "person": "Person",
     "addValue": "Add a {kind}",
@@ -493,7 +463,6 @@
     },
     "someone": "Someone",
     "invitedStarts": "invited, starts on joining",
-    "byName": "By name",
     "lockedAreas": "Administrators only: {areas}",
     "table": {
       "what": "What each may do",
@@ -505,13 +474,16 @@
       "givenTo": "Given to",
       "holding": "{count, plural, =0 {<b>{name}</b> has it.} one {<b>{name}</b> and # more have it.} other {<b>{name}</b> and # more have it.}}",
       "nobody": "Nobody has it yet.",
-      "theyCan": "They can",
-      "onTop": "On top of what everyone can, they can",
+      "theyCan": "What they can do",
       "cannot": "Can't",
       "changes": "{count, plural, one {# change} other {# changes}}",
       "undo": "Undo",
       "saveFor": "{count, plural, =0 {Save} one {Save for # person} other {Save for # people}}"
-    }
+    },
+    "addSomeone": "Add someone",
+    "invited": "Invited",
+    "alsoByName": "Also by name",
+    "addCondition": "Add a condition"
   },
   "changeHistory": {
     "section": "Section",
@@ -622,7 +594,8 @@
     "yesterday": "Yesterday, {date}",
     "find": "Find a change",
     "by": "By",
-    "noMatchFor": "Nothing matches “{what}”."
+    "noMatchFor": "Nothing matches “{what}”.",
+    "everyone": "Everyone"
   },
   "sso": {
     "title": "Single sign-on",
@@ -655,8 +628,8 @@
       "confirmed": "Confirmed. Enter the client secret again, then save."
     },
     "summary": {
-      "entra": "Microsoft Entra ID · directory {directory}",
-      "oidc": "OpenID Connect · {host}"
+      "entra": "Microsoft Entra ID",
+      "oidc": "OpenID Connect at {host}"
     },
     "tested": "Tested {when}: signed in {email}",
     "testFailed": "Test failed {when}: {message}",

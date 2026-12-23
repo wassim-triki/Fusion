@@ -1,5 +1,7 @@
 "use client";
 
+import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { WhoIsInExceptionDto, YearSetupCandidateDto, YearSetupDto, YearSetupUnitDto } from "@repo/api";
@@ -186,10 +188,10 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
   const common: Common = { units, byId, photos, picked, onPick: pick, inYear, hue, hit, whyOut, searching: false };
 
   return (
-    <div className="grid gap-[18px]">
+    <div data-tour-controls="regions" className="grid gap-[18px]">
       <div className="grid items-start gap-[18px] lg:grid-cols-[minmax(0,1fr)_312px]">
-        <section className="grid grid-rows-[auto_1fr] rounded-surface bg-card">
-          <div className="flex items-center gap-3 px-4 py-3">
+        <section data-tour={YEAR_SETUP_SPOTS.who.chart} className="grid grid-rows-[auto_1fr] rounded-surface bg-card">
+          <div data-tour-obstacle className="flex items-center gap-3 px-4 py-3">
             <Segmented tone="views" label={t("view.label")} value={view} onChange={setView}
               options={[
                 { value: "tree", label: t("view.tree"), icon: <Network aria-hidden /> },
@@ -218,8 +220,8 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
           </div>
         </section>
 
-        <aside className="grid gap-3 lg:sticky lg:top-3.5">
-          <Box>
+        <aside data-tour-obstacle className="grid gap-3 lg:sticky lg:top-3.5">
+          <Box tour={YEAR_SETUP_SPOTS.who.count}>
             <div className="flex items-baseline gap-2.5">
               <b className="type-metric-lg tabular-nums" aria-live="polite">{shown}</b>
               <span className="type-subsection-title text-foreground">{t("ofTakePart", { total: everyone.length })}</span>
@@ -259,12 +261,12 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
             </Box>
           ) : null}
 
-          <Box>
+          <Box tour={YEAR_SETUP_SPOTS.who.picked}>
             <Card who={who} startDate={startDate} {...common} ruleLabel={ruleLabel} onPerson={togglePerson} onRule={toggleRule} rules={who.leaveOut} />
           </Box>
 
 
-          <Box>
+          <Box tour={YEAR_SETUP_SPOTS.who.joiners}>
             <label className="flex min-h-10 cursor-pointer items-center gap-3 px-1.5 type-control">
               <span className="flex-1">{joinersJoin ? t("joinersIn") : t("joinersNextYear")}</span>
               <Switch checked={joinersJoin} onCheckedChange={onJoiners} aria-label={t("joiners")} />
@@ -276,9 +278,9 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
   );
 }
 
-function Box({ title, children }: { title?: string; children: ReactNode }) {
+function Box({ title, tour, children }: { title?: string; tour?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-3 rounded-surface bg-card p-4">
+    <div data-tour={tour} className="grid gap-3 rounded-surface bg-card p-4">
       {title ? <h3 className="px-1.5 type-subsection-title text-foreground">{title}</h3> : null}
       {children}
     </div>
@@ -423,7 +425,7 @@ function TreeView({ people, focus, ...common }: Common & { people: Person[]; foc
     return { cards, lines, bounds: { x0: 0, y0: 0, x1, y1 } };
   }, [people, common.byId, open]);
 
-  const { stageRef, worldRef, panning, dragged, flyTo, jumpTo, zoomBy, viewport, startPan, cam } = useChartCamera(0);
+  const { stageRef, worldRef, zoomLabel, dragged, flyTo, jumpTo, zoomBy, viewport, startPan, cam } = useChartCamera(0);
   // Fits the width on arrival with the top in view: the tree reads downwards. Opening a team keeps the camera still.
   const fit = useCallback((animate: boolean) => {
     const v = viewport();
@@ -447,7 +449,7 @@ function TreeView({ people, focus, ...common }: Common & { people: Person[]; foc
   return (
     <div ref={stageRef} onPointerDown={(event) => { if (!(event.target as HTMLElement).closest("button,[role=button]")) startPan(event); }}
       onClickCapture={(event) => { if (dragged.current) { event.stopPropagation(); dragged.current = false; } }}
-      className={cn("relative h-full touch-none overflow-hidden rounded-nested bg-section select-none", panning ? "cursor-grabbing" : "cursor-grab")}>
+      className="relative h-full cursor-grab touch-none overflow-hidden rounded-nested bg-section select-none data-panning:cursor-grabbing">
       <div ref={worldRef} className="absolute start-0 top-0 origin-top-left" style={{ width: bounds.x1, height: bounds.y1 }}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={bounds.x1} height={bounds.y1} aria-hidden>
           {lines.map((d, i) => (
@@ -458,7 +460,7 @@ function TreeView({ people, focus, ...common }: Common & { people: Person[]; foc
           ? <LeadTile key={card.id} card={card} open={open.has(card.id)} onToggle={() => toggle(card.id)} common={common} />
           : <Portrait key={card.id} card={card} common={common} />)}
       </div>
-      <ChartZoomControls onZoom={(factor) => zoomBy(factor)} onFit={() => fit(true)} />
+      <ChartZoomControls label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => fit(true)} />
     </div>
   );
 }
@@ -834,7 +836,7 @@ function FindField({ people, units, hue, photos, onFind }: {
           if (event.key === "ArrowDown") { event.preventDefault(); setAt((i) => Math.min(found.length - 1, i + 1)); }
           else if (event.key === "ArrowUp") { event.preventDefault(); setAt((i) => Math.max(0, i - 1)); }
           else if (event.key === "Enter") { event.preventDefault(); choose(at); }
-          else if (event.key === "Escape") setQuery("");
+          else if (event.key === "Escape" && q) { event.preventDefault(); setQuery(""); }
         }}
         className="h-9 w-full rounded-control bg-inlay pe-3 ps-9 type-control text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary" />
       {q ? (

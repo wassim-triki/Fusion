@@ -1,25 +1,18 @@
-import { FUSION_AMBER } from "@repo/ds/brand";
 import { isEmailAddress } from "@repo/ds/lib/email";
 import type { CompanySummary } from "@/features/companies/api";
 import type { TenantModule } from "@/features/tenants/api";
-
-/** No colour picked: the company shows Fusion amber, and none is sent. */
-export const NO_COLOUR = FUSION_AMBER;
 
 /** On at opening unless turned off; Core HR is always on. */
 export const DEFAULT_ON: TenantModule[] = ["CoreHR", "Performance"];
 
 export interface OpenDraft {
   name: string;
-  colour: string;
-  /** A PNG data URL, or null for the initial on the colour. */
-  logo: string | null;
   modules: TenantModule[];
   admin: string;
   email: string;
 }
 
-export type OpenField = "name" | "admin" | "email" | "logo";
+export type OpenField = "name" | "admin" | "email";
 export type OpenErrors = Partial<Record<OpenField, OpenProblem>>;
 export type OpenProblem =
   | "nameRequired"
@@ -28,8 +21,7 @@ export type OpenProblem =
   | "adminRequired"
   | "adminLength"
   | "emailRequired"
-  | "emailInvalid"
-  | "logoInvalid";
+  | "emailInvalid";
 
 /** Identity's own slug rule (Tenant.GenerateSlug): accents folded, then lowercase runs of letters and digits joined by hyphens. */
 export function slugOf(name: string): string {

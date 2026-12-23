@@ -1,3 +1,4 @@
+using EY.HRPlatform.CoreHR.Domain.Entities;
 using EY.HRPlatform.CoreHR.Infrastructure.Imports;
 using EY.HRPlatform.SharedKernel.Imports;
 
@@ -62,11 +63,19 @@ public sealed class CompanyImportReader(ISafeTabularSourceReader reader, ICompan
         var readings = ReadByRules(kind, table, out var unknown).ToList();
         if (unknown.Count == 0) return readings;
         var taken = readings.Where(reading => reading.Field is not null).Select(reading => reading.Field!).ToHashSet(StringComparer.Ordinal);
+        if (kind == CompanyImportKind.People && !taken.Contains(CompanyImportFields.Manager) && ManagerByValues(readings, unknown, table) is { } managerColumn)
+        {
+            readings[managerColumn] = readings[managerColumn] with { Field = CompanyImportFields.Manager, Origin = CompanyImportReadingOrigin.Weak };
+            unknown.Remove(managerColumn);
+            taken.Add(CompanyImportFields.Manager);
+            if (unknown.Count == 0) return readings;
+        }
         var columns = unknown.Select(index => Evidence(index, readings[index].Header ?? string.Empty, table)).ToList();
         var answers = await ai.ReadColumnsAsync(kind, columns, taken, cancellationToken);
+        // The AI's meaning is a guess: the person confirms it as a question, Fusion's lean first (B-756). Leaving a column out needs no question.
         foreach (var (index, field) in answers)
             if (field == CompanyImportFields.Out || taken.Add(field))
-                readings[index] = readings[index] with { Field = field, Origin = CompanyImportReadingOrigin.Ai };
+                readings[index] = readings[index] with { Field = field, Origin = field == CompanyImportFields.Out ? CompanyImportReadingOrigin.Ai : CompanyImportReadingOrigin.Weak };
         return readings;
     }
 
@@ -106,6 +115,33 @@ public sealed class CompanyImportReader(ISafeTabularSourceReader reader, ICompan
             }
         }
         return readings;
+    }
+
+    /// <summary>
+    /// A column the header doesn't explain but whose values are the sheet's own people (their names, emails or numbers),
+    /// like "N+1": most likely the manager, so Fusion asks with that lean (B-756). Read from the file, not the AI.
+    /// </summary>
+    private static int? ManagerByValues(IReadOnlyList<CompanyImportColumnReading> readings, IReadOnlyList<int> unknown, TabularSourceTable table)
+    {
+        int? Column(string field) => readings.FirstOrDefault(reading => reading.Field == field)?.Index;
+        var (first, last, full) = (Column(CompanyImportFields.FirstName), Column(CompanyImportFields.LastName), Column(CompanyImportFields.FullName));
+        var people = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in table.Rows)
+        {
+            if (first is { } f && last is { } l) people.Add(CatalogName.Normalize($"{Cell(row, f)} {Cell(row, l)}"));
+            if (full is { } n && Cell(row, n) is { } name) people.Add(CatalogName.Normalize(name));
+            foreach (var field in new[] { CompanyImportFields.WorkEmail, CompanyImportFields.EmployeeNumber })
+                if (Column(field) is { } c && Cell(row, c) is { } value) people.Add(CatalogName.Normalize(value));
+        }
+        people.Remove(string.Empty);
+        if (people.Count == 0) return null;
+        foreach (var index in unknown)
+        {
+            var values = table.Rows.Select(row => Cell(row, index)).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => CatalogName.Normalize(value!)).ToList();
+            if (values.Count < table.Rows.Count / 2 || values.Distinct(StringComparer.Ordinal).Count() < 2) continue;
+            if (values.Count(people.Contains) >= values.Count * 0.8) return index;
+        }
+        return null;
     }
 
     private static CompanyImportAiColumn Evidence(int index, string header, TabularSourceTable table)

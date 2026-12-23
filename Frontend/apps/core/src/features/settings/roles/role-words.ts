@@ -12,9 +12,6 @@ import { useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";
 import type { Say } from "@/features/settings/say";
 
-/** Core HR's Department type (OrganizationalUnitTypeCatalog.DepartmentId): a department rule picks among these. */
-export const DEPARTMENT_TYPE_ID = "44444444-4444-4444-4444-444444444444";
-
 export interface RuleValue {
   id: string;
   name: string;
@@ -34,7 +31,7 @@ function flatten(nodes: OrganizationHierarchyNodeDto[], into: OrganizationHierar
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** The company's departments, units, jobs and places a rule can name, and every one's name by id. */
+/** The company's units, jobs and places a rule can name, and every one's name by id. */
 export function useRuleValues(enabled = true) {
   const hierarchy = useOrganizationHierarchy(today(), enabled);
   const jobs = useJobs(enabled);
@@ -43,9 +40,6 @@ export function useRuleValues(enabled = true) {
   return useMemo(() => {
     const units = flatten(hierarchy.data?.roots ?? []).map((node) => node.unit);
     const values: RuleValues = {
-      department: units
-        .filter((unit) => unit.typeId === DEPARTMENT_TYPE_ID)
-        .map((unit) => ({ id: unit.id, name: unit.name, detail: unit.parentName })),
       unit: units.map((unit) => ({ id: unit.id, name: unit.name, detail: unit.typeName })),
       job: (jobs.data ?? []).filter((job) => !job.isRetired).map((job) => ({ id: job.id, name: job.title, detail: job.family?.label ?? null })),
       place: (places.data ?? []).filter((place) => !place.isRetired).map((place) => ({ id: place.id, name: place.name, detail: place.city })),

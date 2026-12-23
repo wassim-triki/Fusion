@@ -1,6 +1,7 @@
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
 using EY.HRPlatform.SharedKernel.Auth;
+using EY.HRPlatform.Identity.Tests.TestHelpers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -35,7 +36,7 @@ public sealed class DevelopmentPlatformAdminBootstrapTests
             builder.UseEnvironment(environment);
             builder.UseSetting("Database:Provider", "inmemory");
             builder.UseSetting("Database:InMemoryName", _databaseName);
-            builder.UseSetting("Jwt:Secret", "development-bootstrap-test-signing-key-0123456789");
+            builder.UseSetting("Jwt:PrivateKey", TestAccessTokens.PrivateKey);
             if (!configureCredentials)
                 return;
             builder.UseSetting("DevelopmentBootstrap:PlatformAdmin:Email", Email);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { Alert, AlertDescription, Button, DatePicker, Input, PersonAvatar, Spinner } from "@repo/ds";
+import { Alert, AlertDescription, Button, DatePicker, Input, PersonAvatar } from "@repo/ds";
 import { PageContainer, ProgressSegments } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import type { AgainChangeDto, CheckDto, CompanyImportDto, CompanyImportSaidDto } from "@repo/api";
@@ -31,6 +31,8 @@ export function Review({ data }: { data: CompanyImportDto }) {
   const router = useRouter();
   const change = useImportChange(data.id);
   const [tab, setTab] = useState<Tab>("people");
+  /** The job question the Jobs view opens on, when a question sent us there. */
+  const [focus, setFocus] = useState<string | null>(null);
   const [ask, setAsk] = useState(0);
   const left = data.checks.filter((check) => check.answer === null).length;
   const again = data.again;
@@ -58,7 +60,7 @@ export function Review({ data }: { data: CompanyImportDto }) {
   const views = (
     <div className="flex h-10 items-center gap-0.5 rounded-control border bg-popover p-1 shadow-overlay" role="tablist" aria-label={t("views")}>
       {tabs.map((item) => (
-        <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} onClick={() => setTab(item.key)}
+        <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} onClick={() => { setFocus(null); setTab(item.key); }}
           className={cn("inline-flex h-full items-center gap-1.5 rounded-control-sm px-2.5 text-sm text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             tab === item.key ? "bg-inlay font-semibold text-foreground" : "hover:text-foreground")}>
           {item.label}
@@ -108,12 +110,13 @@ export function Review({ data }: { data: CompanyImportDto }) {
       ) : null}
 
       {tab === "people" ? (
-        <ImportChart data={data} change={change} settle={<Settle data={data} change={change} />} views={views} ask={ask} />
+        <ImportChart data={data} change={change} settle={(go) => <Settle data={data} onGo={go} />} views={views} ask={ask}
+          onJobs={(check) => { setFocus(check.key); setTab("jobs"); }} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <div className="justify-self-start">{views}</div>
           {tab === "units" ? <ImportUnits data={data} /> : null}
-          {tab === "jobs" ? <JobsGrid data={data} change={change} /> : null}
+          {tab === "jobs" ? <JobsGrid data={data} change={change} focus={focus} /> : null}
           {tab === "changed" ? <Changed data={data} change={change} /> : null}
         </div>
       )}
@@ -128,24 +131,16 @@ function Empty({ children }: { children: ReactNode }) {
 // ---------- things to settle ----------
 
 /**
- * Before they come in (D-128, B-601): every check as one row of the same kind, done or not: who or what it's about,
- * the question in plain words, its answers as buttons (Fusion's suggestion first, with the sparkle). A done row goes
- * quiet with its answer and Change, which opens its answers again.
+ * Before they come in (D-128, B-601): the map of every check, done or not: who or what it's about and the question in
+ * plain words, a done one with its answer. A row goes to the card it's answered on (B-756).
  */
-export function Settle({ data, change }: { data: CompanyImportDto; change: Change }) {
+export function Settle({ data, onGo }: { data: CompanyImportDto; onGo: (check: CheckDto) => void }) {
   const t = useTranslations("companyImport.settle");
+  const format = useFormatter();
   const words = useCheckWords(data);
-  const [reopened, setReopened] = useState<string | null>(null);
-  const [sending, setSending] = useState<string | null>(null);
   const checks = data.checks;
   if (checks.length === 0) return null;
   const done = checks.filter((check) => check.answer !== null).length;
-  const answer = async (check: CheckDto, value: string) => {
-    setReopened(null);
-    setSending(`${check.key}|${value}`);
-    await change.run("answer", (api, version) => api.answer(data.id, version, check.key, value));
-    setSending(null);
-  };
   // Open rows first, in the files' order; done ones after.
   const ordered = [...checks].sort((a, b) => Number(a.answer !== null) - Number(b.answer !== null));
 
@@ -156,54 +151,41 @@ export function Settle({ data, change }: { data: CompanyImportDto; change: Chang
     return <span className="grid size-9 shrink-0 place-items-center rounded-full bg-inlay text-muted-foreground"><Icon className="size-4" aria-hidden /></span>;
   };
 
+  const row = (check: CheckDto) => {
+    const open = check.answer === null;
+    const chosen = check.options.find((option) => option.key === check.answer);
+    const titles = check.kind === "sameJob" ? (check.title ?? "").split(" · ").filter(Boolean) : [];
+    return (
+      <li key={check.key}>
+        <button type="button" onClick={() => onGo(check)}
+          className="group flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-start transition-colors hover:bg-inlay focus-visible:bg-inlay focus-visible:outline-none">
+          {open ? mark(check) : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-success-subtle"><Check className="size-4 text-success" aria-hidden /></span>}
+          <span className="min-w-0 flex-1 type-label text-pretty text-foreground">
+            <span className={open ? "font-semibold" : undefined}>{words.title(check)}</span>
+            {open && titles.length > 1 ? <span> {format.list(titles, { type: "disjunction" })}</span> : null}
+            {!open && chosen ? <>: <b className="font-semibold">{words.option(check, chosen.key, chosen.label, chosen.from)}</b></> : null}
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 rtl:rotate-180" aria-hidden />
+        </button>
+      </li>
+    );
+  };
+  const open = ordered.filter((check) => check.answer === null);
+  const finished = ordered.filter((check) => check.answer !== null);
+
   return (
-    <section className={cn("grid gap-1 rounded-surface bg-card px-[1.375rem] pt-5 pb-2", done < checks.length && "shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_45%,transparent)]")}
-      aria-labelledby="settle-title">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="grid gap-3 rounded-surface bg-card px-3 pt-5 pb-3" aria-labelledby="settle-title">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3">
         <h2 id="settle-title" className="type-section-title text-foreground">{t("title")}</h2>
         <ProgressSegments done={done} total={checks.length} label={t("done", { done, total: checks.length })} />
       </div>
-      <ul className="grid">
-        {ordered.map((check) => {
-          const open = check.answer === null || reopened === check.key;
-          const chosen = check.options.find((option) => option.key === check.answer);
-          const titles = check.kind === "sameJob" ? (check.title ?? "").split(" · ") : [];
-          return (
-            <li key={check.key} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t border-border py-3.5 first:border-t-0 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-              {open ? mark(check) : <span className="grid size-9 place-items-center"><Check className="size-4 text-success" aria-hidden /></span>}
-              <div className="grid min-w-0 gap-1">
-                <p className={cn("type-label", open ? "font-semibold text-foreground" : "text-muted-foreground")}>
-                  {words.title(check)}
-                  {!open && chosen ? <b className="font-medium text-foreground"> · {words.option(check, chosen.key, chosen.label, chosen.from)}</b> : null}
-                </p>
-                {open && titles.length > 1 ? (
-                  <span className="flex flex-wrap gap-1.5">
-                    {titles.map((title) => <span key={title} className="rounded-full bg-inlay px-2.5 py-0.5 type-meta text-foreground">{title}</span>)}
-                  </span>
-                ) : open && words.person(check.subject) ? (
-                  <span className="type-meta text-muted-foreground">{[words.person(check.subject)!.title, words.person(check.subject)!.unit].filter(Boolean).join(" · ")}</span>
-                ) : null}
-              </div>
-              {open ? (
-                <div className="col-span-2 flex flex-wrap gap-2 md:col-span-1 md:justify-end">
-                  {[...check.options].sort((a, b) => Number(b.lean) - Number(a.lean)).map((option) => (
-                    <Button key={option.key} size="sm" variant={(check.answer === null ? option.lean : option.key === check.answer) ? "default" : "outline"}
-                      disabled={change.pending !== null} onClick={() => (option.key === check.answer ? setReopened(null) : void answer(check, option.key))}>
-                      {sending === `${check.key}|${option.key}` ? <Spinner className="size-3.5" /> : option.lean ? <Spark className={(check.answer === null ? option.lean : option.key === check.answer) ? "text-primary-foreground" : undefined} /> : null}
-                      {words.option(check, option.key, option.label, option.from)}
-                    </Button>
-                  ))}
-                </div>
-              ) : (
-                <Button variant="ghost" size="sm" className="col-span-2 justify-self-start text-muted-foreground md:col-span-1 md:justify-self-end"
-                  onClick={() => setReopened(check.key)} disabled={change.pending !== null} aria-label={t("changeOne", { what: words.title(check) })}>
-                  {t("change")}
-                </Button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {open.length ? <ul className="grid gap-0.5">{open.map(row)}</ul> : null}
+      {finished.length ? (
+        <div className="grid gap-1">
+          <h3 className="px-3 pt-1 type-label font-semibold text-foreground">{t("answered", { count: finished.length })}</h3>
+          <ul className="grid gap-0.5">{finished.map(row)}</ul>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -93,6 +93,23 @@ public sealed class CalibrationByExceptionTests
     }
 
     [Fact]
+    public async Task A_manager_deciding_on_their_own_report_is_not_told_of_it()
+    {
+        var store = TestStore.ForNewTenant();
+        await using var db = store.NewContext();
+        var world = await SeedAsync(db, store, [new("Rim", "Omar")], potential: false);
+        var rim = world.Of("Rim");
+        await PlanAsync(db, world, rim, ("Data platform move", 100m, 46m));
+        await SubmitManagerAsync(db, rim, 5);
+        var omar = new CalibratorIdentity(Guid.NewGuid(), rim.ReviewerEmployeeId, "Omar");
+        var version = await db.CalibrationSubjects.AsNoTracking().Where(s => s.ReviewId == rim.Id).Select(s => s.Version).SingleOrDefaultAsync();
+        var kept = await new DecideCalibrationHandler(db, new TestPerformanceAudit(db), new PerformanceNotifications(db))
+            .Handle(new(world.Round.Id, rim.Id, omar, null, null, version, true), default);
+        Assert.True(kept.IsSuccess, kept.IsSuccess ? null : kept.Error.Message);
+        Assert.False(await db.OutboxMessages.AnyAsync(m => m.Kind == PerformanceNotificationKind.CalibrationDecided));
+    }
+
+    [Fact]
     public async Task A_calibrator_hears_of_flagged_reviews_in_one_row_on_Home_and_never_of_their_own()
     {
         var store = TestStore.ForNewTenant();
@@ -111,7 +128,7 @@ public sealed class CalibrationByExceptionTests
 
         // One row for the round, Sara's own never counted; it opens calibration, where the looking happens.
         var row = Assert.Single(await Rows());
-        Assert.Equal("1 review waits on a look", row.Title);
+        Assert.Equal("1 rating to check before results go out", row.Title);
         Assert.Null(row.Decision);
         Assert.Equal(PerformanceNotificationTemplates.CalibrationPath(world.Round.Id), row.Href);
         var version = await db.CalibrationSubjects.AsNoTracking().Where(s => s.ReviewId == rim.Id).Select(s => s.Version).SingleOrDefaultAsync();

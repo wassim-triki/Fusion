@@ -61,8 +61,8 @@
   },
   "tours": {
     "brand": {
-      "from": "Guide de mise en place : votre logo et votre couleur",
-      "finished": "Votre logo et votre couleur sont en place",
+      "from": "Guide de mise en place : votre marque",
+      "finished": "Votre marque est enregistrée",
       "logoTitle": "Votre logo",
       "logoBody": "Cliquez sur la vignette et choisissez une image. Tout le monde la voit dans la barre latérale.",
       "logoWait": "Cliquez sur la vignette",
@@ -98,12 +98,12 @@
       "whenBody": "Maintenant, ou au moment choisi. Une relance suit si elles ne se connectent pas.",
       "sendTitle": "Envoyez-les",
       "sendBody": "Chaque personne reçoit l’e-mail de droite, dans sa langue.",
-      "sendWait": "Utilisez Envoyer",
+      "sendWait": "Maintenez Envoyer",
       "sent": "Envoyé",
       "sentNote": "Elles se connectent depuis l’e-mail"
     },
     "roles": {
-      "from": "Guide de mise en place : qui fait quoi",
+      "from": "Guide de mise en place : rôles",
       "finished": "Visite des rôles terminée",
       "adminsTitle": "Administrateurs",
       "adminsBody": "Les personnes qui gèrent Fusion pour l’entreprise. Vous en faites partie.",
@@ -189,9 +189,7 @@
         "sectionsTitle": "Toutes les sections",
         "sectionsBody": "Regroupées par domaine. Vous voyez celles que votre rôle vous ouvre.",
         "pageTitle": "Qui l’a changé",
-        "pageBody": "Chaque section indique qui l’a modifiée en dernier, et quand.",
-        "backTitle": "Retour au travail",
-        "backBody": "Vous ramène à la page d’où vous venez."
+        "pageBody": "Chaque section indique qui l’a modifiée en dernier, et quand."
       }
     },
     "howTo": {

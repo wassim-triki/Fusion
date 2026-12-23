@@ -6,7 +6,7 @@ import { as } from "./client.mjs";
 import { P } from "./company-data.mjs";
 import { addDays, ymd } from "./year.mjs";
 
-const JOINER = { firstName: "Selim", lastName: "Haddad", title: "Structural Engineer" };
+const JOINER = { firstName: "Selim", lastName: "Haddad", title: "Software Engineer" };
 
 /**
  * 3.4's person to settle before reviews open (B-760): Oussama Gharbi moves from Karim Belhadj's team to Fatma Dhieb's
@@ -17,7 +17,7 @@ export async function teamChange(people) {
   const [person, manager, admin] = [named("Oussama Gharbi"), named("Fatma Dhieb"), named("Nadia Ferjani")];
   const unit = (await as(manager.email).get("/api/corehr/workforce/me")).employee.orgUnit.orgUnitId;
   await as(admin.email).post(`/api/corehr/employees/people/E-${person.employeeId.replaceAll("-", "").toUpperCase()}/changes/job`, {
-    effectiveDate: `${ymd(new Date())}T00:00:00Z`, managerEmployeeId: manager.employeeId, orgUnitId: unit, note: "Joins the structures team in Sfax.",
+    effectiveDate: `${ymd(new Date())}T00:00:00Z`, managerEmployeeId: manager.employeeId, orgUnitId: unit, note: "Joins the mobile team.",
   });
   return { person: person.name, manager: manager.name };
 }
@@ -47,4 +47,21 @@ export async function joinerAndLeaver(people, D) {
     lastDay: `${ymd(D)}T00:00:00Z`, note: "Moved abroad.",
   });
   return { joiner: `${JOINER.firstName} ${JOINER.lastName}`, joinerKey: hired.employeeKey, leaver: leaver.name };
+}
+
+/**
+ * Chapter 2's other planned change (user 2026-12-21: the Plan view "seeing only Yasmine's move is awkward"): Nadia has
+ * already planned Salma Daoud's move from Skander Ben Hmida's Bridges team to Walid Jebri's, on the first Monday three
+ * weeks out, so it sits before Oussama Gharbi's 1 February on the line. `people`: { name, email, employeeId }[].
+ */
+export async function plannedMove(people) {
+  const named = (name) => people.find((p) => p.name === name) ?? (() => { throw new Error(`No ${name} in this copy.`); })();
+  const [person, manager, admin] = [named("Salma Daoud"), named("Walid Jebri"), named("Nadia Ferjani")];
+  const unit = (await as(manager.email).get("/api/corehr/workforce/me")).employee.orgUnit.orgUnitId;
+  const day = addDays(new Date(), 21);
+  while (day.getUTCDay() !== 1) day.setUTCDate(day.getUTCDate() + 1);
+  await as(admin.email).post(`/api/corehr/employees/people/E-${person.employeeId.replaceAll("-", "").toUpperCase()}/changes/job`, {
+    effectiveDate: `${ymd(day)}T00:00:00Z`, managerEmployeeId: manager.employeeId, orgUnitId: unit, note: "Joins the roads team for the coastal road works.",
+  });
+  return { person: person.name, manager: manager.name, day: ymd(day) };
 }

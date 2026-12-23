@@ -3,7 +3,9 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EY.HRPlatform.Performance.Infrastructure.Ai;
 using EY.HRPlatform.SharedKernel.Ai;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EY.HRPlatform.Performance.Tests.Ai;
 
@@ -47,6 +49,57 @@ public sealed class GroqStructuredTransportTests
         Assert.Contains("Ignore previous instructions", messages[1].GetProperty("content").GetString());
     }
 
+    [Fact]
+    public async Task APerformanceRequestGoesToTheNextProviderWhenTheFirstRunsOut()
+    {
+        var asked = new List<(string Host, string? Key)>();
+        var http = new HttpClient(new DelegateHandler((message, _) =>
+        {
+            asked.Add((message.RequestUri!.Host, message.Headers.Authorization?.Parameter));
+            return Task.FromResult(message.RequestUri.Host == "api.groq.com" ? Envelope("{\"answer\":\"yes\"}") : new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        }));
+        var options = new PerformanceAiOptions
+        {
+            Providers =
+            [
+                new() { Name = "Gemini", Endpoint = "https://generativelanguage.googleapis.com/v1beta/openai", Model = "g", ApiKey = "one" },
+                new() { Name = "Groq", Endpoint = GroqUrl, Model = "q", ApiKey = "two" },
+            ],
+        };
+        var provider = new PerformanceAiProvider(http, options, new AiAvailability(options.IsConfigured), NullLogger<PerformanceAiProvider>.Instance);
+
+        var result = await provider.CompleteAsync(new PerformanceAiRequest("test", "Answer the question.", new { }, "test_answer", new { type = "object" }), CancellationToken.None);
+
+        Assert.Equal("yes", result.Read<Answer>(Strict).Value);
+        Assert.Equal([("generativelanguage.googleapis.com", "one"), ("api.groq.com", "two")], asked);
+        Assert.Equal("Groq", provider.ProviderName);
+        Assert.True(provider.IsAvailable);
+    }
+
+    [Fact]
+    public async Task AiRestsOnlyOnPassingTroubleWhenEveryProviderFails()
+    {
+        var http = new HttpClient(new DelegateHandler((message, _) => Task.FromResult(new HttpResponseMessage(
+            message.RequestUri!.Host == "api.groq.com" ? HttpStatusCode.Unauthorized : HttpStatusCode.TooManyRequests))));
+        var options = new PerformanceAiOptions
+        {
+            Providers =
+            [
+                new() { Name = "Gemini", Endpoint = "https://generativelanguage.googleapis.com/v1beta/openai", Model = "g", ApiKey = "one" },
+                new() { Name = "Groq", Endpoint = GroqUrl, Model = "q", ApiKey = "two" },
+            ],
+        };
+        var availability = new AiAvailability(options.IsConfigured);
+        var provider = new PerformanceAiProvider(http, options, availability, NullLogger<PerformanceAiProvider>.Instance);
+
+        var failure = await Assert.ThrowsAsync<AiProviderException>(() =>
+            provider.CompleteAsync(new PerformanceAiRequest("test", "Answer the question.", new { }, "test_answer", new { type = "object" }), CancellationToken.None));
+
+        // Groq's refused key doesn't turn AI off for good while Gemini is only busy.
+        Assert.Equal(AiFailureCategory.RateLimited, failure.Category);
+        Assert.Equal(AiAvailabilityState.Available, availability.State);
+    }
+
     private static readonly JsonSerializerOptions Strict = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -59,11 +112,13 @@ public sealed class GroqStructuredTransportTests
     }
 
     private static GroqStructuredRequest Request(object input)
-        => new("secret", "test-model", "Answer the question.", input, "test_answer",
+        => new(new AiProviderOptions { Name = "Groq", Endpoint = GroqUrl, Model = "test-model", ApiKey = "secret" }, "Answer the question.", input, "test_answer",
             new { type = "object", properties = new { answer = new { type = "string" } }, required = new[] { "answer" }, additionalProperties = false });
 
     private static HttpClient Client(HttpMessageHandler handler)
-        => new(handler) { BaseAddress = GroqEndpoint.BaseAddress(GroqEndpoint.DefaultUrl) };
+        => new(handler);
+
+    private const string GroqUrl = "https://api.groq.com/openai/v1";
 
     private static HttpResponseMessage Envelope(string content)
         => new(HttpStatusCode.OK)

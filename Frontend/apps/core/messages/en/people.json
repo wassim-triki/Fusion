@@ -154,7 +154,7 @@
     "time": "Time",
     "plannedRow": "{when}, {count, plural, one {# person} other {# people}}",
     "cancelPlanned": "Cancel",
-    "email": "The email",
+    "email": "What they'll receive",
     "emailFailed": "The email preview didn't load.",
     "pickLater": "Choose a moment after now",
     "cancel": "Cancel",
@@ -187,7 +187,28 @@
     "stepReminderSub": "to whoever hasn't joined",
     "stepNoReminder": "No reminder",
     "allHaveEmail": "Everyone here has a work email",
-    "firstNameField": "First name"
+    "emailTo": "To {name}{others, plural, =0 {} one { and # other} other { and # others}}",
+    "sentMoment": {
+      "title": "{count, plural, one {# invitation sent} other {# invitations sent}}",
+      "told": "Each one greets them by name, in their language.",
+      "reminderLabel": "A reminder on",
+      "noReminder": "None",
+      "setupLabel": "Setting up {company}",
+      "setupValue": "{done} of {total}",
+      "withoutLabel": "No work email",
+      "next": "Next: {step}",
+      "seeInvited": "See who's invited",
+      "steps": {
+        "company": "Your brand",
+        "organization": "Your people",
+        "invite": "Invite",
+        "roles": "Roles"
+      },
+      "sending": "Sending {count, plural, one {# invitation} other {# invitations}}",
+      "sendingTold": "Each one written for its person, in their language.",
+      "sendingButton": "Sending"
+    },
+    "holdTip": "Press and hold"
   },
   "add": {
     "back": "People",

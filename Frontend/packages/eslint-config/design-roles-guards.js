@@ -19,6 +19,7 @@
  * QuickPicks, OptionCards), never a hand-made group of pressed buttons or radios, nor the raw toggle or radio group. A
  * real one-off toggle (a chart node, a single on/off filter) keeps aria-pressed with a disable line that says why.
  * Dates: the DS DatePicker and Calendar, never a native date input (B-227).
+ * Messages: toast from @repo/ds/toast, never sonner itself.
  * See the radius, surface and type blocks in packages/ds/src/styles/tokens.css and DESIGN.md.
  */
 const RAW_RADIUS =
@@ -131,6 +132,8 @@ const toneMessage =
 const nativeDateMessage =
   "Use DatePicker from @repo/ds (and Calendar), never the browser's date input or calendar (B-227).";
 
+const messageMessage = "Say what happened with toast from @repo/ds/toast: Fusion's one message, one at a time (B-835).";
+
 const guards = [
   { selector: "JSXAttribute[name.name='type'][value.value=/^(date|datetime-local|month|week|time)$/]", message: nativeDateMessage },
   { selector: `Literal[value=${RAW_RADIUS}]`, message: radiusMessage },
@@ -142,6 +145,7 @@ const guards = [
   ...formattingGuards,
   ...directionGuards,
   ...choiceGuards,
+  { selector: "ImportDeclaration[source.value='sonner']", message: messageMessage },
 ];
 
 module.exports = { guards, typographyGuards };

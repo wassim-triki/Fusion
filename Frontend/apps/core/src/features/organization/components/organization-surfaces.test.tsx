@@ -29,7 +29,7 @@ vi.mock("next/link", () => ({
     <a href={String(href)} {...props}>{children}</a>
   ),
 }));
-vi.mock("sonner", () => ({
+vi.mock("@repo/ds/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 

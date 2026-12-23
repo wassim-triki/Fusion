@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ApiError, type JobDto, type PlaceDto } from "@repo/api";
 import {
   AlertDialog,
@@ -100,7 +100,7 @@ export function JobDialog({ job, open, onOpenChange }: { job: JobDto | null; ope
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-          <Button writes form="job-form" type="submit" disabled={!title.trim() || saving}>
+          <Button pending={saving} writes form="job-form" type="submit" disabled={!title.trim() || saving}>
             {job ? t("saveChanges") : t("job.add")}
           </Button>
         </DialogFooter>
@@ -168,7 +168,7 @@ export function PlaceDialog({ place, open, onOpenChange }: { place: PlaceDto | n
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-          <Button writes form="place-form" type="submit" disabled={!name.trim() || saving}>
+          <Button pending={saving} writes form="place-form" type="submit" disabled={!name.trim() || saving}>
             {place ? t("saveChanges") : t("place.add")}
           </Button>
         </DialogFooter>
@@ -254,7 +254,7 @@ export function MergeDialog({
         </Field>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-          <Button onClick={() => void confirm()} disabled={!into || merge.isLoading}>
+          <Button pending={merge.isLoading} onClick={() => void confirm()} disabled={!into || merge.isLoading}>
             {t(`${kind}.mergeAction`)}
           </Button>
         </DialogFooter>

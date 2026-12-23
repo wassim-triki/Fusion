@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
-using System.Text;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +14,8 @@ public class InterviewApiFactory : WebApplicationFactory<Program>
     // The API requires an authenticated caller by default (AddAuthorization FallbackPolicy), so
     // integration tests that hit protected routes must present a real bearer token. These values
     // are fed to the host via env vars and used here to mint tokens the JWT handler will accept.
-    private const string JwtSecret = "interview-testing-signing-key-not-used-0123456789";
+    private static readonly RSA JwtKey = RSA.Create(2048);
+    private static readonly string JwtPublicKey = Convert.ToBase64String(JwtKey.ExportSubjectPublicKeyInfo());
     private const string JwtIssuer = "EY.HRPlatform.Identity";
     private const string JwtAudience = "EY.HRPlatform";
 
@@ -27,7 +28,7 @@ public class InterviewApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("ConnectionStrings__InterviewDb", "Server=(localdb)\\mssqllocaldb;Database=InterviewTests;Trusted_Connection=True;");
         Environment.SetEnvironmentVariable("Database__AutoMigrate", "false");
         Environment.SetEnvironmentVariable("Database__InMemoryName", _databaseName);
-        Environment.SetEnvironmentVariable("Jwt__Secret", JwtSecret);
+        Environment.SetEnvironmentVariable("Jwt__PublicKey", JwtPublicKey);
         Environment.SetEnvironmentVariable("Jwt__Issuer", JwtIssuer);
         Environment.SetEnvironmentVariable("Jwt__Audience", JwtAudience);
     }
@@ -37,13 +38,13 @@ public class InterviewApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
 
         // Inject test config directly rather than relying on process env vars reaching
-        // IConfiguration — the JWT handler reads Jwt:Issuer/Audience/Secret from config, and if they
+        // IConfiguration — the JWT handler reads Jwt:Issuer/Audience/PublicKey from config, and if they
         // are missing every token is rejected (ValidateIssuer with a null ValidIssuer never matches).
         builder.ConfigureAppConfiguration(config =>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Jwt:Secret"] = JwtSecret,
+                ["Jwt:PublicKey"] = JwtPublicKey,
                 ["Jwt:Issuer"] = JwtIssuer,
                 ["Jwt:Audience"] = JwtAudience,
                 ["Database:InMemoryName"] = _databaseName,
@@ -71,8 +72,8 @@ public class InterviewApiFactory : WebApplicationFactory<Program>
     private static string CreateToken(string email)
     {
         var credentials = new SigningCredentials(
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtSecret)),
-            SecurityAlgorithms.HmacSha256);
+            new RsaSecurityKey(JwtKey.ExportParameters(true)),
+            SecurityAlgorithms.RsaSha256);
 
         var token = new JwtSecurityToken(
             issuer: JwtIssuer,

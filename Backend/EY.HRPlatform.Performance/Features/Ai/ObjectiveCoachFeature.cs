@@ -36,6 +36,8 @@ public static class ObjectiveCoachVersions
     /// <summary>Calls one person can make per minute: far above an author's pace, well below the shared provider budget.</summary>
     public const int CallsPerMinute = 10;
     public const string RateLimitPolicy = "objective-coach";
+    /// <summary>How long the answer to one exact draft is kept for the person who wrote it.</summary>
+    public static readonly TimeSpan KeptFor = TimeSpan.FromHours(12);
 }
 
 /// <summary>
@@ -50,6 +52,7 @@ public sealed class RunObjectiveCoachHandler(
     ITenantContext tenant,
     IPerformanceAiProvider ai,
     IPerformanceAudit audit,
+    KeptAiAnswers kept,
     ILogger<RunObjectiveCoachHandler> logger)
     : ICommandHandler<RunObjectiveCoachCommand, Result<ObjectiveCoachResultDto>>
 {
@@ -111,24 +114,34 @@ public sealed class RunObjectiveCoachHandler(
 
         var started = Stopwatch.GetTimestamp();
         CoachAnswer answer;
-        try
+        bool asked;
+        var input = ProviderInput(title, request, unitName, targets, currentParentKey);
+        async Task<CoachAnswer> Ask()
         {
             var result = await ai.CompleteAsync(new PerformanceAiRequest(
+                ObjectiveCoachVersions.Feature,
                 Instructions,
-                ProviderInput(title, request, unitName, targets, currentParentKey),
+                input,
                 AnswerSchemaName,
-                Schema), cancellationToken);
+                Schema), CancellationToken.None);
             try
             {
-                answer = result.Read<CoachAnswer>(AnswerJson);
-                if (!string.Equals(answer.ContractVersion, ObjectiveCoachVersions.Contract, StringComparison.Ordinal))
+                var read = result.Read<CoachAnswer>(AnswerJson);
+                if (!string.Equals(read.ContractVersion, ObjectiveCoachVersions.Contract, StringComparison.Ordinal))
                     throw new AiProviderException(AiFailureCategory.InvalidOutput, GroqStructuredTransport.InvalidOutputMessage);
+                return read;
             }
             catch (AiProviderException)
             {
                 ai.ReportUnusableAnswer();
                 throw;
             }
+        }
+        try
+        {
+            // The coach runs by itself on a draft that opens with a title: the same draft opened again has its answer (B-824).
+            (answer, asked) = await kept.GetOrAskAsync((ObjectiveCoachVersions.Prompt, tenant.TenantId, cycle.Id, command.Actor.CallerEmployeeId,
+                KeptAiAnswers.BasedOn(input)), Ask, _ => ObjectiveCoachVersions.KeptFor, cancellationToken);
         }
         catch (AiProviderException exception)
         {
@@ -139,6 +152,7 @@ public sealed class RunObjectiveCoachHandler(
 
         var suggestion = ObjectiveCoachValidation.Validate(answer, title, request, byKey, tenant.TenantId);
         var count = (suggestion.Title is null ? 0 : 1) + (suggestion.Measure is null ? 0 : 1) + (suggestion.ParentObjectiveId is null ? 0 : 1);
+        if (!asked) return Result.Success(suggestion);
         await RecordAsync(cycle.Id, request.Surface, targets.Count, count, suggestion.Outcome.ToString(), null, started, cancellationToken);
         logger.LogInformation("Objective coach {Outcome}: {Count} suggestions, {Rejected} rejected ({Provider}/{Model})",
             suggestion.Outcome, count, ObjectiveCoachValidation.Rejected(answer, suggestion), ai.ProviderName, ai.Model);

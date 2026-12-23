@@ -6,11 +6,6 @@
     "taken": "Pris",
     "use": "Utiliser {name}"
   },
-  "brand": "Logo et couleur",
-  "addLogo": "Ajouter un logo",
-  "changeLogo": "Changer",
-  "placeLogo": "Le placer",
-  "removeLogo": "Retirer",
   "modules": "Modules",
   "always": "Toujours actif",
   "admin": "Premier administrateur",
@@ -27,11 +22,9 @@
     "adminRequired": "Saisissez le nom de l’administrateur.",
     "adminLength": "Utilisez au plus 100 caractères par nom.",
     "emailRequired": "Saisissez l’e-mail de l’administrateur.",
-    "emailInvalid": "Ce n’est pas une adresse e-mail.",
-    "logoInvalid": "Ce logo n’a pas pu être enregistré. Essayez un autre fichier."
+    "emailInvalid": "Ce n’est pas une adresse e-mail."
   },
-  "failed": "{name} n’a pas été ouverte",
-  "failedDescription": "Rien n’a été créé. Réessayez.",
+  "failed": "{name} n’a pas été ouverte. Rien n’a été créé. Réessayez.",
   "preview": {
     "label": "Aperçu",
     "signin": "Connexion",
@@ -43,7 +36,7 @@
     "mailCta": "Configurer {name}",
     "mailFoot": "Le lien est valable 7 jours. Il est envoyé à {email}.",
     "yourCompany": "Votre entreprise",
-    "home": "Accueil"
+    "insights": "Analyses"
   },
   "handover": {
     "breadcrumb": "Entreprises",

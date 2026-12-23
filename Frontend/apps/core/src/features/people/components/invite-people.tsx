@@ -9,17 +9,19 @@ import {
   SelectItem, SelectTrigger, SelectValue, Skeleton, cn,
 } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
-import { AsyncButton, PageContainer, PageHeader } from "@repo/ds/shell";
-import { canManageWorkforceAccess, tourStepDone, useAuth } from "@repo/auth";
+import { PageContainer, PageHeader } from "@repo/ds/shell";
+import { HoldButton } from "@repo/ds/moment";
+import { canManageWorkforceAccess, tourStepDone, useAuth, useCompanySetup } from "@repo/auth";
 import { SETUP_SPOTS } from "@/features/guide/setup-tours";
 import { useTenantSummary } from "@repo/api/query";
 import type { InvitationAudience, PeopleDirectoryPersonDto } from "@repo/api";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ArrowRight, CalendarIcon, Check, Plus, Search, TriangleAlert, UserRoundPlus } from "@repo/ds/icons";
 import { EmailPreview } from "@/features/settings/brand/email-preview";
 import { useProvisioningSettings } from "@/features/settings/api/use-tenant-settings";
 import { useInvitationMutations, useInvitationPlan, usePeopleDirectory } from "../api/use-people-directory";
 import { Monogram } from "./workforce-ui";
+import { InvitesSent, type InvitesSentSetup } from "./invites-sent";
 
 const TIMES = Array.from({ length: 27 }, (_, index) => {
   const minutes = 7 * 60 + index * 30;
@@ -216,6 +218,9 @@ export default function InvitePeople() {
   const { send, cancel } = useInvitationMutations();
   const provisioning = useProvisioningSettings();
   const summary = useTenantSummary();
+  const companySetup = useCompanySetup();
+  // Sent now: the moment, then on to the guide's next step or to who's invited (B-756).
+  const [moment, setMoment] = useState<{ sending: boolean; count: number; people: PeopleDirectoryPersonDto[]; setup: InvitesSentSetup | null } | null>(null);
   const [who, setWho] = useState<InvitationAudience>("NotSignedIn");
   const [when, setWhen] = useState<"now" | "later">("now");
   const [date, setDate] = useState(nextMonday);
@@ -248,6 +253,8 @@ export default function InvitePeople() {
 
   const counts = plan.data;
   const picked = groups.sendable.filter((person) => chosen.has(person.employeeId!));
+  // The email is the same for everyone but the name: the preview greets the first person it goes to.
+  const sample = (who === "NotSignedIn" ? groups.everyone : who === "Managers" ? groups.managers : picked)[0];
   const count = who === "NotSignedIn" ? counts?.notSignedIn ?? 0 : who === "Managers" ? counts?.managers ?? 0 : picked.length;
   const reached = who === "NotSignedIn" ? groups.everyone : who === "Managers" ? groups.managers : picked;
   const sendAt = when === "later" && date ? new Date(`${date}T${time}:00`) : null;
@@ -275,6 +282,14 @@ export default function InvitePeople() {
   const firstWithout = without[0];
 
   const submit = async () => {
+    // Sent now, the moment opens at once and plays while they go out: no dead seconds on a big company (B-756).
+    // The guide as it stands once these are out: the invite step is done whatever the read says yet.
+    const steps = companySetup.guide.steps;
+    const nextStep = steps.find((step) => !step.done && step.key !== "invite")?.key;
+    const setup = companySetup.show && steps.length
+      ? { done: steps.filter((step) => step.done || step.key === "invite").length, total: steps.length, next: nextStep ? t(`sentMoment.steps.${nextStep}`) : null }
+      : null;
+    if (!sendAt) setMoment({ sending: true, count, people: reached, setup });
     try {
       const result = await send.mutateAsync({
         audience: who,
@@ -290,18 +305,14 @@ export default function InvitePeople() {
       }
       const sent = result.invited + result.linked;
       if (result.notSent > 0) toast.warning(t("sentSome", { count: sent, failed: result.notSent }));
-      else {
-        toast.success(t("sent", { count: sent }), firstWithout
-          ? {
-              description: without.length === 1 ? t("oneWithoutEmail", { name: firstWithout.displayName }) : t("withoutEmail", { count: without.length }),
-              action: without.length === 1
-                ? { label: t("addIt"), onClick: () => router.push(`/people/${firstWithout.employeeKey}?tab=personal`) }
-                : undefined,
-            }
-          : undefined);
-      }
-      router.push("/people?layout=cards&fusion=invited");
+      setMoment({
+        sending: false,
+        count: sent,
+        people: reached,
+        setup,
+      });
     } catch {
+      setMoment(null);
       toast.error(t("failed"));
     }
   };
@@ -321,9 +332,10 @@ export default function InvitePeople() {
         actions={
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost"><Link href="/people">{t("cancel")}</Link></Button>
-            <AsyncButton data-tour={SETUP_SPOTS.inviteSend} size="lg" pending={send.isLoading} disabled={loading || Boolean(failed) || count === 0 || laterInvalid || !counts} onClick={() => void submit()}>
-              <UserRoundPlus className="size-4" aria-hidden /> {label}
-            </AsyncButton>
+            {/* Held, not clicked, like a year's launch: invitations can't be taken back (B-756). */}
+            <HoldButton data-tour={SETUP_SPOTS.inviteSend} label={label} aria-label={label} title={t("holdTip")}
+              icon={<UserRoundPlus className="size-4" aria-hidden />} pending={send.isLoading}
+              disabled={loading || Boolean(failed) || count === 0 || laterInvalid || !counts} onHeld={() => void submit()} />
           </div>
         }
       />
@@ -484,7 +496,7 @@ export default function InvitePeople() {
                 {counts.scheduled.map((item) => (
                   <li key={item.id} className="flex items-center gap-3 rounded-inset bg-inlay px-3 py-2">
                     <span className="min-w-0 flex-1 truncate type-meta">{t("plannedRow", { when: atWords(new Date(item.sendAt)), count: item.people })}</span>
-                    <Button writes size="sm" variant="ghost" disabled={cancel.isLoading} onClick={() => void cancel.mutateAsync(item.id).catch(() => toast.error(t("failed")))}>
+                    <Button pending={cancel.isLoading} writes size="sm" variant="ghost" disabled={cancel.isLoading} onClick={() => void cancel.mutateAsync(item.id).catch(() => toast.error(t("failed")))}>
                       {t("cancelPlanned")}
                     </Button>
                   </li>
@@ -506,10 +518,23 @@ export default function InvitePeople() {
             ) : null}
           </DialogHeader>
           <div className="overflow-y-auto">
-            {brand ? <EmailPreview draft={brand} label={t("email")} failedLabel={t("emailFailed")} short name={user?.fullName ? { from: user.fullName.split(" ")[0]!, to: t("firstNameField") } : undefined} /> : <Skeleton className="h-56" />}
+            {brand ? <EmailPreview draft={brand} label={t("email")} failedLabel={t("emailFailed")} short to={sample ? { first: firstName(sample.displayName), line: t("emailTo", { name: sample.displayName, others: count - 1 }) } : undefined} /> : <Skeleton className="h-56" />}
           </div>
         </DialogContent>
       </Dialog>
+      {moment ? (
+        <InvitesSent open sending={moment.sending} count={moment.count} people={moment.people} company={company}
+          remindOn={remindAfter && remindAfter > 0 ? new Date(Date.now() + remindAfter * 86_400_000) : null}
+          setup={moment.setup} without={without}
+          onNext={() => window.location.assign("/")}
+          onSeeInvited={() => router.push("/people?layout=cards&fusion=invited")}
+          onAddEmail={(person) => router.push(`/people/${person.employeeKey}?tab=personal`)} />
+      ) : null}
     </PageContainer>
   );
+}
+
+/** The first word of a name, as the email greets them. */
+function firstName(displayName: string) {
+  return displayName.trim().split(/\s+/)[0] ?? displayName;
 }

@@ -26,3 +26,9 @@
   border-radius: 9999px; background: var(--success-subtle); color: var(--success); box-shadow: 0 0 0 3px var(--card);
 }
 .imp-done svg { width: 12px; height: 12px; }
+
+/* What this file changes about someone already in Fusion */
+.imp-changed {
+  position: absolute; top: -11px; inset-inline-end: 14px; z-index: 2; padding: 1px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600;
+  background: var(--info-subtle); color: var(--info); box-shadow: 0 0 0 3px var(--card);
+}

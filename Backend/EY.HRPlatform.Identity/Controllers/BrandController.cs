@@ -151,7 +151,8 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
             BrandAddresses.LogoUrl(tenant.Id, tenant.LogoVersion),
             BrandAddresses.LanguageOf(tenant),
             tenant.WelcomeLine,
-            BrandAddresses.LookOf(tenant))));
+            BrandAddresses.LookOf(tenant),
+            tenant.BrandedAt)));
     }
 
     /// <summary>
@@ -174,7 +175,7 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
         catch (ArgumentException) { color = null; }
 
         var userId = User.GetUserId();
-        var me = await dbContext.Users.AsNoTracking()
+        var recipient = !string.IsNullOrWhiteSpace(request.Recipient) ? request.Recipient.Trim() : await dbContext.Users.AsNoTracking()
             .Where(user => user.Id == userId)
             .Select(user => user.FirstName)
             .FirstOrDefaultAsync(cancellationToken);
@@ -195,9 +196,10 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
         var rendered = CanonicalInvitationRenderer.Render(new CanonicalInvitation(
             InvitationPurpose.WorkforceAccount,
             name,
-            InvitationLinkBuilder.Build(configuration, "preview"),
+            // A token of a real one's shape, never a working one: the fallback link reads as the sent email's does.
+            InvitationLinkBuilder.Build(configuration, Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))),
             DateTime.UtcNow.AddDays(7),
-            RecipientName: me,
+            RecipientName: recipient,
             Language: FusionLanguages.IsSupported(request.Language) ? request.Language : FusionLanguages.Default,
             Brand: new InvitationBrand(color, request.HasLogo ? [0] : null, look)));
 

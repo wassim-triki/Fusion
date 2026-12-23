@@ -78,18 +78,19 @@ export function FeedbackSection({ record }: { record: ObjectiveRecord }) {
 function WaitingRequest({ row, onOpen }: { row: FeedbackRequestRowDto; onOpen: (id: string) => void }) {
   const t = useTranslations("objective.FeedbackSection");
   const format = useFormat();
-  const names = (row.invitees ?? []).filter((i) => i.status === "Waiting").map((i) => i.person.name ?? t("aColleague"));
+  const people = (row.invitees ?? []).filter((i) => i.status === "Waiting").map((i) => i.person);
+  const names = people.map((person) => person.name ?? t("aColleague"));
   return (
     <li>
       <button
         type="button"
         onClick={() => onOpen(row.id)}
-        className="flex w-full flex-col gap-3 rounded-surface border border-dashed border-border p-5 text-start transition-colors hover:bg-inlay/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full flex-col gap-3 rounded-surface bg-popover p-surface text-start dark:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex w-full items-center gap-3">
-          <AvatarStack names={names} size="sm" max={3} />
+          <AvatarStack names={names} ids={people.map((person) => person.id)} size="lg" max={3} />
           <span className="min-w-0 flex-1 truncate type-label text-foreground">{t("waitingOn", { names: new Intl.ListFormat(format.locale, { type: "conjunction" }).format(names) })}</span>
-          <span className={cn("type-meta tabular-nums", row.overdue ? "text-destructive" : "text-muted-foreground")}>
+          <span className={cn("type-body-secondary tabular-nums", row.overdue ? "text-destructive" : "text-foreground")}>
             {t(row.overdue ? "overdueSince" : "dueOn", { date: format.date(row.dueDate) })}
           </span>
         </span>

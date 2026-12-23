@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, cn, PersonAvatar, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
+import { Button, cn, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
 import { Building2, CalendarDays } from "@repo/ds/icons";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { Section } from "@repo/ds/shell";
@@ -10,7 +10,7 @@ import { useAuth } from "@repo/auth";
 import { useTranslations } from "next-intl";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { departmentKey, peopleOn, type FrontPerson } from "../overview/model/front-page";
-import { Figure, InsightCard, InsightsFrame, PeopleSheet, useTip, type SheetPerson } from "./insights-frame";
+import { Figure, InsightCard, InsightFace, InsightsFrame, PeopleSheet, useTip, type SheetPerson } from "./insights-frame";
 import { anniversaries, groupHue, groupOf, isFlat, peopleYear, startsAhead, yearsSince, type PeopleYear } from "./people-year";
 
 /** A year's last day, or today for this year. */
@@ -191,8 +191,8 @@ function PeopleYearView({ data, scoped: scopedData, year }: { data: FrontPageDto
         </div>
         <HeadcountLine py={py} hue={hue} onOpen={(p) => show(p.name, [p])} />
         <div className="grid grid-cols-2 gap-y-5 border-t border-border pt-5 lg:grid-cols-4">
-          <Figure value={py.joined.length} what={t("figJoined", { count: py.joined.length })} people={py.joined.map((j) => ({ key: j.person.employeeKey, name: j.person.name }))} onOpen={() => show(t("joinedTitle", { year }), py.joined.map((j) => j.person))} />
-          <Figure value={py.left.length} what={t("figLeft", { count: py.left.length })} people={py.left.map((l) => ({ key: l.person.employeeKey, name: l.person.name }))} onOpen={() => show(t("leftTitle", { year }), py.left.map((l) => l.person))} />
+          <Figure value={py.joined.length} what={t("figJoined", { count: py.joined.length })} people={py.joined.map((j) => ({ key: j.person.employeeKey, name: j.person.name, photoUrl: j.person.photoUrl }))} onOpen={() => show(t("joinedTitle", { year }), py.joined.map((j) => j.person))} />
+          <Figure value={py.left.length} what={t("figLeft", { count: py.left.length })} people={py.left.map((l) => ({ key: l.person.employeeKey, name: l.person.name, photoUrl: l.person.photoUrl }))} onOpen={() => show(t("leftTitle", { year }), py.left.map((l) => l.person))} />
           <Figure value={py.moves.length} what={t("figMoves", { count: py.moves.length, jobs })} onOpen={() => show(t("movesTitle"), py.moves.map((m) => m.person))} />
           {openRoles !== null ? <Figure value={openRoles} what={t("figOpenRoles", { count: openRoles })} /> : null}
         </div>
@@ -265,7 +265,7 @@ function PersonRow({ person, sub, when, tag, ring, body, onOpen }: { person: Fro
   return (
     <button type="button" onClick={onOpen} className="flex min-w-0 items-center gap-3 rounded-control px-2 py-2.5 text-start outline-none hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring">
       <span className="shrink-0 rounded-full" style={ring ? { boxShadow: `0 0 0 2px var(--card), 0 0 0 4px ${ring}` } : undefined}>
-        <PersonAvatar name={person.name} size="md" />
+        <InsightFace name={person.name} photoUrl={person.photoUrl} size="md" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate type-label font-semibold">{person.name}</span>
@@ -333,7 +333,7 @@ function HeadcountLine({ py, hue, onOpen }: { py: PeopleYear; hue: (p: FrontPers
           }}
           aria-label={s.person.name}
         >
-          <PersonAvatar name={s.person.name} size="sm" />
+          <InsightFace name={s.person.name} photoUrl={s.person.photoUrl} size="sm" />
         </button>
       ))}
       {layer}
@@ -461,7 +461,7 @@ function Mosaic({ py, flat, onOpen }: { py: PeopleYear; flat: boolean; onOpen: (
   if (columns.length < 2 && !columns[0]?.departments.length) return null;
   return (
     <InsightCard title={t("mosaicTitle")}>
-      <div className="flex h-[22rem] gap-2">
+      <div className="flex h-[26rem] gap-2">
         {columns.map((c) => (
           <div key={c.g} className="flex min-w-0 flex-col gap-2" style={{ flex: c.people.length }}>
             <button type="button" onClick={() => onOpen(c.g, c.people)} className="flex items-start justify-between gap-2 px-1 text-start type-label font-semibold">
@@ -473,7 +473,7 @@ function Mosaic({ py, flat, onOpen }: { py: PeopleYear; flat: boolean; onOpen: (
                 key={d.name}
                 type="button"
                 onClick={() => onOpen(d.name, d.people)}
-                className="flex min-h-0 flex-col justify-between overflow-hidden rounded-control p-3 text-start outline-none transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-0 flex-col justify-between overflow-hidden rounded-control px-3 py-2 text-start outline-none transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
                 style={{ flex: d.people.length, background: `color-mix(in oklab, ${c.hue} 17%, var(--inlay))` } as CSSProperties}
               >
                 <span className="line-clamp-2 type-label font-semibold">{d.name}</span>

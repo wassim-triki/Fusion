@@ -53,8 +53,7 @@
   },
   "recentKind": "وحدة",
   "export": {
-    "failed": "تعذّر تصدير الهيكل",
-    "failedDescription": "أعد المحاولة بعد قليل."
+    "failed": "تعذّر تصدير الهيكل. أعد المحاولة بعد قليل."
   },
   "returnToToday": "العودة إلى اليوم",
   "unresolved": "تعذّر تحديد الهيكل التنظيمي",
@@ -135,9 +134,7 @@
     "notEstablished": "لم يُنشأ الهيكل التنظيمي بعد",
     "notEstablishedDescription": "يمكن لمدير الهيكل التنظيمي إنشاء الجذر الدائم هنا. تصبح مساحة العمل هذه الهيكل الرسمي عند سريانه.",
     "created": "أُنشئ الهيكل التنظيمي",
-    "scheduled": "جُدول الهيكل التنظيمي",
-    "createdDescription": "الجذر جاهز لأول وحدة.",
-    "scheduledDescription": "سيسري الجذر الدائم في {date}.",
+    "scheduled": "تبدأ المؤسسة في {date}",
     "title": "ابدأ هيكلك التنظيمي",
     "description": "امنح التسلسل الهرمي الرسمي نقطة ارتكازه.",
     "import": "استيراد هيكل قائم",
@@ -375,8 +372,11 @@
     "when": "{day}، بعد {count, plural, one {يوم واحد} other {# أيام}}",
     "nobody": "لا أحد",
     "plannedBy": "خطّط له <b>{name}</b>",
+    "plannedOn": "خُطّط له في {date}",
+    "approvedOn": "اعتُمد في {date}",
     "cancel": "إلغاؤه",
     "seeChart": "عرض المخطط في {date}",
+    "seePerson": "عرض ملف {name} في {date}",
     "none": "لا شيء مخطط له",
     "planChange": "التخطيط لتغيير",
     "find": "البحث عن تغيير مخطط له",

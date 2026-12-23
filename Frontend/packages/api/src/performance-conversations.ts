@@ -106,6 +106,8 @@ export interface OneOnOneActionDto {
   /** Created in an earlier meeting and still open. */
   carriedOver: boolean;
   overdue: boolean;
+  /** The report's goal it was agreed under. */
+  objectiveId: string | null;
 }
 
 /**
@@ -233,6 +235,8 @@ export interface AddActionRequest {
   text: string;
   ownerEmployeeId: string;
   dueDate: string | null;
+  /** The report's goal it's agreed under, if any. */
+  objectiveId: string | null;
 }
 
 /** The current note on a conflicting save, carried in the failure's `details.extra`. */

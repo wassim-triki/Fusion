@@ -8,21 +8,33 @@ import {
   useSettingsConflictSaver,
   useSettingsSections,
   useUpdateNotificationDefaults,
+  usePhotos,
 } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
-import { NotificationModeList, SettingsPage, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
+import {
+  NotificationModeChoice,
+  NotificationTopic,
+  NotificationTurnedOff,
+  SettingsBlock,
+  SettingsPage,
+  SettingsSaveStatus,
+  useNotificationGroupName,
+  useSettingsSectionName,
+  type NotificationModeValue,
+} from "@repo/ds/shell";
+import { PageFailure } from "@repo/auth";
 import { useSaveFailure } from "../say";
 import { NotificationsSkeleton } from "../section-skeletons";
-import { PageFailure } from "@repo/auth";
 
-/** One module's email modes, saved through that module, which checks the write itself. */
-function ModuleNotifications({ module, name, sectionId, editable }: {
+/** One module's groups as table rows, saved through that module, which checks the write itself. */
+function ModuleRows({ module, name, sectionId, editable }: {
   module: FusionSettingsModuleKey;
-  name: string | null;
+  name: string;
   sectionId: string;
   editable: boolean;
 }) {
   const t = useTranslations("ds.settings");
+  const groupName = useNotificationGroupName();
   const failure = useSaveFailure();
   const query = useNotificationDefaults(module);
   const { mutateAsync } = useUpdateNotificationDefaults(module);
@@ -38,25 +50,36 @@ function ModuleNotifications({ module, name, sectionId, editable }: {
   });
   const saver = useSettingsConflictSaver(module, [sectionId], staged.conflict);
   const draft = staged.draft;
+  const photos = usePhotos(query.data?.groups.flatMap((group) => (group.turnedOffPeople ?? []).map((person) => person.photoUrl)) ?? []);
 
   if (query.error && !query.data) {
-    return name ? null : <PageFailure error={query.error} onRetry={() => void query.refetch()} headingLevel={2} />;
+    return module === "core" ? <PageFailure error={query.error} onRetry={() => void query.refetch()} headingLevel={2} /> : null;
   }
   if (!draft) return null;
 
+  const set = (key: string, mode: NotificationModeValue) =>
+    staged.update((current) => ({ ...current, groups: current.groups.map((group) => (group.key === key ? { ...group, mode } : group)) }));
+
   return (
-    <div className="contents" {...staged.saveOn}>
-      {name ? <h2 className="pt-4 type-section-title text-foreground">{name}</h2> : null}
-      <NotificationModeList
-        groups={draft.groups}
-        editable={editable}
-        onChange={(key, mode) =>
-          staged.update((current) => ({
-            ...current,
-            groups: current.groups.map((group) => (group.key === key ? { ...group, mode } : group)),
-          }))
-        }
-      />
+    <SettingsBlock title={name}>
+      <ul {...staged.saveOn} className="-mt-2">
+        {draft.groups.map((group) => {
+          const label = groupName(group.key, group.label);
+          return (
+            <NotificationTopic
+              key={group.key}
+              groupKey={group.key}
+              name={label}
+              choice={<NotificationModeChoice name={label} mode={group.mode} disabled={!editable} onChange={(mode) => set(group.key, mode)} />}
+              aside={
+                group.mode === "on" ? (
+                  <NotificationTurnedOff count={group.turnedOff ?? 0} people={group.turnedOffPeople ?? []} photos={photos} />
+                ) : null
+              }
+            />
+          );
+        })}
+      </ul>
       {editable && query.data ? (
         <SettingsSaveStatus
           saving={staged.saving}
@@ -68,13 +91,14 @@ function ModuleNotifications({ module, name, sectionId, editable }: {
           onReload={staged.reload}
         />
       ) : null}
-    </div>
+    </SettingsBlock>
   );
 }
 
 /**
- * Settings › Notifications: the company's email mode per group, for every module the person can set (B-002 N7).
- * People's own choices are kept and read against the new modes; the bell is never affected.
+ * Settings › Notifications (B-805, B-808): every topic is in Fusion; per topic, the company picks Fusion only, email
+ * that people choose, or always email, beside one notification of the kind and who turned its email off.
+ * People's own choices are kept and read against the new modes.
  */
 export function NotificationsSettings({ section }: { section: FusionSettingsSection }) {
   const title = useSettingsSectionName()(section);
@@ -89,13 +113,13 @@ export function NotificationsSettings({ section }: { section: FusionSettingsSect
       lastChange={section.lastChange}
       setUpAt={section.setUpAt}
       viewOnly={!editable && performance?.access !== "manage"}
+      wide
       loading={(!core.data && !core.error) || performanceSections.isLoading}
       skeleton={<NotificationsSkeleton />}
     >
-      <ModuleNotifications module="core" name={performance ? "Core HR" : null} sectionId={section.id} editable={editable} />
+      <ModuleRows module="core" name="Core HR" sectionId={section.id} editable={editable} />
       {performance ? (
-        <ModuleNotifications module="performance" name="Performance" sectionId="notifications"
-          editable={performance.access === "manage"} />
+        <ModuleRows module="performance" name="Performance" sectionId="notifications" editable={performance.access === "manage"} />
       ) : null}
     </SettingsPage>
   );

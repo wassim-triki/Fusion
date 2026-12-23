@@ -18,8 +18,10 @@ import { BASE, as } from "./demo-presets/client.mjs";
 import { buildFoundation, PLATFORM_ADMIN } from "./demo-presets/foundation.mjs";
 import { activateEveryone } from "./demo-presets/accounts.mjs";
 import { finishCompanySetup } from "./demo-presets/company.mjs";
+import { applyFaces } from "./demo-presets/faces.mjs";
+import { applyLife } from "./demo-presets/life.mjs";
 import { PRESETS } from "./demo-presets/presets.mjs";
-import { joinerAndLeaver, teamChange } from "./demo-presets/moves.mjs";
+import { joinerAndLeaver, plannedMove, teamChange } from "./demo-presets/moves.mjs";
 import { planDates } from "./demo-presets/proposed-year.mjs";
 import { COMPANY, ROLE_ACCESS } from "./demo-presets/company-data.mjs";
 import { Timeline, storyContext, utcDay, welcomeDone, ymd } from "./demo-presets/year.mjs";
@@ -121,11 +123,18 @@ async function build(key) {
     tenantId = foundation.tenantId;
     await activateEveryone(foundation.people, log, preset.openInvitations ?? 0);
     await finishCompanySetup(as(foundation.people.find((p) => p.role === "admin").email), building, log);
+    await applyFaces(Object.fromEntries(foundation.people.map((p) => [p.employeeNumber, { id: p.employeeId, name: p.name, email: p.email }])), log);
     const ctx = storyContext(foundation.people);
     const timeline = new Timeline(new Date().toISOString(), log);
     schedule(timeline, ctx);
     const steps = await timeline.run();
     log(`${steps} dated steps written`);
+    // Three weeks in before any year (B-807): people wrote about themselves and praise went around.
+    if (key === "fresh") await applyLife(Object.fromEntries(foundation.people.map((p) => [p.employeeNumber, { id: p.employeeId, name: p.name, email: p.email }])), log);
+    if (key === "fresh") {
+      const planned = await plannedMove(foundation.people);
+      log(`${planned.person} moves to ${planned.manager}'s team on ${planned.day} (planned by HR)`);
+    }
     const moves = preset.midyearMoves ? await joinerAndLeaver(foundation.people, runDay) : null;
     if (moves) log(`${moves.joiner} joined 3 weeks ago; ${moves.leaver}'s last day is today (Performance's hourly scan follows)`);
     const change = preset.teamChange ? await teamChange(foundation.people) : null;

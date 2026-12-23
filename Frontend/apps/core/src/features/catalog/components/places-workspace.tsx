@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import type { FusionSettingsSection, PlaceDto } from "@repo/api";
 import { usePhotos } from "@repo/api/query";
 import {

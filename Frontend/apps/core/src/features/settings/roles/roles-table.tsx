@@ -160,7 +160,7 @@ function RoleHeader({
             <span className="flex shrink-0">
               {role.faces.slice(0, FACES).map((face, index) => (
                 <PersonFace
-                  key={face.userId}
+                  key={face.employeeId ?? face.userId}
                   employeeId={face.employeeId}
                   name={face.name}
                   size="xs"
@@ -437,7 +437,7 @@ function NewRoleDialog({
             >
               {say("roles.cancel")}
             </Button>
-            <Button
+            <Button pending={create.isLoading}
               writes
               type="submit"
               disabled={!name.trim() || create.isLoading}

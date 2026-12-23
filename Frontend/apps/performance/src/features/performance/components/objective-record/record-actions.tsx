@@ -3,7 +3,7 @@
 import { reportPerformanceFailure } from "@/features/performance/api/performance-failure";
 
 import Link from "next/link";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { GitBranch, Pencil, Trash2 } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { cn } from "@repo/ds/lib/utils";

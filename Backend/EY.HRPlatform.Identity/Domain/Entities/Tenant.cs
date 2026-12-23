@@ -58,6 +58,9 @@ public class Tenant
     /// <summary>Sidebar, sign-in cover, headings and emails as the company made them its own (B-585).</summary>
     public BrandLook Look { get; private set; } = BrandLook.Fusion;
 
+    /// <summary>When someone at the company last saved its brand; null while it still wears what Fusion opened it with.</summary>
+    public DateTime? BrandedAt { get; private set; }
+
     /// <summary>Whether people here may sign in with Microsoft work or school accounts (B-191); off until the company turns it on (B-581).</summary>
     public bool AllowMicrosoftSignIn { get; private set; }
 
@@ -311,6 +314,7 @@ public class Tenant
         WelcomeLine = welcome;
         Look = look.Cover == BrandLook.Covers.Photo ? look : look with { CoverPhotoVersion = null };
         UpdatedAt = DateTime.UtcNow;
+        BrandedAt = UpdatedAt;
     }
 
     /// <summary><c>#rrggbb</c> in lower case, or null for Fusion's own colour.</summary>

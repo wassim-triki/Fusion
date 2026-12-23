@@ -90,6 +90,8 @@ export type {
   NotificationBellItem,
   NotificationBellModule,
   NotificationBellProps,
+  NotificationBellWaiting,
+  NotificationReaction,
 } from "./notification-bell";
 export { WorkList, daysUntil, dueLabel, useDueWords } from "./work-list";
 export type { DueWords, RenderWorkLink, WorkListItem, WorkListModule, WorkListProps } from "./work-list";
@@ -112,8 +114,14 @@ export {
   settingsWhen,
   useSettingsWhen,
 } from "./settings";
-export { NotificationModeList } from "./notification-modes";
-export type { NotificationModeGroup, NotificationModeValue } from "./notification-modes";
+export {
+  NotificationEmailChoice,
+  NotificationModeChoice,
+  NotificationTopic,
+  NotificationTurnedOff,
+  useNotificationGroupName,
+} from "./notification-modes";
+export type { NotificationModeValue } from "./notification-modes";
 export type {
   SettingsAction,
   SettingsBlockProps,

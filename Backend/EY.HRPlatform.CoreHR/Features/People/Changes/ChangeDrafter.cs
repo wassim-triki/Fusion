@@ -46,10 +46,13 @@ public sealed record ChangeDraftDto(
 public sealed class ChangeDrafter(
     CoreHRDbContext db,
     HttpClient httpClient,
-    CoreAiOptions options)
+    CoreAiOptions options,
+    ILogger<ChangeDrafter> logger)
 {
     public const int MaxTextLength = 400;
-    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(8);
+    /// <summary>The whole wait; one provider may take <see cref="PerRequest"/> of it, so the next one still fits.</summary>
+    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan PerRequest = TimeSpan.FromSeconds(6);
 
     private static readonly JsonSerializerOptions StructuredJson = new(JsonSerializerDefaults.Web)
     {
@@ -121,14 +124,14 @@ public sealed class ChangeDrafter(
 
         Answer? answer = null;
         var usedAi = false;
-        if (options.Enabled && !string.IsNullOrWhiteSpace(options.ApiKey) && sentence.Length > 0)
+        if (options.IsConfigured && sentence.Length > 0)
         {
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             budget.CancelAfter(Budget);
             try
             {
-                var result = await GroqStructuredTransport.CompleteAsync(httpClient, new GroqStructuredRequest(
-                    options.ApiKey!, options.Model, Instructions,
+                var result = await AiProviders.AskAsync(options.Usable, "change-draft", (provider, token) => GroqStructuredTransport.CompleteAsync(httpClient, new GroqStructuredRequest(
+                    provider, Instructions,
                     new
                     {
                         today = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -143,11 +146,11 @@ public sealed class ChangeDrafter(
                     "change_draft",
                     Schema(jobKeys.Select(item => item.Item1), reasonKeys.Select(item => item.Item1),
                         placeKeys.Select(item => item.Item1), unitKeys.Select(item => item.Item1), managerKeys.Select(item => item.Item1)),
-                    MaxCompletionTokens: 400), budget.Token);
+                    MaxCompletionTokens: 400), token), logger, budget.Token, PerRequest);
                 answer = result.Read<Answer>(StructuredJson);
                 usedAi = true;
             }
-            catch (Exception exception) when (exception is AiProviderException or OperationCanceledException or HttpRequestException or JsonException)
+            catch (Exception exception) when (exception is AiProviderException or OperationCanceledException or JsonException)
             {
                 if (cancellationToken.IsCancellationRequested) throw;
                 answer = null;

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using EY.HRPlatform.CoreHR.Domain.Entities;
 using EY.HRPlatform.CoreHR.Domain.Enums;
 using EY.HRPlatform.CoreHR.Infrastructure.Persistence;
@@ -18,8 +19,8 @@ public static class EmployeePhotos
     public const long MaxBytes = 5 * 1024 * 1024;
 
     /// <summary>
-    /// The API-relative address of a person's photo, or null without one. The version changes with every
-    /// upload, so a response for one address never goes stale and can be cached for good.
+    /// The API-relative address of a person's photo, or null without one. Every upload changes the address
+    /// so callers can distinguish the new photo from previously cached bytes.
     /// </summary>
     public static string? UrlFor(string employeeKey, string? photoKey)
         => photoKey is null ? null : $"/corehr/employees/people/{Uri.EscapeDataString(employeeKey)}/photo?v={VersionOf(photoKey)}";
@@ -51,6 +52,8 @@ public static class EmployeePhotos
 }
 
 public sealed record EmployeePhotoDto(string? PhotoUrl);
+
+public sealed record EmployeeAvatarDto(string? ContentType, byte[]? Data);
 
 public sealed record EmployeePhotoFile(string StorageKey, string ContentType, string Version);
 
@@ -187,6 +190,80 @@ public sealed class EmployeePhotoAddressesQueryHandler(CoreHRDbContext dbContext
             .Select(item => new { item.Id, item.StableEmployeeKey, item.PhotoKey })
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(row => row.Id, row => EmployeePhotos.UrlFor(row.StableEmployeeKey, row.PhotoKey)!);
+    }
+}
+
+public sealed record EmployeeAvatarsQuery(IReadOnlyCollection<string> EmployeeKeys)
+    : IQuery<IReadOnlyDictionary<string, EmployeeAvatarDto>>;
+
+public sealed class EmployeeAvatarsQueryHandler(
+    CoreHRDbContext dbContext,
+    IEmployeePhotoStore store,
+    EmployeeAvatars avatars,
+    ILogger<EmployeeAvatarsQueryHandler> logger)
+    : IQueryHandler<EmployeeAvatarsQuery, IReadOnlyDictionary<string, EmployeeAvatarDto>>
+{
+    private const int MaxConcurrentReads = 4;
+    private const int MaxOriginalBytes = 64 * 1024;
+
+    public async Task<IReadOnlyDictionary<string, EmployeeAvatarDto>> Handle(
+        EmployeeAvatarsQuery request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var keys = request.EmployeeKeys
+            .Where(key => !string.IsNullOrWhiteSpace(key))
+            .Select(key => key.Trim().ToUpperInvariant())
+            .Distinct()
+            .Take(EmployeePhotoAddressesQueryHandler.MaxIds)
+            .ToArray();
+        if (keys.Length == 0)
+            return new Dictionary<string, EmployeeAvatarDto>();
+
+        var rows = await dbContext.Employees.AsNoTracking()
+            .Where(item => keys.Contains(item.StableEmployeeKey) && item.PhotoKey != null)
+            .Select(item => new { item.StableEmployeeKey, PhotoKey = item.PhotoKey! })
+            .ToListAsync(cancellationToken);
+
+        var results = new ConcurrentDictionary<string, EmployeeAvatarDto>();
+        await Parallel.ForEachAsync(rows, new ParallelOptions
+        {
+            MaxDegreeOfParallelism = MaxConcurrentReads,
+            CancellationToken = cancellationToken,
+        }, async (row, token) =>
+        {
+            var avatar = await ReadAvatarAsync(row.PhotoKey, token);
+            if (avatar is not null)
+                results[row.StableEmployeeKey] = avatar;
+        });
+        return results;
+    }
+
+    private async Task<EmployeeAvatarDto?> ReadAvatarAsync(string photoKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = await store.OpenAsync(photoKey, cancellationToken);
+            if (stream is null)
+                return null;
+
+            var avatar = await avatars.GetAsync(photoKey, stream, cancellationToken);
+            if (avatar is not null)
+                return new EmployeeAvatarDto("image/webp", avatar);
+
+            if (stream.CanSeek && stream.Length > MaxOriginalBytes)
+                return new EmployeeAvatarDto(null, null);
+
+            var buffer = new byte[MaxOriginalBytes + 1];
+            var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
+            return read <= MaxOriginalBytes
+                ? new EmployeeAvatarDto(EmployeePhotos.ContentTypeOf(photoKey), buffer[..read])
+                : new EmployeeAvatarDto(null, null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning("Could not read a profile photo for the avatar batch.");
+            return null;
+        }
     }
 }
 

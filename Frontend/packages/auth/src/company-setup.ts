@@ -10,17 +10,20 @@ export const SETUP_STEP_HREF: Record<SetupStepKey, string> = {
   organization: "/core/organization",
   invite: "/core/people/invite",
   roles: "/core/settings/roles",
-  performance: "/performance/year/setup",
 };
 
 /** The tour each step's screen runs when the guide opens it (B-514). */
 export const SETUP_STEP_TOUR: Record<SetupStepKey, string> = {
   company: "core.brand",
-  organization: "core.organization",
+  organization: "core.organization-setup",
   invite: "core.invite",
   roles: "core.roles",
-  performance: "performance.year-setup",
 };
+
+export const YEAR_SETUP_TOUR = "performance.year-setup";
+
+/** Where the first year is set up: Home offers it while the company has none. */
+export const FIRST_YEAR_HREF = "/performance/year/setup";
 
 /** The step's screen with its tour starting on arrival: how the guide hands over. */
 export const setupStepTourHref = (step: SetupStepKey) => `${SETUP_STEP_HREF[step]}?tour=${SETUP_STEP_TOUR[step]}`;
@@ -32,7 +35,7 @@ export const setupStepTourHref = (step: SetupStepKey) => `${SETUP_STEP_HREF[step
  */
 export function useCompanySetup(): {
   show: boolean;
-  /** Every step done and the guide not yet closed: Home shows the company open (Today's arrivals, B-514). */
+  /** Every step done and the guide not yet closed: the sidebar leads back to Home, where the guide ends (B-756). */
   finished: boolean;
   guide: SetupGuide;
   /** Whether the guide was closed, once the person's guidance is read (undefined until then). */
@@ -48,7 +51,6 @@ export function useCompanySetup(): {
   const steps = useSetupGuide({
     enabled: admin && !pending && !hidden,
     selfEmployeeId: user?.employeeId,
-    performance: Boolean(user?.moduleEntitlements?.includes("Performance")),
   });
   // Until the hide is read, the guide is still on its way (Home keeps its frame).
   const guide = pending ? { ...steps, pending: true } : steps;

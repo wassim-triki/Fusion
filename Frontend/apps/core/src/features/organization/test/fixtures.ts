@@ -80,6 +80,7 @@ export function organizationChange(overrides: Partial<OrganizationChangeDto> = {
     unitName: "Technology",
     unitCode: "TECH",
     effectiveDate: "2026-09-01",
+    createdAt: "2026-08-09T12:00:00Z",
     kind: "Move",
     summary: "Technology moves from Consulting to Commercial.",
     isCancelled: false,

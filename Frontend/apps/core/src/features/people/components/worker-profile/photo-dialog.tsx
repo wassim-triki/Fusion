@@ -14,7 +14,7 @@ import {
 import { usePhoto } from "@repo/api/query";
 import { ImageUp } from "@repo/ds/icons";
 import { CropWindow, Framed, renderCrop, type Crop } from "@repo/ds/image";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useRefusal } from "@/i18n/words";
 import { tourStepDone } from "@repo/auth";
 import { FIRST_WEEK_SPOTS } from "@/features/guide/first-week-tours";
@@ -43,7 +43,7 @@ export function PhotoDialog({
 }) {
   const t = useTranslations("profile.photo");
   const refusal = useRefusal();
-  const current = usePhoto(photoUrl);
+  const current = usePhoto(photoUrl, "original");
   const { upload, remove } = usePhotoMutations(employeeKey);
   const input = useRef<HTMLInputElement>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -169,7 +169,7 @@ export function PhotoDialog({
             <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
               {t("cancel")}
             </Button>
-            <Button writes disabled={!image || busy} onClick={() => void save()}>
+            <Button pending={busy} writes disabled={!image || busy} onClick={() => void save()}>
               {upload.isLoading ? t("saving") : t("save")}
             </Button>
           </div>

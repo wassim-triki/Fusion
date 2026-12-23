@@ -154,7 +154,7 @@
     "time": "Heure",
     "plannedRow": "{when}, {count, plural, one {# personne} other {# personnes}}",
     "cancelPlanned": "Annuler",
-    "email": "L'e-mail",
+    "email": "Ce qu'ils recevront",
     "emailFailed": "L'aperçu de l'e-mail ne s'est pas chargé.",
     "pickLater": "Choisissez un moment à venir",
     "cancel": "Annuler",
@@ -187,7 +187,28 @@
     "stepReminderSub": "à qui n'a pas rejoint",
     "stepNoReminder": "Pas de rappel",
     "allHaveEmail": "Tout le monde ici a un e-mail professionnel",
-    "firstNameField": "Prénom"
+    "emailTo": "À {name}{others, plural, =0 {} one { et # autre personne} other { et # autres personnes}}",
+    "sentMoment": {
+      "title": "{count, plural, one {# invitation envoyée} other {# invitations envoyées}}",
+      "told": "Chacune les accueille par leur prénom, dans leur langue.",
+      "reminderLabel": "Un rappel le",
+      "noReminder": "Aucun",
+      "setupLabel": "Mise en place de {company}",
+      "setupValue": "{done} sur {total}",
+      "withoutLabel": "Sans e-mail pro",
+      "next": "Suivant : {step}",
+      "seeInvited": "Voir les invités",
+      "steps": {
+        "company": "Votre marque",
+        "organization": "Vos équipes",
+        "invite": "Inviter",
+        "roles": "Rôles"
+      },
+      "sending": "Envoi de {count, plural, one {# invitation} other {# invitations}}",
+      "sendingTold": "Chacune écrite pour sa personne, dans sa langue.",
+      "sendingButton": "Envoi en cours"
+    },
+    "holdTip": "Maintenez appuyé"
   },
   "add": {
     "back": "Personnes",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import {
   createGuidanceApi,
   guidanceQueryKeys,
@@ -26,6 +26,18 @@ export interface UseGuidanceResult {
   update: (change: (current: Guidance) => Guidance) => void;
 }
 
+interface SaveQueue {
+  chain: Promise<unknown>;
+  waiting: Guidance | null;
+}
+/** One queue per page: Help and the tours save the same record, and an older save must never land last. */
+const queues = new WeakMap<object, SaveQueue>();
+function queueOf(client: object): SaveQueue {
+  let queue = queues.get(client);
+  if (!queue) queues.set(client, (queue = { chain: Promise.resolve(), waiting: null }));
+  return queue;
+}
+
 /** The signed-in person's guidance (B-512): the tours, the setup guide's hide, tours off. */
 export function useGuidance(
   options: { enabled?: boolean; api?: GuidanceApi } = {}
@@ -45,20 +57,50 @@ export function useGuidance(
     staleTime: Infinity,
     retry: false,
   });
-  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const queue = queueOf(client);
+
+  const saveWaiting = useCallback(async () => {
+    const next = queue.waiting;
+    queue.waiting = null;
+    if (next) await api.save(toSaveGuidanceRequest(next));
+  }, [api, queue]);
+
+  // Leaving the page: what still waits behind a save goes now, or it would be lost.
+  useEffect(() => {
+    const flush = () => void saveWaiting().catch(() => undefined);
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [saveWaiting]);
 
   const update = useCallback(
     (change: (current: Guidance) => Guidance) => {
       if (!enabled) return;
       const key = guidanceQueryKeys.own(tenantId, userId);
-      const next = change(client.getQueryData<Guidance>(key) ?? NO_GUIDANCE);
-      client.setQueryData(key, next);
+      const read = client.getQueryData<Guidance>(key);
       // Saved in order; a failed save keeps this page's copy (the next change carries it again).
-      chain.current = chain.current
-        .then(() => api.save(toSaveGuidanceRequest(next)))
+      if (read) {
+        const next = change(read);
+        client.setQueryData(key, next);
+        queue.waiting = next;
+        queue.chain = queue.chain
+          .then(saveWaiting)
+          .catch(() => undefined);
+        return;
+      }
+      // A change before the record is read waits for it: saved over nothing, it would wipe every other mark (a tour's
+      // mark landing first erased the welcome's, so the welcome came back).
+      queue.chain = queue.chain
+        .then(async () => {
+          const current =
+            client.getQueryData<Guidance>(key) ??
+            (await client.fetchQuery({ queryKey: key, queryFn: ({ signal }) => api.get(signal), staleTime: Infinity }));
+          const next = change(current ?? NO_GUIDANCE);
+          client.setQueryData(key, next);
+          await api.save(toSaveGuidanceRequest(next));
+        })
         .catch(() => undefined);
     },
-    [api, client, enabled, tenantId, userId]
+    [api, client, enabled, queue, saveWaiting, tenantId, userId]
   );
 
   return {

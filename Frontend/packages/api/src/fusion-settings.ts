@@ -142,6 +142,9 @@ export interface NotificationDefaultGroup {
   mode: NotificationEmailMode;
   /** Where a new company starts. */
   fusionDefault: NotificationEmailMode;
+  /** How many people turned this group's email off, and the first few of them. */
+  turnedOff?: number;
+  turnedOffPeople?: Array<{ displayName: string; photoUrl?: string | null }> | null;
 }
 
 export interface NotificationDefaults {

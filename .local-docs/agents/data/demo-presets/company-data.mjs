@@ -16,5 +16,5 @@ export const ROLE_ACCESS = {
   admin: "Tenant administrator, HR, manager", manager: "Manager (reviews the employee)", generous: "Manager, rates generously",
   director: "Director, manager of both managers", employee: "Employee", peerA: "Employee (peer)", peerB: "Employee (peer)", peerC: "Employee (peer)",
   moved: "Employee (moves to the generous manager's team in chapter 2)",
-  seconded: "Lead, seconded to a client: left out of the year at launch (3.1)",
+  seconded: "Manager, seconded to a client: left out of the year at launch (3.1)",
 };

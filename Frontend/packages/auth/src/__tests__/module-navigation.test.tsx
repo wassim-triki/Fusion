@@ -47,12 +47,17 @@ describe("Core HR's pages", () => {
 });
 
 describe("Performance's pages", () => {
-  it("holds its pages while the destinations load, and offers none to someone who can't enter", () => {
+  it("holds its pages while the role loads, and holds nothing back for someone who can't enter", () => {
     state.destinations = null;
     expect(renderHook(() => usePerformancePages()).result.current.pending).toBe(true);
     state.enterable = [];
     const outside = renderHook(() => usePerformancePages()).result.current;
     expect(outside.pending).toBe(false);
-    expect(hrefs(outside.items)).toEqual(["/", "/goals"]);
+      });
+
+  it("shows the same pages all year, whatever the server says is open now (D-192)", () => {
+    state.enterable = ["performance"];
+    state.destinations = { oneOnOnes: false, feedback: false, reviews: false };
+    expect(hrefs(renderHook(() => usePerformancePages()).result.current.items)).toEqual(["/goals", "/one-on-ones", "/feedback", "/reviews"]);
   });
 });

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First-day Home options</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ededf2,#1a1a21);--card:light-dark(#fff,#23232c);--inlay:light-dark(#f3f3f7,#2b2b35);--field:light-dark(#ececf1,#1c1c24);--ink:light-dark(#2e2e38,#f2f2f6);--dim:light-dark(#5f5f6e,#aaaab9);--line:light-dark(#e2e2ea,#33333f);--ok:light-dark(#0b7a53,#4fd3a0);--co:#127a6c;--serif:"Lora",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Geist",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+/* explorer chrome */
+.bar{position:sticky;top:0;z-index:9;background:light-dark(#2e2e38,#101015);color:#fff;padding:8px max(16px,calc(50vw - 590px));display:flex;gap:4px;align-items:center;overflow-x:auto}
+.bar button{flex:none;padding:10px 14px;border-radius:12px;color:#c6c6d2;font-size:14px}.bar button[aria-current=true]{background:#484856;color:#fff;font-weight:500}
+.bar .sp{flex:1}
+.wrap{max-width:1212px;margin:auto;padding:22px 16px 70px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:24px}
+.seg{display:flex;gap:3px;background:light-dark(#dfdfe7,#25252f);padding:4px;border-radius:16px}
+.seg button{padding:9px 15px;border-radius:12px;font-weight:500;font-size:14px}.seg button[aria-pressed=true]{background:light-dark(#fff,#42424f)}
+.note{margin-top:30px;border-top:1px solid light-dark(#d3d3dd,#33333f);padding-top:18px;font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.note h3{font-size:14px;font-weight:600;margin-bottom:4px}.note ul{margin:0;padding-inline-start:18px}
+/* product */
+.hello{font:500 40px/1.12 var(--serif);letter-spacing:-.4px;margin:6px 0 24px}
+.card{background:var(--card);border-radius:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 18px;border-radius:14px;font-weight:600;font-size:14px;white-space:nowrap}
+.go{background:var(--co);color:#fff}.quiet{background:var(--inlay)}
+.logo{display:grid;place-items:center;background:var(--co);color:#fff;font:700 13px/1 "Geist";letter-spacing:.5px;border-radius:30%}
+.h2{font:500 30px/1.15 var(--serif);letter-spacing:-.2px}
+.ctl{display:grid;gap:18px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.lab{font-size:13px;font-weight:600;width:84px}
+.sw{width:30px;height:30px;border-radius:50%;position:relative}
+.sw[aria-pressed=true]::after{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
+.lang{display:flex;gap:3px;background:var(--field);padding:4px;border-radius:14px}
+.lang button{padding:6px 12px;border-radius:10px;font-size:13.5px;font-weight:500}.lang button[aria-pressed=true]{background:var(--co);color:#fff}
+.logo-up{display:inline-flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border-radius:14px;background:var(--field);font-size:13.5px;font-weight:500}
+/* mini pages */
+.pg{background:light-dark(#ededf2,#16161c);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 18px 40px -18px rgb(0 0 0 / .35);position:relative;font-family:"Geist";transition:transform .3s}
+.si{display:grid;grid-template-columns:1fr 1fr;height:100%}
+.si .l{background:var(--co);color:#fff;padding:9% 8%;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.si .l::after{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgb(255 255 255 / .35) 1px,transparent 1.4px);background-size:7px 7px;mask-image:radial-gradient(closest-side at 80% 80%,black,transparent)}
+.si .l b{font:500 1.35em/1.1 var(--serif)}.si .l i{font-style:normal;opacity:.85;font-size:.8em}
+.si .r{display:grid;place-items:center;padding:6%}
+.si form{background:var(--card);border-radius:10px;padding:9%;width:100%;display:grid;gap:7px}
+.si form b{font:500 1.05em var(--serif)}.si .in{height:1.7em;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line);background:var(--card)}
+.si .sso{height:1.7em;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line);font-size:.62em;display:flex;align-items:center;justify-content:center;gap:4px}
+.si .cta{height:1.8em;border-radius:6px;background:var(--co);color:#fff;font-size:.65em;display:grid;place-items:center;font-weight:600}
+.hm{display:grid;grid-template-columns:22% 1fr;height:100%}
+.hm .sb{background:#2a2a33;padding:9% 8%;display:grid;align-content:start;gap:7px;color:#ddd;font-size:.62em}
+.hm .sb .me{display:flex;gap:5px;align-items:center;margin-bottom:5px;font-weight:600;color:#fff}
+.hm .sb span.on{background:#3a3a46;border-radius:5px;padding:2px 4px;color:#fff}
+.hm .mn{padding:7% 6%;display:grid;align-content:start;gap:7px}
+.hm .band{background:var(--card);border-radius:10px;padding:8%;display:grid;gap:6px}
+.hm .band b{font:500 1.25em/1.1 var(--serif)}
+.hm .yl{height:5px;border-radius:5px;background:var(--line);position:relative}.hm .yl::before{content:"";position:absolute;inset:0 62% 0 0;background:var(--co);border-radius:5px}
+.hm .need{background:var(--card);border-radius:10px;padding:6% 8%;display:grid;gap:5px;font-size:.62em}
+.hm .need b{font:500 1.5em var(--serif)}.hm .need span{display:flex;justify-content:space-between;align-items:center}
+.hm .need em{font-style:normal;background:var(--co);color:#fff;border-radius:4px;padding:1px 5px;font-size:.9em}
+.em{background:light-dark(#f3f3f7,#202028);height:100%;display:grid;place-items:center;padding:6%}
+.em .m{background:#fff;color:#2e2e38;border-radius:10px;width:100%;padding:8%;display:grid;gap:7px}
+.em .m b{font-size:1.05em;font-weight:700}.em .m p{font-size:.68em;color:#555}
+.em .m .cta{height:1.9em;border-radius:6px;background:var(--co);color:#fff;font-size:.66em;display:grid;place-items:center;font-weight:600;width:60%}
+/* ghost chart */
+.gc{display:grid;justify-items:center;gap:0;padding:8px 0}
+.gc .n{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:8px 14px 8px 8px;box-shadow:0 0 0 1.5px var(--co)}
+.gc .n i{width:34px;height:34px;border-radius:50%;background:var(--inlay);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:600;color:var(--dim)}
+.gc .v{width:1.5px;height:22px;background:var(--line)}
+.gc .kids{display:flex;gap:14px;position:relative;padding-top:22px}
+.gc .kids::before{content:"";position:absolute;top:0;inset-inline:59px;height:1.5px;background:var(--line)}
+.gc .g{width:118px;height:46px;border-radius:16px;border:1.5px dashed light-dark(#c7c7d3,#4a4a58)}
+.drop{border-radius:22px;border:2px dashed light-dark(#c7c7d3,#4a4a58);display:grid;place-items:center;gap:10px;text-align:center;padding:28px}
+.drop b{font:500 22px var(--serif)}
+.file{display:inline-flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px var(--line);font-size:14px;font-weight:500}
+.xl{width:26px;height:30px;border-radius:5px;background:#1d6f42;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+/* A: rail and stage */
+.A{display:grid;grid-template-columns:300px minmax(0,1fr);overflow:hidden}
+.A .rail{padding:26px 18px;border-inline-end:1px solid var(--line);display:grid;align-content:start;gap:4px}
+.A .co{display:flex;gap:12px;align-items:center;padding:0 10px 18px}
+.A .co b{font:500 19px/1.2 var(--serif)}
+.st{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center;padding:11px 10px;border-radius:16px;width:100%}
+.st .c{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:inset 0 0 0 1.5px light-dark(#c3c3cf,#55556a);color:var(--dim)}
+.st b{font:500 17px/1.25 var(--serif)}
+.st small{display:block;font-size:13px;color:var(--ok);font-weight:500}
+.st[aria-current=step]{background:var(--inlay)}.st[aria-current=step] .c{background:var(--co);color:#fff;box-shadow:none}
+.st.done .c{background:light-dark(#e3f3ec,#1d3a30);color:var(--ok);box-shadow:none}
+.A .stage{padding:30px 34px 34px;display:grid;gap:24px;align-content:start}
+.A .top{display:flex;gap:16px;align-items:start}.A .top .acts{margin-inline-start:auto;display:flex;gap:8px}
+.fan{position:relative;height:330px}
+.fan .pg{position:absolute;font-size:15px}
+.fan .p1{width:470px;height:300px;inset-inline-start:0;top:20px;z-index:2}
+.fan .p2{width:400px;height:256px;inset-inline-start:410px;top:0;z-index:1}
+.fan .p3{width:300px;height:220px;inset-inline-start:470px;top:110px;z-index:3}
+/* B: spotlight */
+.B .spot{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:34px;padding:30px 34px}
+.B .left{display:grid;gap:22px;align-content:start}
+.B .num{font-size:13px;font-weight:600;color:var(--co)}
+.B .big{height:400px;font-size:20px}
+.B .flip{display:flex;gap:4px;margin-top:12px;justify-content:center}
+.B .flip button{padding:6px 12px;border-radius:10px;font-size:13px;font-weight:500;color:var(--dim)}.B .flip button[aria-pressed=true]{background:var(--inlay);color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.tile{background:var(--card);border-radius:22px;padding:16px;display:grid;gap:12px}
+.tile .pic{height:96px;border-radius:14px;background:var(--inlay);display:grid;place-items:center;overflow:hidden}
+.tile b{font:500 17px/1.25 var(--serif)}
+.tile.done .pic{background:light-dark(#e3f3ec,#1d3a30)}
+.tile .k{display:flex;align-items:center;gap:8px}
+.tile .k i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;box-shadow:inset 0 0 0 1.5px light-dark(#c3c3cf,#55556a);color:var(--dim)}
+.tile.done .k i{background:var(--ok);color:#fff;box-shadow:none}
+/* C: list that opens */
+.C{max-width:900px;padding:10px 0}
+.C .head{display:flex;gap:14px;align-items:center;padding:24px 30px 18px}
+.C .head b{font:500 20px var(--serif)}.C .head .cnt{margin-inline-start:auto;font-size:14px;font-weight:600}
+.C .meter{display:flex;gap:4px;padding:0 30px 18px}.C .meter i{flex:1;height:6px;border-radius:6px;background:var(--inlay)}.C .meter i.on{background:var(--co)}
+.li{border-top:1px solid var(--line);padding:18px 30px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:16px;align-items:center}
+.li .c{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:inset 0 0 0 1.5px light-dark(#c3c3cf,#55556a);color:var(--dim)}
+.li b{font:500 19px/1.25 var(--serif)}
+.li.done .c{background:var(--ok);color:#fff;box-shadow:none}.li.done b{font-size:17px}
+.li.open{background:var(--inlay);align-items:start;padding-block:24px}.li.open .c{background:var(--co);color:#fff;box-shadow:none}
+.li .res{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500}
+.li .body{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;margin-top:6px}
+.li .pv{height:250px;font-size:13px}
+.li .later{font-size:14px;color:var(--dim)}
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Options">
+  <button data-opt="A">A · Rail and stage</button>
+  <button data-opt="B">B · Spotlight</button>
+  <button data-opt="C">C · List that opens</button>
+  <span class="sp"></span>
+  <button id="theme">Dark</button>
+</nav>
+<div class="wrap">
+  <div class="pick">
+    <div class="seg" id="state">
+      <button data-st="brand" aria-pressed="true">Her first look: Your brand open</button>
+      <button data-st="people">After Save: Your people open</button>
+    </div>
+  </div>
+  <main id="app"></main>
+  <div class="note">
+    <div><h3>Same in all three</h3><ul>
+      <li>"Your brand" starts open, not ticked (B-779). Colour and language are picked right here; her real pages change as she picks. Words, cover and sidebar stay in Brand.</li>
+      <li>Save ticks the step and opens "Your people", the drop and the chart it will build.</li>
+      <li>Gone: the date line, "English · Tunis · Mon–Fri", the "1 person" pill, the faint chips.</li>
+    </ul></div>
+    <div><h3>Try</h3><ul>
+      <li>Click a colour or a language: every page in the preview follows.</li>
+      <li>Save your brand: the guide moves on.</li>
+      <li>Dark in the top bar.</li>
+    </ul></div>
+  </div>
+</div>
+<script>
+const COLORS=["#127a6c","#1d4ed8","#7c3aed","#c2410c","#be123c","#0f172a"];
+const T={
+ en:{signIn:"Sign in",to:"to TMS Consult R1",good:"Good to see you.",ms:"Continue with Microsoft",gg:"Continue with Google",cont:"Continue",morning:"Good morning, Lina",year:"FY2027's goals are running",needs:"Needs you",n1:"Update your goal",n2:"Get ready for your 1:1",go:"Open",home:"Home",ins:"Insights",core:"Core HR",perf:"Performance",subject:"Welcome to TMS Consult R1",intro:"Lina, set a password to join your team on Fusion.",setup:"Set up your account"},
+ fr:{signIn:"Se connecter",to:"à TMS Consult R1",good:"Ravi de vous revoir.",ms:"Continuer avec Microsoft",gg:"Continuer avec Google",cont:"Continuer",morning:"Bonjour, Lina",year:"Les objectifs de FY2027 sont en cours",needs:"Pour vous",n1:"Mettez à jour votre objectif",n2:"Préparez votre 1:1",go:"Ouvrir",home:"Accueil",ins:"Analyses",core:"RH",perf:"Performance",subject:"Bienvenue chez TMS Consult R1",intro:"Lina, choisissez un mot de passe pour rejoindre votre équipe sur Fusion.",setup:"Configurer mon compte"},
+ ar:{signIn:"تسجيل الدخول",to:"إلى TMS Consult R1",good:"سعداء برؤيتك.",ms:"المتابعة باستخدام Microsoft",gg:"المتابعة باستخدام Google",cont:"متابعة",morning:"صباح الخير، لينا",year:"أهداف FY2027 قيد التنفيذ",needs:"بانتظارك",n1:"حدّث هدفك",n2:"استعد لاجتماعك الثنائي",go:"افتح",home:"الرئيسية",ins:"التحليلات",core:"الموارد البشرية",perf:"الأداء",subject:"مرحبًا بك في TMS Consult R1",intro:"لينا، اختر كلمة مرور للانضمام إلى فريقك على Fusion.",setup:"إعداد حسابك"}
+};
+const STEPS=[["brand","Your brand"],["people","Your people"],["invite","Invite"],["roles","Who does what"],["year","Your first year"]];
+let s={opt:"A",st:"brand",color:COLORS[0],lang:"en",flip:"signin"};
+const dir=l=>l==="ar"?"rtl":"ltr";
+const logo=(px,fs)=>`<span class="logo" style="width:${px}px;height:${px}px;font-size:${fs||px*.32}px">TMS</span>`;
+const ms=`<svg width="9" height="9" viewBox="0 0 18 18"><rect width="8.5" height="8.5" fill="#f25022"/><rect x="9.5" width="8.5" height="8.5" fill="#7fba00"/><rect y="9.5" width="8.5" height="8.5" fill="#00a4ef"/><rect x="9.5" y="9.5" width="8.5" height="8.5" fill="#ffb900"/></svg>`;
+function signin(){const t=T[s.lang];return `<div class="si" dir="${dir(s.lang)}"><div class="l">${logo(30)}<b>TMS Consult R1</b><i>${t.good}</i></div><div class="r"><form><b>${t.signIn}</b><div class="sso">${ms}${t.ms}</div><div class="sso">G ${t.gg}</div><div class="in"></div><div class="cta">${t.cont}</div></form></div></div>`}
+function home(){const t=T[s.lang];return `<div class="hm" dir="${dir(s.lang)}"><div class="sb"><span class="me">${logo(16,6)}TMS</span><span class="on">${t.home}</span><span>${t.ins}</span><span>${t.core}</span><span>${t.perf}</span></div><div class="mn"><div class="band"><b>${t.morning}</b><span style="font-size:.6em">${t.year}</span><div class="yl"></div></div><div class="need"><b>${t.needs}</b><span>${t.n1}<em>${t.go}</em></span><span>${t.n2}<em>${t.go}</em></span></div></div></div>`}
+function email(){const t=T[s.lang];return `<div class="em" dir="${dir(s.lang)}"><div class="m">${logo(26)}<b>${t.subject}</b><p>${t.intro}</p><div class="cta">${t.setup}</div></div></div>`}
+function controls(){return `<div class="ctl">
+ <div class="row"><span class="lab">Colour</span>${COLORS.map(c=>`<button class="sw" style="background:${c}" aria-label="${c}" aria-pressed="${c===s.color}" data-color="${c}"></button>`).join("")}</div>
+ <div class="row"><span class="lab">Logo</span><button class="logo-up">${logo(32)}TMS Consult logo.png<span style="color:var(--co);font-weight:600;margin-inline-start:6px">Change</span></button></div>
+ <div class="row"><span class="lab">Language</span><div class="lang">${[["en","English"],["fr","Français"],["ar","العربية"]].map(([k,v])=>`<button data-lang="${k}" aria-pressed="${k===s.lang}">${v}</button>`).join("")}</div></div>
+</div>`}
+const saveBtn=`<button class="btn go" data-save>Save for everyone at TMS Consult R1</button>`;
+const moreBtn=`<a class="btn" style="text-decoration:none;color:inherit;box-shadow:inset 0 0 0 1px var(--line);background:var(--card)" href="#">Words, cover and sidebar</a>`;
+function people(compact){return `<div style="display:grid;grid-template-columns:${compact?"1fr":"minmax(0,1fr) minmax(0,1fr)"};gap:24px;align-items:center">
+ <div class="drop"><span class="file"><span class="xl">XLS</span>Your people spreadsheet</span><b>Drop it here</b><button class="btn go">Choose the spreadsheet</button></div>
+ <div class="gc"><div class="n"><i>NF</i><span><b style="font-weight:600">Nadia Ferjani</b><br><span style="font-size:13px">HR Manager</span></span></div><div class="v"></div><div class="kids"><div class="g"></div><div class="g"></div><div class="g"></div></div></div>
+</div>`}
+function doneLine(k){return k==="brand"?`<span class="res">${logo(22)}<span style="width:14px;height:14px;border-radius:50%;background:${s.color}"></span>${{en:"English",fr:"Français",ar:"العربية"}[s.lang]}</span>`:""}
+function A(){
+ const open=s.st;
+ return `<h1 class="hello">Welcome to TMS Consult R1, Nadia</h1>
+ <section class="card A"><div class="rail"><div class="co">${logo(44)}<b>TMS Consult R1</b></div>
+ ${STEPS.map(([k,l],i)=>{const done=open==="people"&&k==="brand";return `<div class="st${done?" done":""}" ${k===open?'aria-current="step"':""}><span class="c">${done?"✓":i+1}</span><span><b>${l}</b>${done?`<small>Saved just now</small>`:""}</span></div>`}).join("")}
+ </div><div class="stage">${open==="brand"?`
+  <div class="top"><h2 class="h2">Your brand</h2><div class="acts">${moreBtn}${saveBtn}</div></div>
+  ${controls()}
+  <div class="fan"><div class="pg p1">${signin()}</div><div class="pg p2">${home()}</div><div class="pg p3">${email()}</div></div>`
+ :`<div class="top"><h2 class="h2">Your people</h2></div>${people(false)}`}
+ </div></section>`}
+function pic(k){
+ if(k==="brand")return `<div style="width:150px;height:84px" class="pg">${signin()}</div>`;
+ if(k==="people")return `<svg width="120" height="70" viewBox="0 0 120 70"><rect x="40" y="4" width="40" height="16" rx="6" fill="${s.color}"/><path d="M60 20v12M20 32h80M20 32v8M60 32v8M100 32v8" stroke="currentColor" opacity=".3" fill="none"/><rect x="2" y="40" width="36" height="14" rx="5" fill="none" stroke="currentColor" opacity=".35" stroke-dasharray="3 3"/><rect x="42" y="40" width="36" height="14" rx="5" fill="none" stroke="currentColor" opacity=".35" stroke-dasharray="3 3"/><rect x="82" y="40" width="36" height="14" rx="5" fill="none" stroke="currentColor" opacity=".35" stroke-dasharray="3 3"/></svg>`;
+ if(k==="invite")return `<svg width="120" height="70" viewBox="0 0 120 70"><rect x="30" y="14" width="60" height="42" rx="6" fill="none" stroke="currentColor" opacity=".4"/><path d="M30 18l30 20 30-20" stroke="currentColor" opacity=".4" fill="none"/><circle cx="92" cy="18" r="9" fill="${s.color}"/><text x="92" y="21.5" font-size="10" fill="#fff" text-anchor="middle" font-family="Geist" font-weight="600">48</text></svg>`;
+ if(k==="roles")return `<svg width="130" height="70" viewBox="0 0 130 70"><rect x="4" y="10" width="56" height="20" rx="10" fill="${s.color}" opacity=".85"/><rect x="66" y="10" width="60" height="20" rx="10" fill="none" stroke="currentColor" opacity=".35"/><rect x="24" y="38" width="80" height="20" rx="10" fill="none" stroke="currentColor" opacity=".35"/><text x="32" y="24" font-size="10" fill="#fff" text-anchor="middle" font-family="Geist" font-weight="600">HR</text></svg>`;
+ return `<svg width="130" height="70" viewBox="0 0 130 70"><path d="M8 40h114" stroke="currentColor" opacity=".25" stroke-width="4" stroke-linecap="round"/><path d="M8 40h40" stroke="${s.color}" stroke-width="4" stroke-linecap="round"/><g fill="currentColor" opacity=".45"><circle cx="30" cy="40" r="4"/><circle cx="70" cy="40" r="4"/><circle cx="100" cy="40" r="4"/></g></svg>`}
+function B(){
+ const open=s.st, rest=STEPS.filter(([k])=>k!==open);
+ const flips=[["signin","Sign-in"],["home","Home"],["email","Invite email"]];
+ return `<div style="display:flex;align-items:center;gap:16px;margin:6px 0 22px">${logo(56)}<h1 class="hello" style="margin:0">Welcome to TMS Consult R1, Nadia</h1></div>
+ <section class="card B"><div class="spot">${open==="brand"?`
+  <div class="left"><span class="num">1 of 5</span><h2 class="h2">Your brand</h2>${controls()}<div class="row">${saveBtn}</div><div>${moreBtn}</div></div>
+  <div><div class="pg big">${s.flip==="signin"?signin():s.flip==="home"?home():email()}</div><div class="flip">${flips.map(([k,v])=>`<button data-flip="${k}" aria-pressed="${k===s.flip}">${v}</button>`).join("")}</div></div>`
+ :`<div class="left"><span class="num">2 of 5</span><h2 class="h2">Your people</h2><div class="gc" style="justify-items:start"><div class="n"><i>NF</i><span><b style="font-weight:600">Nadia Ferjani</b><br><span style="font-size:13px">HR Manager</span></span></div></div></div><div class="drop" style="min-height:300px"><span class="file"><span class="xl">XLS</span>Your people spreadsheet</span><b>Drop it here</b><button class="btn go">Choose the spreadsheet</button></div>`}
+ </div></section>
+ <div class="tiles">${rest.map(([k,l])=>{const done=open==="people"&&k==="brand";const n=STEPS.findIndex(x=>x[0]===k)+1;return `<div class="tile${done?" done":""}"><div class="pic">${pic(k)}</div><span class="k"><i>${done?"✓":n}</i><b>${l}</b></span></div>`}).join("")}</div>`}
+function C(){
+ const open=s.st, done=open==="people"?1:0;
+ return `<h1 class="hello">Welcome to TMS Consult R1, Nadia</h1>
+ <section class="card C"><div class="head">${logo(40)}<b>Set up TMS Consult R1</b><span class="cnt">${done} of 5</span></div>
+ <div class="meter">${STEPS.map((_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")}</div>
+ ${STEPS.map(([k,l],i)=>{
+  const isDone=open==="people"&&k==="brand", isOpen=k===open;
+  if(isDone)return `<div class="li done"><span class="c">✓</span><b>${l}</b>${doneLine(k)}</div>`;
+  if(!isOpen)return `<div class="li"><span class="c">${i+1}</span><b>${l}</b><span></span></div>`;
+  return `<div class="li open"><span class="c">${i+1}</span><b>${l}</b><span></span><div class="body">${k==="brand"?`<div style="display:grid;gap:22px;align-content:start">${controls()}<div class="row">${saveBtn}</div><div>${moreBtn}</div></div><div style="display:grid;gap:12px"><div class="pg pv">${signin()}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="pg" style="height:130px;font-size:9px">${home()}</div><div class="pg" style="height:130px;font-size:9px">${email()}</div></div></div>`:`<div style="grid-column:1/3">${people(false)}</div>`}</div></div>`}).join("")}
+ </section>`}
+function render(){
+ document.documentElement.style.setProperty("--co",s.color);
+ document.querySelectorAll("[data-opt]").forEach(b=>b.setAttribute("aria-current",b.dataset.opt===s.opt));
+ document.querySelectorAll("[data-st]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.st===s.st));
+ document.getElementById("app").innerHTML={A,B,C}[s.opt]();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button,a");if(!b)return;
+ if(b.tagName==="A")e.preventDefault();
+ const d=b.dataset;
+ if(d.opt)s.opt=d.opt;else if(d.st)s.st=d.st;else if(d.color)s.color=d.color;else if(d.lang)s.lang=d.lang;else if(d.flip)s.flip=d.flip;else if("save" in d)s.st="people";
+ else if(b.id==="theme"){const r=document.documentElement,dk=r.dataset.theme!=="dark";r.dataset.theme=dk?"dark":"light";b.textContent=dk?"Light":"Dark";return}
+ else return;
+ render();
+});
+render();
+</script>
+</body>
+</html>

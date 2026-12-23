@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useAuth } from "@repo/auth";
 import { newClientId, type FeedbackVisibility } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
@@ -236,7 +236,7 @@ export function FeedbackComposer({
           </Field>
           {give.error ? <p className="type-body text-destructive" role="alert">{give.error.message}</p> : null}
         </div>
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-popover px-6 py-4">
+        <div data-bottom-bar className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-popover px-6 py-4">
           <span className="flex items-center gap-1.5 type-meta text-muted-foreground">
             <Lock className="size-3.5" aria-hidden /> {t("cantBeChangedOnceSent")}
           </span>
@@ -317,7 +317,7 @@ export function RequestComposer({ objective, people: initialPeople, onClose, onS
           )}
           {ask.error ? <p className="type-body text-destructive" role="alert">{ask.error.message}</p> : null}
         </div>
-        <div className="sticky bottom-0 flex items-center gap-2 border-t border-border bg-popover px-6 py-4">
+        <div data-bottom-bar className="sticky bottom-0 flex items-center gap-2 border-t border-border bg-popover px-6 py-4">
           <label htmlFor="request-due" className="type-label text-foreground">{t("answerBy")}</label>
           <DatePicker id="request-due" value={dueDate} min={localDate(new Date())} onChange={setDueDate} className="w-44" />
           <Button variant="ghost" className="ms-auto" onClick={onClose} disabled={ask.isLoading}>{t("cancel")}</Button>

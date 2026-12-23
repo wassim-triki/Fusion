@@ -6,11 +6,6 @@
     "taken": "مستخدم",
     "use": "استخدم {name}"
   },
-  "brand": "الشعار واللون",
-  "addLogo": "إضافة شعار",
-  "changeLogo": "تغيير",
-  "placeLogo": "ضعه",
-  "removeLogo": "إزالة",
   "modules": "الوحدات",
   "always": "مفعّل دائمًا",
   "admin": "المسؤول الأول",
@@ -27,11 +22,9 @@
     "adminRequired": "اكتب اسم المسؤول.",
     "adminLength": "استخدم 100 حرف على الأكثر لكل اسم.",
     "emailRequired": "اكتب البريد الإلكتروني للمسؤول.",
-    "emailInvalid": "هذا ليس بريدًا إلكترونيًا.",
-    "logoInvalid": "تعذّر حفظ هذا الشعار. جرّب ملفًا آخر."
+    "emailInvalid": "هذا ليس بريدًا إلكترونيًا."
   },
-  "failed": "لم تُفتح {name}",
-  "failedDescription": "لم يُنشأ أي شيء. حاول مرة أخرى.",
+  "failed": "لم تُفتح {name}. لم يُنشأ أي شيء. حاول مرة أخرى.",
   "preview": {
     "label": "معاينة",
     "signin": "تسجيل الدخول",
@@ -43,7 +36,7 @@
     "mailCta": "إعداد {name}",
     "mailFoot": "الرابط صالح لمدة 7 أيام. يُرسل إلى {email}.",
     "yourCompany": "شركتك",
-    "home": "الرئيسية"
+    "insights": "التحليلات"
   },
   "handover": {
     "breadcrumb": "الشركات",

@@ -61,8 +61,8 @@
   },
   "tours": {
     "brand": {
-      "from": "Setup guide: your logo and colour",
-      "finished": "Your logo and colour are in",
+      "from": "Setup guide: your brand",
+      "finished": "Your brand is saved",
       "logoTitle": "Your logo",
       "logoBody": "Click the tile and choose an image. Everyone sees it in the sidebar.",
       "logoWait": "Click the tile",
@@ -98,12 +98,12 @@
       "whenBody": "Now, or at a time you pick. A reminder follows if they don't sign in.",
       "sendTitle": "Send them",
       "sendBody": "Each person gets the email on the right, in their language.",
-      "sendWait": "Use Send",
+      "sendWait": "Hold Send",
       "sent": "Sent",
       "sentNote": "They sign in from the email"
     },
     "roles": {
-      "from": "Setup guide: who does what",
+      "from": "Setup guide: roles",
       "finished": "Roles tour finished",
       "adminsTitle": "Administrators",
       "adminsBody": "Who runs Fusion for the company. You're one of them.",
@@ -189,9 +189,7 @@
         "sectionsTitle": "Every section",
         "sectionsBody": "Grouped by area. You see the ones your role lets you open.",
         "pageTitle": "Who changed it",
-        "pageBody": "Each section says who changed it last, and when.",
-        "backTitle": "Back to work",
-        "backBody": "Takes you back to the page you came from."
+        "pageBody": "Each section says who changed it last, and when."
       }
     },
     "howTo": {

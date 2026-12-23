@@ -7,7 +7,7 @@ import { Button, Skeleton } from "@repo/ds";
 import { Section } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { Download, Eye, FileImage, FileText, Plus, RefreshCw, Trash2 } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useRefusal } from "@/i18n/words";
 import { useDocumentMutations, usePeopleDocuments } from "../../api/use-people";
 import { useWorkforceDate } from "../workforce-ui";
@@ -92,7 +92,7 @@ export function DocumentsTab({ employeeKey, audience }: { employeeKey: string; a
                 event.target.value = "";
               }}
             />
-            <Button writes variant="ghost" size="sm" disabled={mutations.add.isLoading} onClick={() => input.current?.click()}>
+            <Button pending={mutations.add.isLoading} writes variant="ghost" size="sm" disabled={mutations.add.isLoading} onClick={() => input.current?.click()}>
               <Plus className="size-4" aria-hidden /> {mutations.add.isLoading ? t("adding") : t("add")}
             </Button>
           </>
@@ -168,7 +168,7 @@ function DocumentRow({
           <Download className="size-4" aria-hidden />
         </Button>
         {document.canRemove ? (
-          <Button writes variant="ghost" size="icon" disabled={busy} aria-label={t("remove", { name: document.name })} onClick={onRemove}>
+          <Button pending={busy} writes variant="ghost" size="icon" disabled={busy} aria-label={t("remove", { name: document.name })} onClick={onRemove}>
             <Trash2 className="size-4" aria-hidden />
           </Button>
         ) : null}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown, Lock, MoreHorizontal, Plus, Team, UserCheck, Users, Workflow, X } from "@repo/ds/icons";
+import { Check, ChevronDown, Lock, MoreHorizontal, Plus, Shield, Team, UserCheck, Users, Workflow, X } from "@repo/ds/icons";
 import {
   ApiError,
   type FusionSettingsSection,
@@ -68,7 +68,7 @@ import { useRuleValues, type RuleValue, type RuleValues } from "./role-words";
 import { PersonFace } from "../../people/components/workforce-ui";
 
 const GROUPS = ["core", "performance", "company"] as const;
-const KINDS: RoleConditionKind[] = ["department", "job", "place", "unit"];
+const KINDS: RoleConditionKind[] = ["unit", "job", "place"];
 const HOLDER_KINDS = ["everyone", "team", "rule", "chosen"] as const;
 const FACES = 6;
 
@@ -82,6 +82,10 @@ interface ChosenPerson {
   name: string;
   invited: boolean;
 }
+
+/** Someone the role reaches who has no account yet (invited, or in Core HR only) comes with an empty user id. */
+const NO_ACCOUNT = "00000000-0000-0000-0000-000000000000";
+const personKey = (holder: { userId: string; employeeId: string | null }) => holder.employeeId ?? holder.userId;
 
 const keyOf = (person: { userId: string; employeeId: string | null; invited: boolean }) =>
   person.invited ? `invited:${person.employeeId}` : person.userId;
@@ -119,11 +123,8 @@ const holdersKey = (draft: Draft) =>
 // eslint-disable-next-line no-restricted-syntax -- the drawing's inline pick radius
 const WORD = "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] bg-inlay px-2 align-middle font-sans type-control-strong text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent";
 const WORD_CHANGED = "bg-primary-tint text-primary-ink ring-1 ring-primary/60 hover:bg-primary-tint aria-expanded:bg-primary-tint";
-// eslint-disable-next-line no-restricted-syntax -- the drawing's condition chip radius
-const CHIP = "inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-[11px] border border-border bg-inlay type-control text-foreground";
-// eslint-disable-next-line no-restricted-syntax -- the drawing's add button radius
-const ADD = "inline-flex h-8 shrink-0 items-center gap-[5px] rounded-[11px] border border-dashed border-input px-2.5 type-control text-muted-foreground outline-none transition-colors hover:border-ring hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground";
-const SEGMENT = "inline-flex min-w-0 items-center gap-1.5 border-s border-border px-2.5 first:border-s-0";
+// The last row of a list in the panel: a dashed "+" and what it adds.
+const ADD_ROW = "flex h-12 w-full items-center gap-3 rounded-control px-2.5 text-start type-control font-semibold text-primary-ink outline-none transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-card";
 
 function Word({
   label,
@@ -261,14 +262,15 @@ function ValueToggle({
       ))}
     </>
   );
-  if (!editable) return <span className={SEGMENT}>{shown}</span>;
+  if (!editable) return <span className="inline-flex min-w-0 items-center gap-1.5">{shown}</span>;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={say("roles.addValue", { kind: kindWord })}
-        className={cn(SEGMENT, "outline-none hover:bg-card focus-visible:bg-card aria-expanded:bg-card")}
+        className={cn(WORD, "max-w-full min-w-0 gap-1.5 bg-card hover:bg-accent")}
       >
         {shown}
+        <ChevronDown aria-hidden className="size-3 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">
         <Command>
@@ -289,31 +291,18 @@ function ValueToggle({
   );
 }
 
-function RemoveSegment({ label, onRemove }: { label: string; onRemove: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onRemove}
-      className="inline-flex items-center border-s border-border px-2 text-muted-foreground outline-none hover:bg-card hover:text-foreground focus-visible:bg-card"
-    >
-      <X aria-hidden className="size-[13px]" />
-    </button>
-  );
-}
-
-/** "+ Someone": people who sign in, and people only invited, whose role starts when they join. */
+/** "+ Add someone": people who sign in, and people only invited, whose role starts when they join. */
 function PersonPicker({ taken, onPick, say }: { taken: Set<string>; onPick: (person: ChosenPerson) => void; say: Say }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const candidates = useRoleCandidates(search, open);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={ADD}>
-        <Plus aria-hidden className="size-[13px]" />
-        {say("roles.someone")}
+      <PopoverTrigger className={ADD_ROW}>
+        <AddMark />
+        {say("roles.addSomeone")}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0">
+      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
         <Command shouldFilter={false}>
           <CommandInput placeholder={say("roles.findPerson")} value={search} onValueChange={setSearch} />
           <CommandList>
@@ -331,9 +320,9 @@ function PersonPicker({ taken, onPick, say }: { taken: Set<string>; onPick: (per
                   }}
                 >
                   <PersonFace employeeId={candidate.employeeId} name={candidate.name} size="xs" />
-                  <span className="truncate">{candidate.name}</span>
-                  <span className="ms-auto truncate type-meta text-muted-foreground">
-                    {candidate.invited ? say("roles.invitedStarts") : candidate.email}
+                  <span className="shrink-0">{candidate.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-end type-meta text-muted-foreground">
+                    {candidate.invited ? say("roles.invited") : candidate.email}
                   </span>
                 </CommandItem>
               ))}
@@ -416,128 +405,164 @@ function WhoHasIt({
   const t = useTranslations("settings.roles.panel");
   const first = holding[0];
 
-  return (
-    <section aria-label={say("roles.whoHasIt")} className="grid gap-3.5">
-      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-editorial text-[19px] leading-9 text-foreground">
-        <span>{say("roles.panel.givenTo")}</span>
-        <Word
-          label={say("roles.holderKind", { kind: say(`roles.holders.${draft.holderKind}`) })}
-          value={draft.holderKind}
-          editable={editable}
-          changed={draft.holderKind !== saved.holderKind}
-          options={HOLDER_KINDS.map((kind) => ({ value: kind, label: say(`roles.holders.${kind}`) }))}
-          onChange={(kind) => setKind(kind as RoleHolderKind)}
-        />
-      </p>
+  const addPerson = (person: ChosenPerson) => onChange({ chosen: [...draft.chosen, person] });
+  const removePerson = (person: ChosenPerson) => onChange({ chosen: draft.chosen.filter((item) => keyOf(item) !== keyOf(person)) });
+  const byName = draft.holderKind === "chosen" || draft.holderKind === "team" || draft.holderKind === "rule";
 
-      {draft.holderKind === "rule" ? (
-        <div className="flex flex-wrap items-center gap-2">
+  return (
+    <section aria-label={say("roles.whoHasIt")} className="grid gap-4">
+      <h3 className="type-section-title">{say("roles.whoHasIt")}</h3>
+      <AccessRow kind={draft.holderKind} editable={editable} changed={draft.holderKind !== saved.holderKind} onChange={setKind} say={say} />
+
+      {draft.holderKind === "rule" && (editable || draft.conditions.length > 0) ? (
+        // The rule: one condition per row, its values chosen in place, then the way to add the next.
+        <ul aria-label={say("roles.holders.rule")} className="grid gap-0.5 rounded-control bg-inlay p-1.5">
           {kindsInRule.map((kind, index) => {
             const inKind = draft.conditions.filter((condition) => condition.kind === kind).map((condition) => condition.targetId);
             const kindName = say(`roles.conditionKinds.${kind}`);
             return (
-              <span key={kind} className="inline-flex max-w-full items-center gap-2">
-                {index > 0 ? <span className="type-control text-muted-foreground">{say("roles.and")}</span> : null}
-                <span className={CHIP}>
-                  <span className={cn(SEGMENT, "text-muted-foreground")}>{kindName}</span>
-                  <span className={cn(SEGMENT, "text-muted-foreground")}>{say("roles.is")}</span>
-                  <ValueToggle kind={kind} values={values[kind]} chosen={inKind} editable={editable} names={names} onToggle={(id) => toggleValue(kind, id)} say={say} />
-                  {editable ? (
-                    <RemoveSegment
-                      label={say("roles.remove", { name: kindName })}
-                      onRemove={() => onChange({ conditions: draft.conditions.filter((condition) => condition.kind !== kind) })}
-                    />
-                  ) : null}
-                </span>
-              </span>
+              <li key={kind} className="flex min-h-12 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1.5 type-body">
+                <b className="font-semibold">{index > 0 ? `${say("roles.and")} ${kindName.toLowerCase()}` : kindName}</b>
+                <span>{say("roles.is")}</span>
+                <ValueToggle kind={kind} values={values[kind]} chosen={inKind} editable={editable} names={names} onToggle={(id) => toggleValue(kind, id)} say={say} />
+                {editable ? (
+                  <Button size="icon" variant="ghost" className="ms-auto size-8" aria-label={say("roles.remove", { name: kindName })}
+                    onClick={() => onChange({ conditions: draft.conditions.filter((condition) => condition.kind !== kind) })}>
+                    <X aria-hidden className="size-4" />
+                  </Button>
+                ) : null}
+              </li>
             );
           })}
           {editable && kindsInRule.length < KINDS.length ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger className={ADD}>
-                <Plus aria-hidden className="size-[13px]" />
-                {say("roles.condition")}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {KINDS.filter((kind) => !kindsInRule.includes(kind)).map((kind) => (
-                  <ValueMenu key={kind} kind={kind} values={values[kind]} say={say}
-                    onPick={(targetId) => onChange({ conditions: [...draft.conditions, { kind, targetId }] })} />
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <li>
+              <DropdownMenu>
+                <DropdownMenuTrigger className={ADD_ROW}>
+                  <AddMark />
+                  {say("roles.addCondition")}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {KINDS.filter((kind) => !kindsInRule.includes(kind)).map((kind) => (
+                    <ValueMenu key={kind} kind={kind} values={values[kind]} say={say}
+                      onPick={(targetId) => onChange({ conditions: [...draft.conditions, { kind, targetId }] })} />
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      {/* Who holds it today by rule, everyone or team: the faces, opened into the list. By name, the list says it. */}
+      {draft.holderKind !== "chosen" && !dirty && first ? (
+        <div className="grid gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-expanded={showAll}
+              aria-label={showAll ? say("roles.hideThem") : say("roles.showThem")}
+              onClick={() => setShowAll((value) => !value)}
+              className="flex shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {holding.slice(0, FACES).map((holder, index) => (
+                <PersonFace key={personKey(holder)} employeeId={holder.employeeId} name={holder.name} size="sm"
+                  className={cn("ring-2 ring-popover", index === 0 ? "size-10" : "-ms-2.5 size-8 self-center opacity-80")} />
+              ))}
+            </button>
+            <p className="min-w-0 type-body text-foreground">
+              {t.rich("holding", { name: first.name, count: holding.length - 1, b: (chunks: ReactNode) => <b className="font-semibold">{chunks}</b> })}
+            </p>
+          </div>
+          {showAll ? (
+            <ul className="grid gap-2 rounded-control bg-inlay px-3.5 py-3">
+              {holding.map((holder) => (
+                <li key={personKey(holder)} className="flex min-w-0 items-center gap-2">
+                  <PersonFace employeeId={holder.employeeId} name={holder.name} size="xs" />
+                  <span className="truncate type-body">{holder.name}</span>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </div>
       ) : null}
-
-      {draft.holderKind !== "everyone" && (editable || draft.chosen.length > 0) ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="type-meta text-muted-foreground">{draft.holderKind === "chosen" ? say("roles.byName") : say("roles.also")}</span>
-          {draft.chosen.map((person) => (
-            <span key={keyOf(person)} className={CHIP}>
-              <span className={SEGMENT}>
-                <PersonFace employeeId={person.employeeId} name={person.name} size="xs" className="size-5" />
-                <b className="truncate font-semibold">{person.name}</b>
-                {person.invited ? <span className="truncate type-meta text-muted-foreground">{say("roles.invitedStarts")}</span> : null}
-              </span>
-              {editable ? (
-                <RemoveSegment
-                  label={say("roles.remove", { name: person.name })}
-                  onRemove={() => onChange({ chosen: draft.chosen.filter((item) => keyOf(item) !== keyOf(person)) })}
-                />
-              ) : null}
-            </span>
-          ))}
-          {editable ? <PersonPicker taken={taken} say={say} onPick={(person) => onChange({ chosen: [...draft.chosen, person] })} /> : null}
+      {byName && (editable || draft.chosen.length > 0) ? (
+        // People by name: the role's whole list when chosen, else the ones added on top of the rule (B-756).
+        <div className="grid gap-2">
+          {draft.holderKind !== "chosen" ? <span className="type-label text-foreground">{say("roles.alsoByName")}</span> : null}
+          <ul className="grid gap-0.5 rounded-control bg-inlay p-1.5">
+            {draft.chosen.map((person) => (
+              <li key={keyOf(person)} className="flex h-12 min-w-0 items-center gap-3 px-2.5">
+                <PersonFace employeeId={person.employeeId} name={person.name} size="sm" className="size-8" />
+                <b className="truncate type-body font-semibold">{person.name}</b>
+                {person.invited ? <span className="truncate type-body text-muted-foreground">{say("roles.invitedStarts")}</span> : null}
+                {editable ? (
+                  <Button size="icon" variant="ghost" className="ms-auto size-8" aria-label={say("roles.remove", { name: person.name })} onClick={() => removePerson(person)}>
+                    <X aria-hidden className="size-4" />
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+            {editable ? <li><PersonPicker taken={taken} say={say} onPick={addPerson} /></li> : null}
+          </ul>
         </div>
       ) : null}
 
-      <div className={cn("flex items-center gap-3", dirty && "opacity-60")}>
-        {holding.length ? (
-          <button
-            type="button"
-            aria-expanded={showAll}
-            aria-label={showAll ? say("roles.hideThem") : say("roles.showThem")}
-            onClick={() => setShowAll((value) => !value)}
-            className="flex shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {holding.slice(0, FACES).map((holder, index) => (
-              <PersonFace
-                key={holder.userId}
-                employeeId={holder.employeeId}
-                name={holder.name}
-                size="sm"
-                className={cn("ring-2 ring-popover", index === 0 ? "size-10" : "-ms-2.5 size-8 self-center opacity-80")}
-              />
-            ))}
-          </button>
-        ) : null}
-        <p className="min-w-0 type-body text-muted-foreground">
-          {dirty
-            ? say("roles.updatesOnSave")
-            : first
-              ? t.rich("holding", {
-                  name: first.name,
-                  count: holding.length - 1,
-                  b: (chunks: ReactNode) => <b className="font-semibold text-foreground">{chunks}</b>,
-                })
-              : say("roles.panel.nobody")}
-        </p>
-      </div>
-
-      {showAll ? (
-        <ul className="grid gap-2 rounded-control bg-inlay px-3.5 py-3">
-          {holding.map((holder) => (
-            <li key={holder.userId} className="flex min-w-0 items-center gap-2">
-              <PersonFace employeeId={holder.employeeId} name={holder.name} size="xs" />
-              <span className="truncate type-body text-foreground">{holder.name}</span>
-              <span className="ms-auto shrink-0 type-meta text-muted-foreground">
-                {[holder.byRule ? say("roles.byRule") : null, holder.isChosen ? say("roles.chosenTag") : null].filter(Boolean).join(" · ")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </section>
+  );
+}
+
+/**
+ * How people come to hold the role, as one row (the way a shared file says its general access): the kind's mark, the
+ * kind as the choice, and what it means today in plain words. The list under it says who.
+ */
+function AccessRow({ kind, editable, changed, onChange, say }: {
+  kind: RoleHolderKind;
+  editable: boolean;
+  changed: boolean;
+  onChange: (kind: RoleHolderKind) => void;
+  say: Say;
+}) {
+  const Mark = HOLDER_ICON[kind];
+  const name = say(`roles.holders.${kind}`);
+  return (
+    <div className="flex min-w-0 items-center gap-3.5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-tint text-primary-ink [&_svg]:size-5"><Mark aria-hidden /></span>
+      <div className="min-w-0">
+        {editable ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger aria-label={say("roles.holderKind", { kind: name })}
+              className={cn("-ms-2 inline-flex h-8 items-center gap-1.5 rounded-control-sm px-2 type-label text-foreground outline-none transition-colors hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-inlay", changed && "text-primary-ink")}>
+              {name}
+              <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56">
+              <DropdownMenuRadioGroup value={kind} onValueChange={(value) => onChange(value as RoleHolderKind)}>
+                {HOLDER_KINDS.map((option) => {
+                  const OptionMark = HOLDER_ICON[option];
+                  return (
+                    <DropdownMenuRadioItem key={option} value={option}>
+                      <OptionMark aria-hidden className="size-4 shrink-0" />
+                      {say(`roles.holders.${option}`)}
+                    </DropdownMenuRadioItem>
+                  );
+                })}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <b className="type-label text-foreground">{name}</b>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The dashed "+" that starts an add row, shared by every list in the panel. */
+function AddMark() {
+  return (
+    <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-primary/50">
+      <Plus aria-hidden className="size-4" />
+    </span>
   );
 }
 
@@ -668,15 +693,15 @@ export function RolePanel({
   };
   const stale = save.error instanceof ApiError && save.error.status === 409;
   const chosen = draft.holderKind === "everyone" ? [] : draft.chosen;
-  // Who will hold it once saved: the chosen accounts, plus today's holders by rule while the rule stands. A new rule
+  // Who it will reach once saved: the people chosen, plus today's holders by rule while the rule stands. A new rule
   // or kind is counted by the server, so the button then just says Save.
-  const chosenAccounts = chosen.filter((person) => !person.invited).map((person) => person.userId);
+  const chosenPeople = chosen.map(personKey);
   const ruleStands = draft.holderKind === detail.role.holderKind && JSON.stringify(draft.conditions) === JSON.stringify(saved.conditions);
   const holding =
     draft.holderKind === "chosen"
-      ? chosenAccounts.length
+      ? chosenPeople.length
       : ruleStands
-        ? new Set([...detail.holders.filter((holder) => holder.byRule && !holder.invited).map((holder) => holder.userId), ...chosenAccounts]).size
+        ? new Set([...detail.holders.filter((holder) => holder.byRule).map(personKey), ...chosenPeople]).size
         : 0;
   const submit = () =>
     save.mutate({
@@ -694,7 +719,7 @@ export function RolePanel({
 
   // See Fusion as one of the role's holders, never yourself. Administrators only; the server decides and records it.
   const seeAs = canManageTenantAdministration(user)
-    ? detail.holders.find((holder) => !holder.invited && holder.employeeId && holder.userId !== user?.userId) ?? null
+    ? detail.holders.find((holder) => holder.userId !== NO_ACCOUNT && holder.employeeId && holder.userId !== user?.userId) ?? null
     : null;
   const custom = editable && !detail.role.isBuiltIn;
   const menu =
@@ -731,12 +756,11 @@ export function RolePanel({
   const can = allowed.filter((area) => cellOf(draft.cells, area.id).level !== "none");
   const cannot = allowed.filter((area) => cellOf(draft.cells, area.id).level === "none");
   const locked = areas.filter((area) => area.administratorsOnly);
-  const Icon = HOLDER_ICON[draft.holderKind];
 
   return (
     <RecordPanel aria-label={draft.name}>
       <RecordPanelHeader
-        mark={<RecordPanelMark><Icon /></RecordPanelMark>}
+        mark={<RecordPanelMark><Shield /></RecordPanelMark>}
         eyebrow={say("roles.panel.eyebrow")}
         title={<span className="text-2xl">{draft.name}</span>}
         onClose={onClose}
@@ -745,9 +769,9 @@ export function RolePanel({
       <RecordPanelBody className="gap-6">
         <WhoHasIt detail={detail} draft={draft} saved={saved} editable={editable} values={values} names={names} onChange={update} say={say} />
 
-        <section aria-label={say("roles.whatItCanDo", { role: draft.name })} className="grid gap-3 border-t border-border pt-5">
-          <h3 className="type-meta text-muted-foreground">
-            {draft.holderKind === "everyone" ? say("roles.panel.theyCan") : say("roles.panel.onTop")}
+        <section aria-label={say("roles.whatItCanDo", { role: draft.name })} className="grid gap-3 border-t border-border pt-6">
+          <h3 className="type-section-title">
+            {say("roles.panel.theyCan")}
           </h3>
           {can.length ? (
             <ul className="grid gap-1">
@@ -770,30 +794,29 @@ export function RolePanel({
           )}
           {cannot.length ? (
             <div className="grid gap-2 pt-2">
-              <h3 className="type-meta text-muted-foreground">{say("roles.panel.cannot")}</h3>
-              <div className="flex flex-wrap gap-2">
-                {cannot.map((area) =>
-                  editable ? (
-                    <button
-                      key={area.id}
-                      type="button"
-                      className={ADD}
-                      onClick={() => {
-                        const level = levelsOf(area).find((candidate) => candidate !== "none")!;
-                        const reaches = reachesOf(area, level);
-                        changeCell({ areaId: area.id, level, reach: reaches[0] ?? null });
-                      }}
-                    >
-                      <Plus aria-hidden className="size-[13px]" />
-                      {say(`roles.areas.${area.id}.label`)}
-                    </button>
-                  ) : (
-                    <span key={area.id} className="inline-flex h-8 items-center rounded-control-sm border border-border px-2.5 type-control text-muted-foreground">
-                      {say(`roles.areas.${area.id}.label`)}
-                    </span>
-                  )
-                )}
-              </div>
+              <h4 className="type-label text-foreground">{say("roles.panel.cannot")}</h4>
+              <ul className="grid gap-0.5 rounded-control bg-inlay p-1.5">
+                {cannot.map((area) => (
+                  <li key={area.id}>
+                    {editable ? (
+                      <button
+                        type="button"
+                        className={ADD_ROW}
+                        onClick={() => {
+                          const level = levelsOf(area).find((candidate) => candidate !== "none")!;
+                          const reaches = reachesOf(area, level);
+                          changeCell({ areaId: area.id, level, reach: reaches[0] ?? null });
+                        }}
+                      >
+                        <AddMark />
+                        {say(`roles.areas.${area.id}.label`)}
+                      </button>
+                    ) : (
+                      <span className="flex h-12 items-center px-2.5 type-body text-foreground">{say(`roles.areas.${area.id}.label`)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
           {locked.length ? (
@@ -831,7 +854,7 @@ export function RolePanel({
                   {say("roles.panel.undo")}
                 </Button>
               ) : null}
-              <Button writes disabled={!changes || save.isLoading || (draft.holderKind === "rule" && draft.conditions.length === 0)} onClick={submit}>
+              <Button pending={save.isLoading} writes disabled={!changes || save.isLoading || (draft.holderKind === "rule" && draft.conditions.length === 0)} onClick={submit}>
                 {save.isLoading ? say("roles.saving") : say("roles.panel.saveFor", { count: holding })}
               </Button>
             </>

@@ -45,7 +45,7 @@ export function PersonSignInLinks({ userId }: { userId: string | null | undefine
               <span className="block truncate type-meta text-muted-foreground">{link.email}</span>
             </span>
             {canRemove ? (
-              <Button writes size="sm" variant="ghost" disabled={removing === link.id} onClick={() => void remove(link.id)}>
+              <Button pending={removing === link.id} writes size="sm" variant="ghost" disabled={removing === link.id} onClick={() => void remove(link.id)}>
                 {t("removeLink")}
               </Button>
             ) : null}

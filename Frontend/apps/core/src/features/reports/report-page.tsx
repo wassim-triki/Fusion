@@ -16,7 +16,7 @@ import {
   type SavedReportDto,
 } from "@repo/api";
 import { formatDateParts } from "@repo/ds/lib/dates";
-import { useApiQuery } from "@repo/api/query";
+import { useApiQuery, usePhotoByKey } from "@repo/api/query";
 import { canBuildCoreReports, canViewCoreReports, useAuth, PageRefusal } from "@repo/auth";
 import {
   Button,
@@ -53,7 +53,7 @@ import { PageContainer, useBreadcrumbLabel } from "@repo/ds/shell";
 import { FilterChips, Segmented } from "@repo/ds/choice";
 import { createDataTableColumnHelper, DataTable, useDataTable, FilterFieldChip, type DataTableFilterField } from "@repo/ds/data-table";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, LayoutGrid, RotateCcw, Save, SlidersHorizontal, Trash2, UsersRound } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { downloadBlob } from "@/lib/download";
 import { groupHue } from "@/features/insights/people-year";
 import { ReportsPageSkeleton } from "@/shell/route-skeletons";
@@ -235,6 +235,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
   const data = run.data;
   const at = data?.focus ?? 0;
   const today = todayDate();
+  const oneFigure = measure === "headcount" && definition.mode === "date";
   const isToday = (i: number) => !!data && definition.mode === "range" && i === data.periods.length - 1 && data.periods[i]!.to === today;
   const name_ = (i: number) => (data ? periodLabel(data.periods[i]!, definition.interval, definition.mode, "name") : "");
   const axis = data?.periods.map((period, i) => (measure === "headcount" && isToday(i) ? t("today") : periodLabel(period, definition.interval, definition.mode, "axis"))) ?? [];
@@ -320,7 +321,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
               {fields.filter((f) => f.kind !== "date" && f.key !== "name").map((f) => <SelectItem key={f.key} value={f.key}>{words.field(f.key)}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="secondary" className={cn(differs("filters") && changedMark)} aria-expanded={filtersOpen} aria-controls="report-filters" onClick={() => setFiltersOpen((open) => !open)}>
+          <Button variant="outline" className={cn(differs("filters") && changedMark)} aria-expanded={filtersOpen} aria-controls="report-filters" onClick={() => setFiltersOpen((open) => !open)}>
             <SlidersHorizontal />
             {t("filters")}{definition.filters.length > 0 && ` (${definition.filters.length})`}
           </Button>
@@ -391,10 +392,13 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
         </div>
       ) : (
         <>
-          <div className="grid gap-[18px] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]" aria-busy={run.isFetching}>
-            <section className="flex min-w-0 flex-col justify-center rounded-surface bg-card p-surface">
-              <Chart measure={measure} run={data} definition={definition} axis={axis} name={name_} onSelect={(i) => setFocus(i)} />
-            </section>
+          {/* How many people on one day is a single figure, already the headline: only its breakdown is drawn. */}
+          <div className={cn("grid gap-[18px]", !oneFigure && "lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]")} aria-busy={run.isFetching}>
+            {!oneFigure && (
+              <section className="flex min-w-0 flex-col justify-center rounded-surface bg-card p-surface">
+                <Chart measure={measure} run={data} definition={definition} axis={axis} name={name_} onSelect={(i) => setFocus(i)} />
+              </section>
+            )}
             <Breakdown measure={measure} run={data} definition={definition} groupWord={groupWord} name={name_} isToday={isToday} words={words} />
           </div>
           {measure !== "open-roles" && (
@@ -446,7 +450,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
               </div>
               <DialogFooter>
                 <Button variant="ghost" disabled={busy} onClick={() => setDialog(null)}>{t("cancel")}</Button>
-                <Button writes disabled={busy || roles.isLoading || (dialog === "save" && !name.trim())} onClick={() => void saveWithAccess()}>
+                <Button pending={busy} writes disabled={busy || roles.isLoading || (dialog === "save" && !name.trim())} onClick={() => void saveWithAccess()}>
                   {roleIds.length ? t("saveFor", { roles: roleNames(roleIds) }) : t("saveOnlyYou")}
                 </Button>
               </DialogFooter>
@@ -456,7 +460,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
             <>
               <p className="type-body">{t("deleteQuestion", { name: persisted?.name ?? title })}</p>
               <DialogFooter>
-                <Button writes variant="destructive" disabled={busy}
+                <Button pending={busy} writes variant="destructive" disabled={busy}
                   onClick={() => void act(async () => { await api.remove(persisted!.id); router.push("/insights/reports"); })}>
                   {t("delete")}
                 </Button>
@@ -478,8 +482,18 @@ function Answer({ measure, run, definition, name, isToday }: { measure: ReportMe
   const words = useReportWords();
   const i = run.focus;
   const value = figureAt(measure, run, i);
+  const locale = useLocale();
   if (measure === "headcount") {
     const count = value ?? 0;
+    // Filtered, the figure is no longer everyone who works here: say who it counts.
+    const set = definition.filters.filter((f) => f.values.length || f.from || f.to);
+    if (set.length) {
+      const ratings = set.find((f) => f.field === "rating")?.values ?? [];
+      const others = set.filter((f) => f.field !== "rating" && !(f.field === "review" && f.values.join() === "released"));
+      if (others.length || ratings.length > 3) return t.rich("answer.matching", { count, em });
+      if (!ratings.length) return t.rich("answer.haveResult", { count, em });
+      return t.rich("answer.rated", { count, ratings: new Intl.ListFormat(locale, { type: "disjunction" }).format(ratings), em });
+    }
     if (definition.mode === "date")
       return definition.to === todayDate() ? t.rich("answer.headcountNow", { count, em }) : t.rich("answer.headcountOn", { count, date: name(i), em });
     if (!isToday(i)) return t.rich("answer.headcountThen", { count, period: name(i), em });
@@ -526,6 +540,10 @@ function Chart({ measure, run, definition, axis, name, onSelect }: { measure: Re
   return <TrendLine values={run.totals} labels={axis} selected={run.focus} onSelect={run.periods.length > 1 ? onSelect : undefined} format={format} label={t("chartLabel", { name: t(`eyebrow.${measure}`) })} />;
 }
 
+function Face({ name, employeeKey }: { name: string; employeeKey: string | null }) {
+  return <PersonAvatar name={name} photo={usePhotoByKey(employeeKey)} size="xs" />;
+}
+
 function RolesList({ run, date }: { run: ReportRunDto; date: (value: string | null) => string }) {
   const t = useTranslations("reports");
   const roles = run.roles ?? [];
@@ -537,7 +555,7 @@ function RolesList({ run, date }: { run: ReportRunDto; date: (value: string | nu
           <b className="type-label font-semibold">{role.job ?? t("unspecified")}</b>
           <span className="type-body">{role.department}</span>
           <span className="type-body">{role.place}</span>
-          <span className="flex items-center gap-2.5 type-label font-semibold">{role.managerName && <><PersonAvatar name={role.managerName} size="xs" />{role.managerName}</>}</span>
+          <span className="flex items-center gap-2.5 type-label font-semibold">{role.managerName && <><Face name={role.managerName} employeeKey={role.managerKey} />{role.managerName}</>}</span>
           <span className="justify-self-start rounded-full bg-inlay px-2.5 py-1 type-meta-strong">{role.from ? t("fromDay", { date: date(role.from) }) : t("noDate")}</span>
         </div>
       ))}
@@ -582,7 +600,7 @@ function Breakdown({ measure, run, definition, groupWord, name, isToday, words }
     }
   } else {
     title = measure === "tenure" ? t("by.average", { field: groupWord })
-      : measure === "headcount" ? (definition.mode === "date" ? t("by.period", { period: name(i), field: groupWord }) : isToday(i) ? t("by.today", { field: groupWord }) : t("by.endOf", { period: name(i), field: groupWord }))
+      : measure === "headcount" ? (definition.mode === "date" && definition.to !== todayDate() ? t("by.period", { period: name(i), field: groupWord }) : definition.mode === "date" || isToday(i) ? t("by.today", { field: groupWord }) : t("by.endOf", { period: name(i), field: groupWord }))
       : t("by.period", { period: name(i), field: groupWord });
     const format = measure === "turnover" ? words.percent : measure === "tenure" ? (v: number) => t("yearsShort", { value: words.decimal(v) }) : words.number;
     body = <BarRows rows={rows(format, measure === "headcount" && run.periods.length > 1)} {...texts} />;
@@ -612,7 +630,7 @@ function Filters({ open, definition, fields, run, loading, api, label, onChange 
       <div className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 pt-4" aria-label={t("filter")}>
           {definition.filters.length > 0 && <Button variant="ghost" size="sm" onClick={() => onChange([])}>{t("clearFilters")}</Button>}
-          {fields.filter((f) => !isPerformanceField(f.key)).map((f) => {
+          {fields.filter((f) => f.key !== "review" || definition.filters.some((item) => item.field === "review")).map((f) => {
             const active = definition.filters.find((item) => item.field === f.key);
             const change = (next?: { values: string[]; from?: string; to?: string }) =>
               onChange([...definition.filters.filter((item) => item.field !== f.key), ...(next ? [{ field: f.key, ...next }] : [])]);
@@ -628,6 +646,7 @@ function Filters({ open, definition, fields, run, loading, api, label, onChange 
             }
             return (
               <ReportChoiceFilter key={f.key} api={api} definition={definition} field={f.key} label={label(f.key)}
+                word={f.key === "review" ? (value) => (["self", "manager", "calibration", "ready", "released"].includes(value) ? t(`review.${value as "released"}`) : value) : undefined}
                 person={f.kind === "person" && definition.measure !== "open-roles"} selected={active?.values ?? []}
                 chosen={run?.chosenPeople ?? []} disabled={disabled} onChange={(values) => change(values.length ? { values } : undefined)} />
             );
@@ -654,7 +673,7 @@ function People({ run, measure, definition, fields, words, onFields, refreshing 
           cell: ({ row }) => {
             const value = row.original.values[f.key];
             if (!value) return null;
-            if (f.key === "name") return <span className="flex items-center gap-2.5 type-label font-semibold"><PersonAvatar name={value} size="xs" />{value}</span>;
+            if (f.key === "name") return <span className="flex items-center gap-2.5 type-label font-semibold"><Face name={value} employeeKey={row.original.employeeKey} />{value}</span>;
             if (f.key === "event") return <span className={cn("type-label font-semibold", value === "joined" ? "text-success" : "text-destructive")}>{t(value === "joined" ? "joinedWord" : "leftWord")}</span>;
             if (f.key === "review") return t(`review.${value as "self"}`);
             if (f.key === "tenure") return <span className="tabular-nums">{t("yearsShort", { value: words.decimal(Number(value)) })}</span>;

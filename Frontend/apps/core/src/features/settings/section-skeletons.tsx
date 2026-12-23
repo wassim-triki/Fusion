@@ -13,28 +13,28 @@ export interface SectionShape {
   bare?: boolean;
 }
 
-/** Sign-in: single sign-on, then the invitations' settings with their fields, then the re-invite choice. */
+/** Sign-in: single sign-on's rows, then the invitation rules as sentences with their numbers in place. */
 export function SignInSkeleton() {
-  const card = (title: string, rows: number, field: boolean) => (
-    <div key={title} className="overflow-hidden rounded-surface bg-card">
-      <div className="flex h-14 items-center px-5"><Skeleton className="h-4 w-32" /></div>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex h-[3.25rem] items-center gap-3 border-t border-border px-5">
-          {field ? null : <Skeleton className="size-5 rounded-detail" />}
-          <Skeleton className="h-4 w-44" />
-          <span className="flex-1" />
-          {field ? <Skeleton className="h-9 w-16 rounded-control" /> : <Skeleton className="h-5 w-9 rounded-full" />}
-        </div>
-      ))}
-    </div>
-  );
   return (
     <div aria-hidden className="grid gap-10">
-      {card("sso", 3, false)}
-      {card("invitations", 5, true)}
-      <div className="grid gap-3 rounded-surface bg-card p-surface">
-        <Skeleton className="h-4 w-72" />
-        <div className="grid grid-cols-2 gap-3"><Skeleton className="h-16 rounded-inset" /><Skeleton className="h-16 rounded-inset" /></div>
+      <div className="overflow-hidden rounded-surface bg-card">
+        <div className="flex h-[68px] items-center px-surface"><Skeleton className="h-5 w-32" /></div>
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="flex h-16 items-center gap-3 border-t border-border px-surface">
+            <Skeleton className="size-6 rounded-detail" />
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="ms-auto h-5 w-9 rounded-full" />
+          </div>
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-surface bg-card">
+        <div className="flex h-[68px] items-center px-surface"><Skeleton className="h-5 w-28" /></div>
+        {["w-72", "w-80", "w-76", "w-64", "w-52", "w-60"].map((width, row) => (
+          <div key={row} className="flex h-16 items-center gap-3 border-t border-border px-surface">
+            <Skeleton className={`h-4 ${width}`} />
+            {row > 2 ? <Skeleton className={row === 3 ? "ms-auto h-5 w-9 rounded-full" : "ms-auto h-control-sm w-48 rounded-control"} /> : null}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -161,34 +161,92 @@ export function AiSkeleton() {
   );
 }
 
-/** Notifications: a module heading and its table of groups, for Core HR then Performance. */
+/** Notifications: one table, its three columns, Core HR's events then Performance's. */
 export function NotificationsSkeleton() {
-  const block = (rows: number) => (
-    <div className="grid gap-4">
-      <Skeleton className="mt-4 h-6 w-28" />
-      <div className="overflow-hidden rounded-surface bg-card">
-        <div className="flex h-[54px] items-center px-5"><Skeleton className="h-3.5 w-14" /></div>
-        {Array.from({ length: rows }, (_, row) => (
-          <div key={row} className="flex h-[58px] items-center gap-3 border-t border-border px-5">
-            <div className="grid flex-1 gap-1.5"><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-64" /></div>
-            {[0, 1, 2].map((dot) => <Skeleton key={dot} className="mx-9 size-4 rounded-full" />)}
-          </div>
-        ))}
-      </div>
+  const row = (key: string) => (
+    <div key={key} className="grid gap-2.5 border-t border-border py-4 first:border-t-0">
+      <div className="flex items-center justify-between"><Skeleton className="h-4 w-36" /><Skeleton className="h-8 w-72 rounded-control-sm" /></div>
+      <Skeleton className="h-11 w-80 rounded-control" />
     </div>
   );
-  return <div aria-hidden className="grid gap-6">{block(1)}{block(5)}</div>;
+  const block = (key: string, rows: number) => (
+    <div key={key} className="rounded-surface bg-card px-surface pt-surface pb-2">
+      <Skeleton className="mb-3 h-5 w-28" />
+      {Array.from({ length: rows }, (_, index) => row(`${key}-${index}`))}
+    </div>
+  );
+  return (
+    <div aria-hidden className="grid gap-6">
+      {block("core", 1)}
+      {block("performance", 5)}
+    </div>
+  );
+}
+
+/** Fields: one list, its column heads, then About, Personal and Job with their rows. */
+export function FieldsSkeleton() {
+  const band = (key: string, rows: number) => (
+    <div key={key}>
+      <div className="flex h-10 items-center border-y border-border bg-inlay px-surface"><Skeleton className="h-3.5 w-20" /></div>
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="grid h-14 grid-cols-[minmax(0,1fr)_170px_170px_88px_40px] items-center gap-4 border-t border-border px-surface first:border-t-0">
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="h-control-sm rounded-control" />
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-5 w-9 rounded-full" />
+          <span />
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div aria-hidden className="overflow-hidden rounded-surface bg-card">
+      <div className="flex h-12 items-center px-surface"><Skeleton className="h-3.5 w-16" /></div>
+      {band("about", 3)}
+      {band("personal", 4)}
+      {band("job", 1)}
+    </div>
+  );
+}
+
+/** Change history: the search and filters on top, then days of entries. */
+export function ChangeHistorySkeleton() {
+  const day = (key: string, rows: number) => (
+    <div key={key}>
+      <div className="flex h-10 items-center border-y border-border bg-inlay px-surface"><Skeleton className="h-3.5 w-20" /></div>
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="flex items-center gap-3 border-t border-border px-surface py-4 first:border-t-0">
+          <Skeleton className="h-3.5 w-12" />
+          <Skeleton className="size-9 rounded-full" />
+          <div className="grid flex-1 gap-2"><Skeleton className="h-4 w-80" /><Skeleton className="h-3.5 w-48" /></div>
+          <Skeleton className="h-3.5 w-24" />
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div aria-hidden className="overflow-hidden rounded-surface bg-card">
+      <div className="flex items-center gap-2 px-surface py-4">
+        <Skeleton className="h-control flex-1 rounded-control" />
+        <Skeleton className="h-control w-48 rounded-control" />
+        <Skeleton className="h-control w-48 rounded-control" />
+      </div>
+      {day("today", 3)}
+      {day("earlier", 4)}
+    </div>
+  );
 }
 
 /** The shape a section loads in; sections not listed are the plain settings column. */
 export function sectionShape(id: string): SectionShape {
   if (id === "roles") return { width: "studio", body: <RolesTableSkeleton /> };
   if (id === "brand") return { width: "studio", body: <BrandStudioSkeleton /> };
-  if (id === "employee-fields") return { width: "studio" };
-  if (id === "sign-in") return { body: <SignInSkeleton />, bare: true };
+  if (id === "employee-fields") return { width: "wide", body: <FieldsSkeleton /> };
+  if (id === "sign-in") return { body: <SignInSkeleton /> };
   if (id === "approvals") return { width: "studio", body: <ApprovalsSkeleton /> };
   if (id === "ai") return { body: <AiSkeleton /> };
-  if (id === "notifications") return { body: <NotificationsSkeleton /> };
-  if (id === "change-history" || id === "checklists") return { width: "wide" };
+  if (id === "notifications") return { width: "wide", body: <NotificationsSkeleton /> };
+  if (id === "change-history") return { width: "wide", body: <ChangeHistorySkeleton /> };
+  if (id === "checklists") return { width: "wide" };
   return {};
 }

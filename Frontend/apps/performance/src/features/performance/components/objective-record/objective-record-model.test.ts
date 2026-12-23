@@ -96,7 +96,7 @@ describe("resolveSections", () => {
     const record = toObjectiveRecord(
       detail({ description: "Why it matters", children: [node({ id: "child-1" })] })
     );
-    expect(resolveSections(record)).toEqual(["details", "hero", "units", "description"]);
+    expect(resolveSections(record)).toEqual(["hero", "units", "description"]);
   });
 
   it("tells a person's goal through its story of updates", () => {

@@ -1,7 +1,13 @@
 {
   "auth": {
     "invitation": {
-      "loading": "Chargement de l’invitation"
+      "loading": "Chargement de l’invitation",
+      "team": {
+        "manager": "Votre manager",
+        "beside": "{count, plural, one {# personne} other {# personnes}} dans l'équipe de {name}",
+        "besideNoName": "{count, plural, one {# personne} other {# personnes}} dans votre équipe",
+        "reports": "{count, plural, one {# personne vous est rattachée} other {# personnes vous sont rattachées}}"
+      }
     },
     "signIn": {
       "title": "Connexion",
@@ -359,21 +365,20 @@
       "next": "Ensuite : {step}",
       "hide": "Masquer la mise en place",
       "done": "Fait",
-      "allDone": "Tout est fait",
       "steps": {
-        "company": "Votre logo et votre couleur",
+        "company": "Votre marque",
         "organization": "Votre organisation et vos collaborateurs",
         "invite": "Inviter vos collaborateurs",
-        "roles": "Qui fait quoi",
-        "performance": "Votre première année"
+        "roles": "Rôles"
       },
       "actions": {
         "company": "Personnaliser",
         "organization": "Les importer",
         "invite": "Inviter",
-        "roles": "Choisir les rôles",
-        "performance": "Préparer l’année"
-      }
+        "roles": "Choisir les rôles"
+      },
+      "ready": "{company} est prêt",
+      "home": "Retour à l’accueil"
     },
     "assistant": {
       "title": "Ask Fusion",
@@ -585,10 +590,11 @@
         "insights": "Analyses",
         "settings": "Paramètres",
         "goals": "Objectifs",
+        "yearSetup": "Configuration de l’année",
         "oneOnOnes": "1:1",
         "feedback": "Feedback",
         "reviews": "Évaluations",
-        "performanceTeam": "L'année de votre équipe"
+        "around": "Le tour de Fusion"
       }
     },
     "help": {
@@ -604,7 +610,73 @@
       "none": "Pas encore de visite pour vos pages.",
       "startOver": "Recommencer mes visites",
       "startedOver": "Vos visites recommencent",
-      "offerTours": "Proposer les visites sur les nouvelles pages"
+      "offerTours": "Proposer les visites sur les nouvelles pages",
+      "fusion": "Fusion"
+    },
+    "brandStudio": {
+      "notSaved": "Votre marque n'a pas été enregistrée. Réessayez.",
+      "leave": "Quitter sans enregistrer ? Vos modifications de marque seront perdues.",
+      "logo": "Logo",
+      "upload": "Importer",
+      "replace": "Remplacer",
+      "remove": "Retirer",
+      "name": "Nom de l'entreprise",
+      "nameTooShort": "Au moins 2 caractères",
+      "welcomeLine": "Phrase d'accueil",
+      "welcomeLinePlaceholder": "Ravis de vous revoir.",
+      "color": "Couleur",
+      "language": "Langue par défaut",
+      "previewInsights": "Analyses",
+      "previewSignIn": "Connexion",
+      "previewEmail": "E-mail d'invitation",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "discard": "Annuler",
+      "unsaved": "Modifications non enregistrées",
+      "placeIt": "Le placer",
+      "previewWelcome": "Bienvenue",
+      "customize": "Personnaliser",
+      "message": "Message de bienvenue",
+      "messagePlaceholder": "Ce que chaque nouvelle personne lit en premier : à quoi sert Fusion ici, et par où commencer.",
+      "sidebar": "Barre latérale",
+      "sidebarGraphite": "Graphite",
+      "sidebarTinted": "Teintée",
+      "sidebarFilled": "Votre couleur",
+      "cover": "Couverture",
+      "coverNone": "Fusion",
+      "coverBand": "Couleur",
+      "coverPhoto": "Photo",
+      "patternDots": "Points",
+      "patternLines": "Rayures",
+      "patternWaves": "Vagues",
+      "layoutBeside": "À côté",
+      "layoutBehind": "Par-dessus",
+      "coverUpload": "Importer une photo",
+      "coverReplace": "Remplacer",
+      "coverHint": "JPEG ou PNG",
+      "coverNeeded": "Importez une photo ou choisissez une autre couverture",
+      "coverNotRead": "Ce fichier n'est pas une photo JPEG ou PNG",
+      "signInHeadline": "Titre de connexion",
+      "joinHeading": "Titre de la page d'invitation",
+      "sender": "Nom de l'expéditeur",
+      "emailHeader": "Haut de l'e-mail",
+      "headerLeft": "Logo à gauche",
+      "headerCenter": "Centré",
+      "headerBand": "Bandeau de couleur",
+      "invitationSubject": "Objet",
+      "invitationHeading": "Titre",
+      "invitationIntro": "Message",
+      "invitationButton": "Bouton",
+      "footer": "Pied de page",
+      "resetWording": "Mots de Fusion",
+      "screens": "Écrans",
+      "done": "Terminé",
+      "coverForm": "Formulaire",
+      "tokenFirst": "Prénom",
+      "tokenCompany": "Entreprise",
+      "footerPlaceholder": "Votre adresse ou un contact d'aide",
+      "signInPage": "Connexion",
+      "joinPage": "Arrivée"
     }
   }
 }

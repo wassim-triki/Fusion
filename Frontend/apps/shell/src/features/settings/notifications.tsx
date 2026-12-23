@@ -1,166 +1,82 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronRight, Lock } from "@repo/ds/icons";
+import { Bell, Clapping, MessageSquare, Volume2 } from "@repo/ds/icons";
 import { useLocale, useTranslations } from "next-intl";
-import { ApiError, type FusionSettingsModuleKey, type NotificationGroupKey, type NotificationPreferenceGroup } from "@repo/api";
+import { ApiError, type FusionSettingsModuleKey, type NotificationGroupKey } from "@repo/api";
 import { useNotificationPreferences, useUpdateNotificationPreferences } from "@repo/api/query";
 import { useNotificationAlerts, type NotificationAlerts, PageFailure } from "@repo/auth";
 import { Button, cn, Switch } from "@repo/ds";
-import { FUSION_MODULE_ICONS, playChime, SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsSaved } from "@repo/ds/shell";
+import {
+  FUSION_MODULE_ICONS,
+  NotificationEmailChoice,
+  NotificationTopic,
+  playChime,
+  SettingsBlock,
+  SettingsPage,
+  SettingsSaved,
+  useNotificationGroupName,
+} from "@repo/ds/shell";
 
 /**
- * Each module serves its groups and lines from a fixed English catalogue with no codes for the lines (Performance's
- * NotificationPreferenceCatalog, Core HR's notification feed). The screen names them from its own catalogue: groups by
- * key, summaries and lines by the server's English. Anything the catalogue doesn't know yet is shown as the server sent it.
- */
-const SUMMARIES: Record<string, string> = {
-  "Your plan approved or returned, updates asked of you, development goals added": "plansAndGoals",
-  "Plans waiting for your decision, your plan approved or returned, objectives at risk on your team": "plansAndGoalsLeader",
-  "Your self-assessment opens, peer input asked of you, your review released": "reviews",
-  "Reviews to write, peers to approve, your own review": "reviewsLeader",
-  "A 1:1 started or moved, actions assigned to you": "oneOnOnes",
-  "Feedback and praise you receive, requests for your feedback": "feedback",
-  "Feedback and praise for you and your team, requests and answers": "feedbackLeader",
-  "Something of yours is due soon or late": "deadlines",
-  "Your manager, your job, your team": "teamAndJob",
-};
-
-const LINES: Record<string, string> = {
-  "A review of yours is due tomorrow or late": "reminder",
-  "Plans waiting for your decision": "plansWaiting",
-  "Objectives at risk on your team": "objectivesAtRisk",
-  "Answers to the updates you asked for": "updateAnswers",
-  "Your plan approved or returned": "planApprovedOrReturned",
-  "Updates asked of you": "updatesAsked",
-  "Development goals added to your plan": "developmentGoals",
-  "A review to write opens": "reviewToWrite",
-  "Someone submitted their self-assessment": "selfAssessmentSubmitted",
-  "Peers to approve": "peersToApprove",
-  "Someone acknowledged their review": "reviewAcknowledged",
-  "A rating you gave kept or changed in calibration": "calibration",
-  "Your self-assessment opens, your peers approved, your review released": "ownReview",
-  "Peer input asked of you, a peer declined, a due date moved": "peerInput",
-  "A 1:1 started or moved": "oneOnOneMoved",
-  "Actions assigned to you": "actionsAssigned",
-  "Feedback and praise for your team": "teamFeedback",
-  "Feedback and praise you receive": "feedbackReceived",
-  "Requests for your feedback": "feedbackRequests",
-  "Answers to your requests": "requestAnswers",
-  "Your manager changes": "managerChanges",
-  "A change to your job": "jobChange",
-  "Someone joins or leaves your team": "teamChanges",
-};
-
-type NotificationsT = ReturnType<typeof useTranslations<"settings.notifications">>;
-
-/** A catalogue line when the server's words are known, else the words as sent. */
-function known(t: NotificationsT, group: "groups" | "summaries" | "lines", key: string | undefined, sent: string): string {
-  const path = `${group}.${key}` as Parameters<NotificationsT>[0];
-  return key && t.has(path) ? t(path) : sent;
-}
-
-function Always() {
-  const t = useTranslations("settings.notifications");
-  return (
-    <span className="inline-flex items-center gap-1.5 type-meta font-semibold text-muted-foreground">
-      <Lock aria-hidden className="size-3.5" />
-      {t("always")}
-    </span>
-  );
-}
-
-function GroupRow({
-  group,
-  saving,
-  onEmailChange,
-}: {
-  group: NotificationPreferenceGroup;
-  saving: boolean;
-  onEmailChange: (email: boolean) => void;
-}) {
-  const t = useTranslations("settings.notifications");
-  const [open, setOpen] = useState(false);
-  const panelId = `notification-group-${group.key}`;
-  const label = known(t, "groups", group.key, group.label);
-  return (
-    <li className="border-b border-border last:border-b-0">
-      <div className="grid grid-cols-[minmax(0,1fr)_96px_104px] items-center gap-4 px-5 py-3.5">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((value) => !value)}
-          className="flex min-w-0 items-start gap-2.5 rounded-control text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronRight
-            aria-hidden
-            className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-150", open && "rotate-90")}
-          />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="type-label font-semibold text-foreground">{label}</span>
-            <span className="type-meta text-muted-foreground">
-              {open ? t("count", { count: group.count }) : known(t, "summaries", SUMMARIES[group.summary], group.summary)}
-            </span>
-          </span>
-        </button>
-        <span className="flex justify-center">
-          <Check aria-label={t("alwaysInFusion")} className="size-4 text-muted-foreground" />
-        </span>
-        <span className="flex justify-center">
-          {group.locked ? (
-            <Always />
-          ) : (
-            <Switch
-              aria-label={t("emailFor", { group: label })}
-              checked={group.email}
-              disabled={saving}
-              onCheckedChange={onEmailChange}
-            />
-          )}
-        </span>
-      </div>
-      {open ? (
-        <ul id={panelId} className="flex flex-col gap-1 px-5 pb-4 ps-[46px]">
-          {group.items.map((item) => (
-            <li key={item.label} className="grid grid-cols-[minmax(0,1fr)_104px] items-center gap-4 py-1.5">
-              <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-foreground/90">
-                {known(t, "lines", LINES[item.label], item.label)}
-                {item.team ? (
-                  <span className="rounded-control bg-inlay px-1.5 py-0.5 type-meta text-muted-foreground">{t("yourTeam")}</span>
-                ) : null}
-              </span>
-              <span className="flex justify-center">{item.always && !group.locked ? <Always /> : null}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </li>
-  );
-}
-
-/**
- * How a new notification shows up while Fusion is open: a pop-up, and a chime with it. Both live on the account, so
- * they follow the person to every device; each saves the moment it changes.
+ * How a new notification shows up while Fusion is open: a pop-up, and a chime with it, beside a small screen that
+ * plays what the person picked. Both live on the account, so they follow the person to every device; each saves
+ * the moment it changes.
  */
 function Alerts({ onSaved, onFailed }: { onSaved: () => void; onFailed: () => void }) {
   const t = useTranslations("settings.notifications.alerts");
   const { alerts, save, saving } = useNotificationAlerts();
+  const [played, setPlayed] = useState(0);
+  const play = (next: NotificationAlerts) => {
+    setPlayed((count) => count + 1);
+    if (next.sound) playChime();
+  };
   const change = (next: Partial<NotificationAlerts>) => {
+    play({ ...alerts, ...next });
     save(next).then(onSaved, onFailed);
   };
   return (
-    <SettingsRows>
-      <SettingsRow label={t("popups")} description={t("popupsDescription")}>
-        <Switch aria-label={t("popups")} checked={alerts.popups} disabled={saving} onCheckedChange={(popups) => change({ popups })} />
-      </SettingsRow>
-      <SettingsRow label={t("sound")} description={t("soundDescription")}>
-        <Button variant="ghost" size="sm" onClick={playChime}>
-          {t("play")}
-        </Button>
-        <Switch aria-label={t("sound")} checked={alerts.sound} disabled={saving} onCheckedChange={(sound) => change({ sound })} />
-      </SettingsRow>
-    </SettingsRows>
+    <SettingsBlock title={t("title")}>
+      <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+        <div className="grid gap-3">
+          <label className="flex items-center gap-3">
+            <span aria-hidden className="grid size-8 place-items-center rounded-detail bg-kind-goal/15 text-kind-goal">
+              <MessageSquare className="size-4" />
+            </span>
+            <span className="flex-1 type-label font-semibold text-foreground">{t("popups")}</span>
+            <Switch aria-label={t("popups")} checked={alerts.popups} disabled={saving} onCheckedChange={(popups) => change({ popups })} />
+          </label>
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="grid size-8 place-items-center rounded-detail bg-kind-meeting/15 text-kind-meeting">
+              <Volume2 className="size-4" />
+            </span>
+            <span className="flex-1 type-label font-semibold text-foreground">{t("sound")}</span>
+            <Button variant="ghost" size="sm" disabled={!alerts.sound} onClick={() => play(alerts)}>
+              {t("play")}
+            </Button>
+            <Switch aria-label={t("sound")} checked={alerts.sound} disabled={saving} onCheckedChange={(sound) => change({ sound })} />
+          </div>
+        </div>
+        <div aria-hidden className="relative h-36 overflow-hidden rounded-surface bg-background ring-1 ring-border ring-inset">
+          <span className="absolute end-3 top-3 grid size-8 place-items-center text-muted-foreground">
+            <Bell key={played} className={cn("size-4 origin-[50%_8%]", played > 0 && "animate-bell-swing")} />
+          </span>
+          {alerts.popups ? (
+            <span
+              key={played}
+              className="absolute end-3 bottom-3 flex w-60 animate-in items-center gap-2.5 rounded-surface bg-popover p-2.5 shadow-overlay fade-in-0 slide-in-from-bottom-3 duration-(--duration-reveal)"
+            >
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-kind-praise/15 text-kind-praise">
+                <Clapping className="size-3.5" />
+              </span>
+              <span className="type-meta text-foreground">{t("sample")}</span>
+            </span>
+          ) : (
+            <span className="absolute inset-0 grid place-items-center type-meta text-muted-foreground">{t("bellOnly")}</span>
+          )}
+        </div>
+      </div>
+    </SettingsBlock>
   );
 }
 
@@ -183,6 +99,7 @@ function ModuleNotifications({
   onSaved: () => void;
 }) {
   const t = useTranslations("settings.notifications");
+  const groupName = useNotificationGroupName();
   const update = useUpdateNotificationPreferences(module);
   const [failed, setFailed] = useState(false);
   const data = preferences.data;
@@ -222,23 +139,27 @@ function ModuleNotifications({
           {t("notSaved")}
         </p>
       ) : null}
-      <div className="-mx-5 -mb-5 overflow-hidden border-t border-border">
-        <div className="grid grid-cols-[minmax(0,1fr)_96px_104px] gap-4 border-b border-border bg-inlay px-5 py-2.5 type-meta font-semibold text-muted-foreground">
-          <span>{t("about")}</span>
-          <span className="text-center">{t("inFusion")}</span>
-          <span className="text-center">{t("email")}</span>
-        </div>
-        <ul>
-          {data.groups.map((group) => (
-            <GroupRow
+      <ul className="-mt-2">
+        {data.groups.map((group) => {
+          const name = groupName(group.key, group.label);
+          return (
+            <NotificationTopic
               key={group.key}
-              group={group}
-              saving={update.isPending}
-              onEmailChange={(email) => changeEmail(group.key, email)}
+              groupKey={group.key}
+              name={name}
+              choice={
+                <NotificationEmailChoice
+                  name={name}
+                  email={group.email}
+                  locked={group.locked}
+                  disabled={update.isPending}
+                  onChange={(email) => changeEmail(group.key, email)}
+                />
+              }
             />
-          ))}
-        </ul>
-      </div>
+          );
+        })}
+      </ul>
     </SettingsBlock>
   );
 }
@@ -246,9 +167,9 @@ function ModuleNotifications({
 const isUnavailable = (error: unknown) => error instanceof ApiError && error.status === 403;
 
 /**
- * Settings › Notifications: pop-ups and their chime, then what each module tells the person, always in Fusion, and by
- * email per group. A module that tells the person nothing (403) shows no block. Groups the company requires show a lock.
- * Each choice saves the moment it changes.
+ * Settings › Notifications (B-808): pop-ups and their chime with a preview, then each module's topics, each with one
+ * notification of its kind and the person's choice: Fusion only, or Fusion and email. A module that tells the person
+ * nothing (403) shows no block; a topic the company always emails shows a lock. Each choice saves the moment it changes.
  */
 export function Notifications() {
   const t = useTranslations("settings.notifications");

@@ -32,7 +32,7 @@ public sealed record RoleSummaryDto(
     uint Version,
     DateTime? UpdatedAt);
 
-public sealed record RoleChangeDto(DateTime At, string ActorName, string RoleName);
+public sealed record RoleChangeDto(DateTime At, string ActorName);
 
 public sealed record RolesOverviewDto(
     IReadOnlyList<RoleAreaDto> Areas,

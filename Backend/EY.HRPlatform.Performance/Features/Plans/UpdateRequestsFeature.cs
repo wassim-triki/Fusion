@@ -86,10 +86,11 @@ public static class UpdateRequests
 
     /// <summary>
     /// Runs inside the progress transaction: a check-in on an objective satisfies the open request on that
-    /// objective and the open request on its plan, when they were made before it, and tells each requester.
+    /// objective and the open request on its plan, when they were made before it, and tells each requester, except
+    /// <paramref name="hearsRisk"/>, who hears from the same update that the goal is at risk.
     /// </summary>
     public static async Task SatisfyAsync(PerformanceDbContext db, IPerformanceAudit audit, IPerformanceNotifications notifications,
-        EmployeePlan plan, Objective objective, ProgressUpdate update, CancellationToken token)
+        EmployeePlan plan, Objective objective, ProgressUpdate update, Guid? hearsRisk, CancellationToken token)
     {
         var open = await db.UpdateRequests.Where(r => r.PlanId == plan.Id && r.State == UpdateRequestState.Open
             && (r.ObjectiveId == objective.Id || r.ObjectiveId == null)).ToListAsync(token);
@@ -97,8 +98,9 @@ public static class UpdateRequests
         {
             audit.Record(request.TenantId, "UpdateRequest", request.Id, request.CycleId, PerformanceAuditActions.UpdateRequestSatisfied,
                 new { before = UpdateRequestState.Open.ToString(), after = request.State.ToString(), progressUpdateId = update.Id });
-            notifications.EnqueueUpdateRequestAnswered(request, plan.EmployeeDisplayName,
-                request.ObjectiveId is null ? null : objective.Title);
+            if (request.RequestedByEmployeeId != hearsRisk)
+                notifications.EnqueueUpdateRequestAnswered(request, plan.EmployeeDisplayName,
+                    request.ObjectiveId is null ? null : objective.Title);
         }
     }
 

@@ -1,9 +1,7 @@
 {
-  "meta": "{people, plural, one {# person} other {# people}} in {units}{open, plural, =0 {} one {, # open role} other {, # open roles}}",
   "views": {
     "label": "View",
     "aroundYou": "Around you",
-    "aroundName": "Around {name}",
     "company": "Whole company"
   },
   "search": {
@@ -12,10 +10,10 @@
     "searching": "Searching…"
   },
   "lens": {
-    "label": "Colour by",
+    "label": "Colour",
     "division": "Division",
     "location": "Place",
-    "none": "Nothing",
+    "none": "No colour",
     "leadership": "Leadership",
     "filter": "Show only {label}",
     "tenure": "Tenure",
@@ -44,50 +42,49 @@
   "card": {
     "you": "You",
     "new": "New",
-    "since": "since {year}",
-    "team": "<b>{direct}</b> direct",
-    "teamAll": "<b>{direct}</b> direct, <b>{total}</b> in all",
-    "copyEmail": "Copy work email",
+    "since": "Since {year}",
     "copied": "Work email copied",
-    "drag": "Drag onto a new manager",
+    "drag": "Drag onto another team",
     "showTeam": "Show team",
     "foldTeam": "Fold team",
     "more": "{count, plural, one {# more person} other {# more people}}",
-    "moreDetail": "Outside your part of the chart",
-    "dotted": "Dotted line to {name}",
     "join": "Joins {date}",
     "leave": "Leaves {date}",
     "move": "Moves {date}",
-    "open": ", <b>{count}</b> open",
     "moreLoad": "Show them",
-    "loadingTeam": "Loading the team"
+    "loadingTeam": "Loading the team",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "openRoles": "{count, plural, one {# open role} other {# open roles}}",
+    "moveHere": "Move here",
+    "teamFailed": "Didn't load. Try again",
+    "waiting": "Waiting for approval",
+    "waitingFor": "Waiting for {name}",
+    "onLeave": "On leave, back {date}",
+    "onLeaveOpen": "On leave",
+    "restOf": "{count, plural, one {# more person} other {# more people}}"
   },
   "panel": {
     "close": "Close",
-    "unit": "Unit",
-    "manager": "Manager",
-    "top": "Top of the company",
-    "dotted": "Dotted line",
-    "team": "Team",
-    "teamCount": "{direct} direct",
-    "teamCountAll": "{direct} direct, {total} in all",
-    "noReports": "No reports",
-    "location": "Place",
-    "since": "Here since",
-    "email": "Work email",
-    "joined": "Joined in {year}",
-    "centre": "Centre here",
+    "since": "Here since {year}",
     "openProfile": "Open profile",
-    "upcoming": {
-      "join": "Joins on {date}",
-      "leave": "Last day {date}",
-      "move": "Reports to {manager} from {date}"
-    },
-    "addRole": "Add open role",
+    "addRole": "Add an open role",
     "invite": "Invite {name} to Fusion",
     "invited": "{name} is invited to Fusion",
     "notInvited": "{name} wasn't invited. Try again from People.",
-    "notInFusion": "Not invited yet"
+    "more": "More",
+    "around": "Centre the chart on {name}",
+    "reportsTo": "Reports to",
+    "alsoReportsTo": "Also reports to",
+    "leads": "Leads {count, plural, one {# person} other {# people}}",
+    "leadsAll": "Leads {count, plural, one {# person} other {# people}}, {direct} directly",
+    "worksWith": "Works with",
+    "unitIn": "{unit}, in {division}",
+    "movesTo": "Moves to {name}'s team",
+    "waiting": "Waiting for approval",
+    "waitingFor": "Waiting for {name}",
+    "seeDay": "See that day",
+    "copyEmail": "Copy work email",
+    "restOfTeam": "{count, plural, one {# more person} other {# more people}}"
   },
   "states": {
     "empty": "No one is on the chart yet.",
@@ -102,25 +99,20 @@
       "description": "Your company shows it to managers and HR only."
     }
   },
-  "showInChart": "Show in org chart",
   "role": {
-    "hiring": "Hiring",
-    "hiringFrom": "Hiring · from {date}",
     "onHold": "On hold",
     "kind": "Open role",
     "new": "New open role",
     "untitled": "New role",
     "inTeam": "In {name}'s team",
     "close": "Close",
-    "team": "Team",
-    "targetStart": "Target start",
-    "noStart": "Not set",
     "edit": "Edit open role",
     "jobTitle": "Job title",
     "reportsTo": "Reports to",
     "unit": "Unit",
     "optional": "Optional",
     "clear": "Clear",
+    "targetStart": "Target start date",
     "pickDate": "Pick a date",
     "statusLabel": "Status",
     "status": {
@@ -146,12 +138,9 @@
     "failed": "The open role wasn't saved.",
     "place": "Place",
     "starts": "Starts in the role",
-    "filledBy": "Filled by"
-  },
-  "levelCount": {
-    "Division": "{count, plural, =0 {no divisions} one {# division} other {# divisions}}",
-    "Department": "{count, plural, =0 {no departments} one {# department} other {# departments}}",
-    "Unit": "{count, plural, =0 {no units} one {# unit} other {# units}}"
+    "filledBy": "Filled by",
+    "openFrom": "Open from {date}",
+    "willReportTo": "Will report to"
   },
   "dock": {
     "label": "Who to show",
@@ -159,7 +148,9 @@
     "joining": "Joining soon",
     "leave": "On leave",
     "roles": "Open roles",
-    "uninvited": "Not invited yet",
-    "dropHere": "Drop to move under {name}"
+    "uninvited": "Not invited yet"
+  },
+  "hand": {
+    "to": "To {name}"
   }
 }

@@ -12,7 +12,8 @@ const UNLINKED = new Set(["rounds", "peer-requests", "requests"]);
 
 /**
  * Performance's place in the top bar (D-119): Performance › Reviews › Mariam Gharbi. A record's page registers its
- * name for its id (`useBreadcrumbLabel`); the year a page looks at is never a crumb, and neither is `cycles/{id}`.
+ * name for its id (`useBreadcrumbLabel`); the year a page looks at is never a crumb, and neither is `cycles/{id}`. Calibration
+ * hangs straight off the year it is opened from.
  */
 export function PerformanceBreadcrumb() {
   const pathname = (usePathname() ?? "").replace(/^\/performance/, "") || "/";
@@ -43,7 +44,7 @@ export function PerformanceBreadcrumb() {
       navItems={pages.items}
       overrides={overrides}
       unlinked={UNLINKED}
-      hidden={(segment, index, all) => segment === "cycles" || all[index - 1] === "cycles"}
+      hidden={(segment, index, all) => segment === "cycles" || all[index - 1] === "cycles" || (all.at(-1) === "calibration" && index < all.length - 1)}
       // The Year page is Performance's front page; a goal or a plan sits under Goals.
       buildHref={(href) => (href === "/year" ? "/" : /^\/cycles\/[^/]+\/(objectives|plans)$/.test(href) ? "/goals" : href)}
     />

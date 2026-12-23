@@ -28,8 +28,8 @@ interface Row {
 
 /**
  * The whole round in one table (D-71, D-186): a row per manager, a column per level, the round's spread as the column
- * heads and each row's average against everyone's; the reviews to look at sit as counts in their cell and open on the
- * desk. The same table by goals' grade puts each rating against what the goals came out at.
+ * heads and each row's average beside its name, against the company's; the ratings to check sit as counts in their cell and
+ * open there. The same table by goals reached puts each rating against them, marking only those that don't match.
  */
 export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpen: (reviewId: string) => void }) {
   const t = useTranslations("calibration.Round");
@@ -46,14 +46,15 @@ export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpe
   const rows: Row[] = by === "manager" ? managerRows(data, t("smallTeams", { min: SMALL_TEAM })) : data.goals.map((g) => ({
     key: g.band, label: t(`band.${g.band}`), face: null, people: g.levels.reduce((a, b) => a + b, 0), levels: g.levels,
     average: averageOf(g.levels, levels.map((l) => l.value)),
-    cards: data.flagged.filter((c) => bandOf(c.where.grade) === g.band),
+    cards: data.flagged.filter((c) => c.flag.kind === "goals" && bandOf(c.where.grade) === g.band),
   }));
   const ranked = rows.filter((r) => r.face);
-  const title = by === "goals"
-    ? (data.flagged.some((c) => c.flag.kind === "goals") ? t("goalsTitle", { count: data.flagged.filter((c) => c.flag.kind === "goals").length }) : t("goalsPlain"))
-    : ranked.length >= 4 ? t("managersTitle", { low: firstName(ranked.at(-1)!.label), low2: firstName(ranked.at(-2)!.label), high: firstName(ranked[0]!.label), high2: firstName(ranked[1]!.label) })
-      : ranked.length >= 2 ? t("managersTitleTwo", { low: firstName(ranked.at(-1)!.label), high: firstName(ranked[0]!.label) })
-        : t("managersPlain");
+  const [top, bottom] = [ranked[0], ranked.at(-1)];
+  const mismatched = data.flagged.filter((c) => c.flag.kind === "goals").length;
+  const title = by === "goals" ? (mismatched ? t("goalsTitle", { count: mismatched }) : t("goalsPlain"))
+    : top && bottom && words.one.format(top.average!) !== words.one.format(bottom.average!)
+      ? t("managersTitle", { high: firstName(top.label), highAverage: words.one.format(top.average!), low: firstName(bottom.label), lowAverage: words.one.format(bottom.average!) })
+      : t("managersPlain");
 
   // Folding keeps a long list readable: the rows that say something (far from everyone's, or with reviews to look at) stay.
   const foldable = by === "manager" && everyone !== null && rows.length > FOLD_PAST
@@ -62,7 +63,7 @@ export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpe
   const shown = unfolded ? rows : rows.filter((r) => !foldable.includes(r));
   const above = shown.filter((r) => r.face && r.average !== null && everyone !== null && r.average >= everyone);
   const rest = shown.filter((r) => !above.includes(r));
-  const columns = { gridTemplateColumns: `minmax(180px, 240px) repeat(${n}, minmax(56px, 1fr)) minmax(120px, 160px)` };
+  const columns = { gridTemplateColumns: `minmax(180px, 220px) minmax(150px, 180px) repeat(${n}, minmax(56px, 1fr)) 64px` };
 
   const flaggedAt = (row: Row, value: number) => row.cards.filter((c) => !c.decision && c.rating === value);
   const line = (row: Row) => {
@@ -76,14 +77,24 @@ export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpe
               expandable && "hover:bg-inlay", open && "bg-inlay")}>
             {row.face ? <PersonInitials name={row.face.name} id={row.face.id} size="xs" /> : null}
             <b className="min-w-0 flex-1 truncate type-label text-foreground" title={row.label}>{row.label}</b>
-            <span className="shrink-0 type-label tabular-nums text-foreground">{row.people}</span>
           </button>
+          <div className="flex items-center gap-3 pe-4">
+            {row.average !== null ? (
+              <>
+                <b className="w-8 shrink-0 type-subsection-title tabular-nums text-foreground">{words.one.format(row.average)}</b>
+                <span aria-hidden className="relative h-0.5 flex-1 rounded-full bg-border">
+                  {everyone !== null ? <i className="absolute -top-[7px] h-4 w-0.5 rounded-full bg-muted-foreground/60" style={{ insetInlineStart: pos(everyone, levels[0]!.value, n) }} /> : null}
+                  <i className="absolute -top-[5px] size-3 -translate-x-1/2 rounded-full bg-primary rtl:translate-x-1/2" style={{ insetInlineStart: pos(row.average, levels[0]!.value, n) }} />
+                </span>
+              </>
+            ) : null}
+          </div>
           {row.levels.map((count, i) => {
             const share = row.people ? count / row.people : 0;
             const flagged = flaggedAt(row, levels[i]!.value);
             return (
               <div key={levels[i]!.value} className="relative grid min-h-10 place-items-center rounded-nested type-subsection-title tabular-nums transition-colors"
-                style={{ background: `color-mix(in oklab, var(--primary) ${Math.round(share * 72)}%, var(--inlay))`, color: share > 0.45 ? "var(--primary-foreground)" : undefined }}>
+                style={{ background: `color-mix(in oklab, var(--primary) ${Math.round(share * 72)}%, var(--inlay))`, color: share > 0.7 ? "var(--primary-foreground)" : undefined }}>
                 <span aria-label={t("cell", { count, level: levels[i]!.label })}>{count || ""}</span>
                 {flagged.length ? (
                   <button type="button" onClick={() => onOpen(flagged[0]!.reviewId)} title={t("toLookAt", { count: flagged.length })}
@@ -94,20 +105,10 @@ export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpe
               </div>
             );
           })}
-          <div className="flex items-center gap-2.5 ps-2">
-            {row.average !== null ? (
-              <>
-                <span aria-hidden className="relative h-0.5 flex-1 rounded-full bg-border">
-                  {everyone !== null ? <i className="absolute -top-[7px] h-4 w-0.5 rounded-full bg-muted-foreground/60" style={{ insetInlineStart: pos(everyone, levels[0]!.value, n) }} /> : null}
-                  <i className="absolute -top-[5px] size-3 -translate-x-1/2 rounded-full bg-primary rtl:translate-x-1/2" style={{ insetInlineStart: pos(row.average, levels[0]!.value, n) }} />
-                </span>
-                <b className="w-8 shrink-0 type-label tabular-nums text-foreground">{words.one.format(row.average)}</b>
-              </>
-            ) : null}
-          </div>
+          <span className="self-center text-center type-label tabular-nums text-foreground">{row.people}</span>
         </div>
         {open ? (
-          <div className="grid gap-1 py-1 ps-6" style={{ gridColumn: `1 / span ${n + 2}` }}>
+          <div className="grid gap-1 py-1 ps-6" style={{ gridColumn: "1 / -1" }}>
             {row.cards.map((card) => (
               <button key={card.reviewId} type="button" onClick={() => onOpen(card.reviewId)}
                 className="flex items-center gap-3 rounded-control px-3 py-2 text-start hover:bg-inlay/60">
@@ -127,7 +128,7 @@ export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpe
   return (
     <section className="grid gap-5 rounded-surface bg-card p-surface">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="type-page-title text-foreground">{title}</h2>
+        <h2 className="type-section-title text-foreground">{title}</h2>
         <Segmented value={by} onChange={(v) => { setBy(v as "manager" | "goals"); setOpenRow(null); }} label={t("rows")}
           options={[{ value: "manager", label: t("byManager") }, { value: "goals", label: t("byGoals") }]} />
       </div>
@@ -137,6 +138,7 @@ export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpe
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
           <div role="table" aria-label={by === "manager" ? t("byManager") : t("byGoals")} className="grid min-w-[860px] items-stretch gap-1.5" style={columns}>
             <span className="self-end px-2.5 pb-1 type-label text-foreground">{by === "manager" ? t("managers", { count: ranked.length }) : t("people", { count: spread.reduce((a, b) => a + b, 0) })}</span>
+            <span className="self-end pb-1 type-label text-foreground">{t("average")}</span>
             {levels.map((l, i) => (
               <div key={l.value} className="grid content-end justify-items-center gap-1 pb-1">
                 <b className="type-label tabular-nums text-foreground">{spread[i]}</b>
@@ -144,11 +146,11 @@ export function CalibrationRound({ data, onOpen }: { data: CalibrationDto; onOpe
                 <span className="text-center type-meta leading-tight text-foreground">{l.label}</span>
               </div>
             ))}
-            <span className="self-end pb-1 text-center type-meta text-foreground">{t("average")}</span>
+            <span className="self-end pb-1 text-center type-meta text-foreground">{t("rated")}</span>
 
             {above.map(line)}
             {by === "manager" && everyone !== null ? (
-              <div className="flex items-center gap-3 py-1.5" style={{ gridColumn: `1 / span ${n + 2}` }}>
+              <div className="flex items-center gap-3 py-1.5" style={{ gridColumn: "1 / -1" }}>
                 <i aria-hidden className="h-px flex-1 bg-muted-foreground/40" />
                 {foldable.length ? (
                   <button type="button" aria-expanded={unfolded} onClick={() => setUnfolded((v) => !v)} className="flex items-center gap-1.5 type-label text-foreground hover:text-primary-ink">

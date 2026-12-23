@@ -38,6 +38,9 @@
     "headcountSame": "<em>{count}</em> personnes travaillent ici, autant qu’à la fin de {period}.",
     "headcountThen": "<em>{count}</em> personnes travaillaient ici à la fin de {period}.",
     "headcountOn": "<em>{count}</em> personnes travaillaient ici le {date}.",
+    "rated": "{count, plural, one {<em>#</em> personne a été évaluée} other {<em>#</em> personnes ont été évaluées}} {ratings}.",
+    "haveResult": "{count, plural, one {<em>#</em> personne a son résultat.} other {<em>#</em> personnes ont leur résultat.}}",
+    "matching": "{count, plural, one {<em>#</em> personne correspond} other {<em>#</em> personnes correspondent}} à ces filtres.",
     "flows": "{left, plural, one {<em>#</em> personne est partie} other {<em>#</em> personnes sont parties}} en {period}, et {joined} sont arrivées.",
     "turnoverNone": "Personne à compter en {period}.",
     "turnoverIn": "<em>{rate}</em> des personnes sont parties en {period}.",
@@ -73,7 +76,7 @@
     "manager": "Évaluation du manager",
     "calibration": "Calibrage",
     "ready": "Prêt à publier",
-    "released": "Publié"
+    "released": "Terminée"
   },
   "field": {
     "name": "Nom",
@@ -87,7 +90,9 @@
     "manager": "Manager",
     "employment-type": "Type de contrat",
     "event": "Arrivée ou départ",
-    "on": "Le"
+    "on": "Date d’arrivée ou de départ",
+    "rating": "Note",
+    "review": "Évaluation"
   },
   "interval": {
     "month": "Mois",

@@ -12,10 +12,13 @@
     "developmentUnavailable": "Development didn't load",
     "noDevelopmentGoalsYet": "No development goals yet",
     "addAGoal": "Add a goal",
-    "development": "Development",
+    "development": "How you'll grow",
     "addGoal": "Add goal"
   },
   "GoalCard": {
+    "start": "Start",
+    "markDone": "Mark as done",
+    "builds": "Builds <b>{name}</b>",
     "by": "By {targetDate}",
     "fromLastCycle": "From last year",
     "carriedTo": "Carried to {carriedToCycleName}",

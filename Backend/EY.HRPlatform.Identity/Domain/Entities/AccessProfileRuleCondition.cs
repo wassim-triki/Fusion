@@ -2,22 +2,21 @@ using EY.HRPlatform.SharedKernel.Multitenancy;
 
 namespace EY.HRPlatform.Identity.Domain.Entities;
 
-/// <summary>What a role's rule can look at. Department and unit match the person's unit or any unit above it.</summary>
+/// <summary>What a role's rule can look at. A unit matches the person's unit or any unit above it, at any level.</summary>
 public static class AccessProfileRuleKinds
 {
-    public const string Department = "department";
     public const string Job = "job";
     public const string Place = "place";
     public const string Unit = "unit";
 
-    public static readonly IReadOnlyList<string> All = [Department, Job, Place, Unit];
+    public static readonly IReadOnlyList<string> All = [Job, Place, Unit];
 
     public static bool IsValid(string kind) => All.Contains(kind, StringComparer.Ordinal);
 }
 
 /// <summary>
 /// One value a role's rule accepts: a person matches a rule when, for every kind it names, they match one of
-/// its values (any of the departments, and any of the jobs, …). Values are Core HR ids, checked against the
+/// its values (any of the units, and any of the jobs, …). Values are Core HR ids, checked against the
 /// tenant when the rule is saved.
 /// </summary>
 public sealed class AccessProfileRuleCondition : ITenantEntity

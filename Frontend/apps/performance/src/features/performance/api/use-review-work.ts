@@ -75,6 +75,12 @@ export function usePeerCommands(reviewId: string) {
   };
 }
 
+/** Reminds several people of the self-review they still owe; one that fails fails the whole press, and pressing again is safe. */
+export function useRemindSelfReviews() {
+  const api = useReviewsApi();
+  return useReviewMutation((reviewIds: string[]) => Promise.all(reviewIds.map((id) => api.nudge(id, "self"))));
+}
+
 export function usePeerRequest(requestId: string | null) {
   const api = useReviewsApi();
   return useApiQuery(reviewQueryKeys.peerRequest(requestId ?? "none"), (signal) => api.getPeerRequest(requestId as string, signal), {

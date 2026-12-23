@@ -21,7 +21,7 @@ vi.mock("../../../api/use-conversations", () => ({
 vi.mock("@repo/auth", () => ({ useAuth: () => ({ user: { employeeId: "me" } }) }));
 vi.mock("../../../api/use-performance", () => ({ usePersonSummary: () => ({ data: undefined, isLoading: false, error: null }) }));
 vi.mock("@repo/api/query", () => ({ useReactToPraise: () => ({ mutate: vi.fn(), isLoading: false }), useCompanyValues: () => ({ data: [{ id: "v1", name: "Collaboration" }] }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@repo/performance-ui", async (original) => ({ ...(await original<object>()), RequestPanel: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/" }));
 

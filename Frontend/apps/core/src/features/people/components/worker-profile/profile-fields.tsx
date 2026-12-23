@@ -5,7 +5,7 @@ import { useState, type KeyboardEvent } from "react";
 import type { EmployeeProfileFieldDto } from "@repo/api";
 import { Badge, Button, Input } from "@repo/ds";
 import { X } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useRefusal } from "@/i18n/words";
 import { useUpdatePeopleField } from "../../api/use-people";
 
@@ -89,7 +89,7 @@ function ProfileField({ employeeKey, field }: { employeeKey: string; field: Empl
             />
           )}
           <div className="flex gap-2">
-            <Button writes type="submit" size="sm" disabled={update.isLoading}>{t("save")}</Button>
+            <Button pending={update.isLoading} writes type="submit" size="sm" disabled={update.isLoading}>{t("save")}</Button>
             <Button type="button" size="sm" variant="ghost" disabled={update.isLoading} onClick={() => setEditing(false)}>
               {t("cancel")}
             </Button>

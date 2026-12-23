@@ -1,7 +1,10 @@
 using EY.HRPlatform.Performance.Domain.Cycles;
+using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Domain.Objectives;
+using EY.HRPlatform.Performance.Domain.Population;
 using EY.HRPlatform.Performance.Features.Goals;
 using EY.HRPlatform.Performance.Infrastructure.Core;
+using EY.HRPlatform.Performance.Infrastructure.Notifications;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Models;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
@@ -96,10 +99,31 @@ public sealed class OrganizationalGoalsTests
     private static async Task<Result<GoalDetailDto>> PublishAsync(Fixture f, Guid objectiveId, GoalActorContext actor)
     {
         await using var db = f.Store.NewContext();
-        var result = await new PublishObjectiveHandler(db, f.Workforce, f.Store.Tenant, new TestPerformanceAudit(db))
+        var result = await new PublishObjectiveHandler(db, f.Workforce, f.Store.Tenant, new TestPerformanceAudit(db), new PerformanceNotifications(db))
             .Handle(new PublishObjectiveCommand(f.CycleId, objectiveId, actor), default);
         if (result.IsSuccess) await AuditAssertions.RecordedAsync(db, "Objective.Published", objectiveId, f.CycleId);
         return result;
+    }
+
+    [Fact]
+    public async Task Publishing_a_team_goal_tells_the_team_once_but_not_the_publisher_or_another_team()
+    {
+        var f = await ArrangeAsync(draftCycle: false);
+        var member = Guid.NewGuid();
+        await using (var db = f.Store.NewContext())
+        {
+            db.Participants.AddRange(
+                Participant.Create(f.Store.TenantId, f.CycleId, f.NourId, "Nour Lead", null, f.TalentPodId, "Talent Pod", null, null, false, CycleStart),
+                Participant.Create(f.Store.TenantId, f.CycleId, member, "Yasmine", null, f.TalentPodId, "Talent Pod", f.NourId, "Nour Lead", false, CycleStart),
+                Participant.Create(f.Store.TenantId, f.CycleId, f.OtherMemberId, "Delivery Owner", null, f.OtherUnitId, "Delivery Pod", null, null, false, CycleStart));
+            await db.SaveChangesAsync();
+        }
+        var goal = (await CreateAsync(f, DirectNumeric(f.TalentPodId, f.NourId, f.StrategicId), Manager(f.NourId))).Value.Node.Id;
+        Assert.True((await PublishAsync(f, goal, Manager(f.NourId))).IsSuccess);
+
+        await using var check = f.Store.NewContext();
+        var told = await check.Notifications.SingleAsync(n => n.Kind == PerformanceNotificationKind.TeamGoalPublished);
+        Assert.Equal((member, "Nour Lead", $"/performance/cycles/{f.CycleId}/objectives/{goal}"), (told.RecipientEmployeeId, told.ActorName, told.Href));
     }
 
     [Fact]

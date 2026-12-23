@@ -205,6 +205,7 @@ public sealed class CoreNotificationFeed(CoreHRDbContext db, TenantContext tenan
         [
             new("Your manager changes", false, false, 1),
             new("A change to your job", false, false, 1),
+            new("Leave recorded for you", false, false, 1),
         ];
         if (leadsPeople) items.Add(new("Someone joins or leaves your team", true, false, 2));
         const string key = CoreNotificationPreference.TeamAndJobChanges;

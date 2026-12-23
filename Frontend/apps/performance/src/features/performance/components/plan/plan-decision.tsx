@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ShieldCheck } from "@repo/ds/icons";
 import type { EmployeePlanDto } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";

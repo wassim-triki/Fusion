@@ -35,7 +35,8 @@ public sealed class WorkforceChangeService(
     // --- Job change -------------------------------------------------------------------------------
 
     public async Task<Result<WorkforceChange>> StageJobChangeAsync(
-        Employee subject, JobChangeRequest request, string actor, bool canManageEmployees, CancellationToken cancellationToken)
+        Employee subject, JobChangeRequest request, string actor, bool canManageEmployees, CancellationToken cancellationToken,
+        Guid? proposedBy = null)
     {
         var date = DateOnly.FromDateTime(request.EffectiveDate);
         var at = At(date);
@@ -205,7 +206,7 @@ public sealed class WorkforceChangeService(
 
         var change = WorkforceChangeRecorder.Record(
             dbContext, tenantContext.TenantId, subject.Id, WorkforceChangeKind.JobChange, date, request.Note, details, actor);
-        await notifications.StageAsync(change, details, cancellationToken);
+        await notifications.StageAsync(change, details, cancellationToken, proposedBy);
         return Result.Success(change);
     }
 
@@ -264,7 +265,7 @@ public sealed class WorkforceChangeService(
     }
 
     public async Task<Result<WorkforceChange>> StageEndEmploymentAsync(
-        Employee subject, EndEmploymentChangeRequest request, string actor, CancellationToken cancellationToken)
+        Employee subject, EndEmploymentChangeRequest request, string actor, CancellationToken cancellationToken, Guid? proposedBy = null)
     {
         var lastDay = DateOnly.FromDateTime(request.LastDay);
         var boundaryDate = lastDay.AddDays(1);
@@ -333,7 +334,7 @@ public sealed class WorkforceChangeService(
             Reason: reason.Value?.Label);
         var change = WorkforceChangeRecorder.Record(
             dbContext, tenantContext.TenantId, subject.Id, WorkforceChangeKind.EndEmployment, boundaryDate, request.Note, details, actor);
-        await notifications.StageAsync(change, details, cancellationToken);
+        await notifications.StageAsync(change, details, cancellationToken, proposedBy);
         await Checklists.ChecklistService.StageAsync(dbContext, tenantContext.TenantId, change, details, actor, cancellationToken);
         return Result.Success(change);
     }

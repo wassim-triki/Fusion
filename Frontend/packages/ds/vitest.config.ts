@@ -1,10 +1,12 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { fastTests } from "../../vitest.shared";
 
 export default defineConfig({
   plugins: [react()],
   test: {
+    ...fastTests(),
     globals: true,
     // Pure .ts tests run in node with no catalogues; components get a DOM and English by default.
     projects: [

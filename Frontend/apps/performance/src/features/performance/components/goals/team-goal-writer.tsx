@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useAuth } from "@repo/auth";
 import type { AlignmentMapNodeDto, CycleSummaryDto } from "@repo/api";
 import { cn } from "@repo/ds";

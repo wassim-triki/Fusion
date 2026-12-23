@@ -3,6 +3,7 @@
 // clock set to that moment, and stops at `until` (the build's real now), so nothing is written in the future.
 // Choices that vary between people (who is late, who is at risk, who rates high) are deterministic by employee index.
 import crypto from "node:crypto";
+import fs from "node:fs";
 import { as, clock } from "./client.mjs";
 import { COMPANY as FIRM, P } from "./company-data.mjs";
 
@@ -102,10 +103,10 @@ const hash = (...parts) => crypto.createHash("md5").update(parts.join(":")).dige
 // The three company goals Nadia sets on stage at 3.1.9 (B-738, B-741), word for word: three measures, three owners.
 // Each later copy carries them, so the audience meets the same goals in every chapter.
 export const COMPANY = [
-  { title: "Deliver every project on time", owner: "Rym Bouslama",
-    measurement: { method: "NumericTarget", baseline: 9, target: 0, unit: "late projects", direction: "Decrease", milestones: [] } },
-  { title: "Certify every site to ISO 45001", owner: "Wiem Chebil",
-    milestones: [["Audit every site against the standard", 20, 2], ["Train every site team", 30, 5], ["Run the internal audit", 20, 8], ["Pass the certification audit", 30, 11]] },
+  { title: "Win 20 new clients", owner: "Rym Bouslama",
+    measurement: { method: "NumericTarget", baseline: 0, target: 20, unit: "new clients", direction: "Increase", milestones: [] } },
+  { title: "Keep every site safe", owner: "Wiem Chebil",
+    milestones: [["Check every site", 20, 2], ["Train every team", 30, 5], ["Fix what we found", 20, 8], ["Pass the safety audit", 30, 11]] },
   { title: "Go paperless on every project", owner: "Riadh Ghanmi", measurement: { method: "ManualPercentage", milestones: [] } },
 ];
 /** A date some months into the year, never past its end (as the setup's idea dates its milestones). */
@@ -115,76 +116,136 @@ const monthsInto = (start, months, end) => {
   return ymd(d > end ? end : d);
 };
 // Each team's goal under a company goal (D-163), keyed by the team's unit and owned by its manager. Two teams have none:
-// the electrical team, whose lead is seconded to a client and left out of the year, and Industrial Plants.
+// Project Controls, whose manager is seconded to a client and left out of the year, and Industrial Plants.
 const num = (baseline, target, unit) => ({ method: "NumericTarget", baseline, target, unit, direction: target >= baseline ? "Increase" : "Decrease" });
 const manual = { method: "ManualPercentage" };
 const TEAM = {
-  "TMS-BLD-STR-T1": { title: "Cut design revisions after client review by 30%", parent: 0, measurement: num(20, 14, "revisions a quarter") },
-  "TMS-BLD-MEP-T1": { title: "Hand over every MEP design with its BIM model", parent: 0, measurement: manual, slips: true },
-  "TMS-COR-PPL-T1": { title: "Train every engineer on the paperless workflow", parent: 2, measurement: num(0, 100, "% trained") },
-  "TMS-BLD-STR-T2": { title: "No structural findings left open after a site inspection", parent: 1, measurement: num(6, 0, "open findings") },
-  "TMS-BLD-BIM-T1": { title: "Model every new building project in BIM from day one", parent: 0, measurement: num(40, 100, "% of projects") },
-  "TMS-BLD-BIM-T2": { title: "Get architecture packages approved at first submission", parent: 0, measurement: num(50, 80, "% approved first time") },
-  "TMS-INF-RDS-T1": { title: "Deliver the coastal road studies on the agreed dates", parent: 0, measurement: manual, slips: true },
-  "TMS-INF-RDS-T2": { title: "Inspect every bridge in our portfolio this year", parent: 1, measurement: num(0, 24, "bridges inspected") },
-  "TMS-INF-WAT-T1": { title: "Hand over the water treatment studies with no client rework", parent: 0, measurement: manual },
-  "TMS-INF-WAT-T2": { title: "File every environmental study within the permit window", parent: 0, measurement: num(70, 95, "% on time") },
-  "TMS-ENR-PWR-T1": { title: "Bring three solar plant designs to permit", parent: 0, measurement: num(0, 3, "designs at permit") },
-  "TMS-PRJ-PMO-T1": { title: "Report every project's cost and schedule each month", parent: 0, measurement: num(60, 100, "% of projects reported") },
-  "TMS-PRJ-SIT-T1": { title: "Audit every active site for safety each quarter", parent: 1, measurement: num(0, 100, "% of sites audited") },
-  "TMS-PRJ-SIT-T2": { title: "Close site safety findings in the south within two weeks", parent: 1, measurement: num(30, 14, "days to close") },
-  "TMS-COR-FIN-T1": { title: "Invoice every milestone within five days", parent: 0, measurement: num(12, 5, "days to invoice") },
-  "TMS-COR-BID-T1": { title: "Win one bid in three", parent: 0, measurement: num(20, 33, "% of bids won") },
-  "TMS-COR-IT-T1": { title: "Move every project's drawings to the shared model server", parent: 2, measurement: manual },
-  "TMS-COR-IT-T2": { title: "Train every site engineer on the new HSE procedure", parent: 1, measurement: num(0, 100, "% trained") },
+  "TMS-BLD-SWE-T1": { title: "Double the requests from our website", parent: 0, measurement: num(50, 100, "requests a month") },
+  "TMS-BLD-MEP-T1": { title: "Win the new hospital project", parent: 0, measurement: manual, slips: true },
+  "TMS-BLD-MEP-T2": { title: "Send every offer within a week", parent: 0, measurement: num(55, 95, "% of offers") },
+  "TMS-COR-PPL-T1": { title: "Train everyone on the paperless tools", parent: 2, measurement: num(0, 100, "% trained") },
+  "TMS-BLD-SWE-T2": { title: "Put every site form in the app", parent: 2, measurement: num(20, 100, "% of forms") },
+  "TMS-BLD-BIM-T1": { title: "Show every client their project in 3D", parent: 0, measurement: num(40, 100, "% of projects") },
+  "TMS-BLD-BIM-T2": { title: "Get our designs approved the first time", parent: 0, measurement: num(50, 80, "% approved first time") },
+  "TMS-INF-RDS-T1": { title: "Win the coastal road project", parent: 0, measurement: manual, slips: true },
+  "TMS-INF-RDS-T2": { title: "Inspect 24 bridges this year", parent: 1, measurement: num(0, 24, "bridges inspected") },
+  "TMS-INF-WAT-T1": { title: "Win back three past clients", parent: 0, measurement: num(0, 3, "clients") },
+  "TMS-INF-WAT-T2": { title: "Send every report without printing it", parent: 2, measurement: num(30, 95, "% of reports") },
+  "TMS-ENR-PWR-T1": { title: "Win three solar projects", parent: 0, measurement: num(0, 3, "projects") },
+  "TMS-PRJ-SIT-T1": { title: "Check every site every month", parent: 1, measurement: num(50, 100, "% of sites") },
+  "TMS-PRJ-SIT-T2": { title: "Fix every safety problem within a week", parent: 1, measurement: num(20, 7, "days to fix") },
+  "TMS-COR-FIN-T1": { title: "Send every invoice by email", parent: 2, measurement: num(40, 100, "% of invoices") },
+  "TMS-COR-BID-T1": { title: "Win one offer in three", parent: 0, measurement: num(20, 33, "% of offers won") },
+  "TMS-COR-IT-T1": { title: "Move every paper file online", parent: 2, measurement: manual },
+  "TMS-COR-IT-T2": { title: "Give every new colleague a safety day", parent: 1, measurement: num(0, 100, "% of new colleagues") },
 };
 const FIRST = [
-  ["Deliver my project's studies on schedule", 0, 100, "%"], ["Cut design check turnaround", 10, 5, "days"],
-  ["Raise client satisfaction on delivered studies", 70, 90, "CSAT"], ["Model every new project in BIM", 30, 90, "% of projects"],
-  ["Close the year's site safety findings", 0, 12, "findings"], ["Grow fees from repeat clients", 0, 15, "% growth"],
+  ["Finish my projects on time", 60, 95, "% on time"], ["Answer clients within a day", 50, 95, "% of messages"],
+  ["Raise client satisfaction", 70, 90, "out of 100"], ["Meet 12 possible clients", 0, 12, "clients"],
+  ["Visit every site I work on", 0, 20, "visits"], ["Fix mistakes the week they're found", 40, 95, "% of mistakes"],
 ];
-const SECOND = ["Improve the quality of design submissions", "Get site reports out the same week", "Document the team's calculation templates",
-  "Shorten internal design checks", "Give clients estimates they can rely on", "Share one method with another team"];
-const THIRD = ["Deliver the hospital extension's structural package", "Move the team to the new BIM standard", "Finish the Eurocode refresher",
-  "Set up the site inspection app", "Roll out the new bid templates"];
-const MILESTONES = [["Plan agreed", 30, 75], ["First submission", 30, 180], ["Handover", 40, 300]];
+const SECOND = ["Help a new colleague settle in", "Write down how we do things", "Share what I learn with the team",
+  "Get my reports out the same week", "Give clients prices they can rely on", "Do one project with another team"];
+const THIRD = ["Finish the hospital design", "Organise the team's client day", "Write the guide for new colleagues",
+  "Prepare the new price list", "Lead a project from start to finish"];
+// The software teams write software (user 2026-12-22: "fitting goals ... just not overcomplicated, nor overly broad"). A goal
+// each under their team's, handed out in order so nobody on Karim's team shares one.
+const SOFTWARE_FIRST = {
+  "TMS-BLD-SWE-T1": [
+    ["Make every page load in under 2 seconds", 6, 2, "seconds"], ["Reply to every website request the same day", 40, 95, "% of requests"],
+    ["Show 20 finished projects on the website", 4, 20, "projects"], ["Make the website work well on phones", 30, 100, "% of pages"],
+    ["Offer the website in French and Arabic", 0, 100, "% of pages"], ["Test every page before it goes live", 40, 100, "% of pages"],
+    ["Keep the website online all year", 8, 1, "outages"], ["Get us on the first page of Google", 1, 10, "searches"],
+    ["Publish a client story every month", 0, 12, "stories"], ["Make the contact form shorter", 12, 5, "questions"],
+    ["Get 500 people on our newsletter", 80, 500, "subscribers"], ["Let clients book a call online", 0, 60, "% of calls"],
+    ["Cut spam from the contact form", 40, 5, "% of messages"], ["Refresh every photo on the website", 0, 100, "% of photos"],
+  ],
+  "TMS-BLD-SWE-T2": [
+    ["Fix every reported bug within a week", 40, 90, "% of bugs"], ["Make the site app work without a connection", 0, 100, "% of screens"],
+    ["Cut the site app's crashes", 30, 5, "crashes a month"], ["Test each release on five phones", 1, 5, "phones"],
+    ["Get the site app onto every site", 12, 30, "sites"], ["Upload a site photo in under 5 seconds", 20, 5, "seconds"],
+  ],
+};
+const SOFTWARE_SECOND = ["Review each other's code within a day", "Automate the tests we still run by hand", "Write a short guide for every new feature",
+  "Sit with a client once a quarter", "Tidy up the oldest part of the code"];
+const SOFTWARE_THIRD = ["Launch the new project dashboard", "Replace the old file-sharing tool", "Build a calendar for the whole team", "Move our email to the new system"];
+const SOFTWARE_MILESTONES = [["Design agreed", 30, 75], ["First version in use", 30, 180], ["Open to everyone", 40, 300]];
+const MILESTONES = [["Plan agreed", 30, 75], ["First version", 30, 180], ["Finished", 40, 300]];
 const NOTES = {
-  OnTrack: ["Second submission went in on time.", "Client signed off the concept this month.", "Ahead of plan after a quiet month on site.",
-    "Templates done; the team is using them.", "Caught up after the holiday weeks.", "Review with the client went well; no rework."],
-  AtRisk: ["Two rounds of client comments came back late; recovering next month.", "The geotechnical survey is late; the design moves a month.",
-    "Waiting on the client's sign-off before the next submission.", "Two people on leave this month; catching up in the next one.",
-    "The architect changed the layout; part of the model is redone.", "Supplier data for the equipment is still missing.",
-    "Picked up an urgent tender; this slipped behind it.", "Site access was closed for two weeks after the rains."],
-  OffTrack: ["The permit is stuck at the municipality; replanning with the client.",
-    "Lost two engineers to the site emergency; this goal needs a new date.", "The client paused the project; nothing moves until they restart.",
-    "Scope doubled after the client's change request; the date no longer holds.", "Moved to the hospital project full time since spring."],
+  OnTrack: ["The client is happy with what they've seen so far.", "Ahead of plan after a quiet month.", "The team uses it now, and it saves us time.",
+    "Caught up after the holiday weeks.", "The first part is finished.", "Good meeting with the client this week."],
+  AtRisk: ["Waiting for the client's answer before the next step.", "Two people on leave this month; catching up in the next one.",
+    "The client asked for changes; it takes a few more weeks.", "An urgent project came first this month.",
+    "Still missing information from the supplier.", "It takes longer than we thought; I'm asking for help."],
+  OffTrack: ["The client paused the project; nothing moves until they restart.", "I moved to another project in spring; this needs a new date.",
+    "The work doubled after the client's changes; the date no longer holds."],
+};
+const SOFTWARE_NOTES = {
+  OnTrack: ["The first version is out and people use it.", "Two clients tried it this month; both kept it.", "Ahead of plan after a quiet month.", "Released on time, with no complaints since."],
+  AtRisk: ["Testing found more to fix than we expected.", "Waiting for a client to try it before the next step.", "Two people on leave this month; catching up in the next one.", "An urgent fix for a client took most of the month."],
+  OffTrack: ["The first version didn't work for clients; starting again from their comments.", "Moved to an urgent client fix since spring; this needs a new date."],
+};
+// The employee writes software: her check-ins say so.
+const EMPLOYEE_NOTES = {
+  // Each on-track note is about its own goal: the app is measured in seconds, support by percentage.
+  app: ["The app opens faster again this month.", "The home screen opens almost at once now."],
+  OnTrack: ["Every support email this month got an answer the same day.", "Fewer people wrote to support this month; the answers page helps."],
+  AtRisk: ["The design is taking longer than I planned; catching up next month.", "Waiting for everyone to agree on the home page.", "The changes people asked for took most of the month."],
 };
 const PRAISE = [
-  "Kept two submissions on track while covering design checks for the Sfax team.",
-  "The site safety drill was the best we have run. Clear roles, and every finding has an owner.",
-  "Thank you for running the BIM sessions. New joiners modelled their first floor in a week.",
-  "Your load check caught the error before the client did. Quick, quiet and thorough.",
-  "Handing over three MEP packages with their models in a month is real progress.",
+  "Thank you for jumping in when two of us were away. The client never noticed a thing.",
+  "You explained it so simply that the whole room got it.",
+  "You found the mistake before the client did. Quick, quiet and thorough.",
+  "Thanks for staying late on Thursday. We made it because of you.",
+  "Our new colleague told me you made their first week easy. That matters.",
+  "The client wrote to say how much they enjoyed working with you.",
+  "You asked the question nobody else dared to ask, and it saved us a month.",
+  "Great presentation. People are still talking about it.",
+  "You always answer, even when it isn't your problem. Thank you.",
+  "Everything was ready a day early. That gave us all some room to breathe.",
+  "Thank you for teaching me the new tool. I use it every day now.",
+  "You kept everyone calm in a difficult week.",
 ];
 const FEEDBACK = [
-  "Your site report was clear and fair. The supervision team now uses it as the template.",
-  "The milestone breakdown made the risk visible early. Keep flagging blockers this way.",
-  "The client workshop ran long; a tighter agenda would have left time for decisions.",
-  "Thanks for pairing on the clash detection. The model has been clean all week.",
+  "Your update was short and clear. Keep writing them this way.",
+  "You told us about the delay early, so we had time to react. Keep doing that.",
+  "The meeting ran long. A shorter list of topics would leave time to decide.",
+  "You had the best idea in the room and waited until the end to say it. Speak up sooner.",
+  "Working on this with you was easy. You listen first, then you suggest.",
+  "The client loved the demo. Next time, leave more time for their questions.",
+  "You take on a lot. Ask for help before the last day, not on it.",
+  "Your notes helped me pick this up without a single call.",
+  "Good work on the first version. Show it to us earlier next time, even unfinished.",
+  "You stayed patient with a difficult client, and it paid off.",
+  "I wasn't sure who was doing what. One line at the end of the meeting would fix that.",
+  "You think about the people who will use it, and it shows.",
 ];
 
 // How a person's year goes (D-163): most have every goal on track; about one in four has one goal in trouble (at risk, off
 // track, or never updated). The employee's goal under the team's is at risk; one of the manager's people is off track on everything but
 // is rated top (the rating that disagrees with its results).
 function trouble(ctx, index) {
-  // Yasmine's design-iteration goal, under Karim's: her check-in and his off-track row are about the same goal (B-755).
-  // Indexed in the plan as the server returns it (BIM, iteration, estimates).
+  // Yasmine's website goal, under Karim's: her check-in and his off-track row are about the same goal (B-755). It is
+  // found by its title (`storyIndex`), since the server lists a plan's goals in its own order.
   if (index === P.EMPLOYEE) return { objective: 1, kind: "AtRisk" };
   if (index === ctx.disagreeing) return { objective: null, kind: "OffTrack" };
   const h = hash("trouble", index) % 100;
   if (h < 74) return null;
   return { objective: hash("troubleGoal", index) % 3, kind: h < 90 ? "AtRisk" : h < 97 ? "OffTrack" : "Silent" };
 }
+
+/** The goal Yasmine adds on stage in 3.2 (B-818): the later copies find it, and its first step, by these words. */
+const WEBSITE_GOAL = "Launch the new website";
+const WEBSITE_STEP = "Agree on the design";
+const WEBSITE_HOW = "The new website in three steps: Agree on the design, Build it, Go live";
+const websiteGoal = (plan) => {
+  const goal = plan.objectives.find((o) => o.title === WEBSITE_GOAL);
+  if (!goal) throw new Error(`The employee's plan has no goal "${WEBSITE_GOAL}".`);
+  return goal;
+};
+/** Where a goal stands in the story: the employee's website goal is always 1, wherever the server lists it. */
+const storyIndex = (person, objective, index) =>
+  person.index !== P.EMPLOYEE ? index : objective.title === WEBSITE_GOAL ? 1 : index === 1 ? 0 : index;
 
 function profile(ctx, index, objective) {
   const t = trouble(ctx, index);
@@ -211,13 +272,13 @@ function rating(ctx, person) {
 const POTENTIAL = ["Growing", "High", "Developing", "Growing", "Growing"];
 // What reviewers and people write, varied per person so a calibration page doesn't read one sentence fourteen times.
 const MANAGER_WORDS = [
-  "Keep owning packages end to end.", "Take the lead on next year's client proposals.", "Mentor the two new joiners in the team.",
-  "Turn the site reports into a team habit.", "Spend more time with clients early in a project.", "Pick one goal to stretch on, not three.",
+  "Keep taking projects from start to finish.", "Take the lead on next year's client proposals.", "Mentor the two new joiners in the team.",
+  "Make the weekly update a team habit.", "Spend more time with clients early in a project.", "Pick one goal to stretch on, not three.",
   "Share what you learn in the monthly technical review.", "Plan the handovers before the deadline, not after.",
 ];
 const SELF_WORDS = [
-  "Taking a structural package from concept to permit.", "The client workshop that turned a complaint into a renewal.", "Cutting our design check time in half.",
-  "Covering for the team during the summer without missing a submission.", "The onboarding guide new joiners now use.", "Getting the safety audit closed a month early.",
+  "Taking a project from the first meeting to the last.", "The client workshop that turned a complaint into a renewal.", "Cutting the time we spend on checks in half.",
+  "Covering for the team during the summer without missing a date.", "The onboarding guide new joiners now use.", "Getting the safety audit closed a month early.",
 ];
 // The company's own question, added on stage in 3.1 for both sides: the manager's (B-703) and the person's (D-184, B-734).
 const SAFETY_QUESTION = "How did they keep their sites safe?";
@@ -236,7 +297,7 @@ const SAFETY_SELF_WORDS = [
 const GOAL_WORDS = [
   "Delivered the main milestones; the last one waits on another team.", "Got there in the last quarter, once the client signed off the scope.",
   "Ahead of target since the summer; the checks we added made the difference.", "Halfway there: the first half went well, the second stalled on resourcing.",
-  "Every submission went out on time, two of them early.", "Missed it: the client paused the project in September.",
+  "Everything went out on time, two of them early.", "Missed it: the client paused the project in September.",
 ];
 const MANAGER_SUMMARY_HIGH = ["A strong year: delivered what mattered and lifted the team around them.", "The team's anchor this year; clients ask for them by name.", "Raised the bar on quality and brought others with them."];
 const MANAGER_SUMMARY_MID = ["Met most of the role; the hardest objective is still open.", "Solid and dependable; next year is about owning more.", "Good delivery, uneven communication; both are fixable."];
@@ -252,7 +313,7 @@ export function storyContext(people) {
     people,
     byIndex,
     reportsOf,
-    // The top of the company has nobody to review them; the seconded lead is left out at launch, as Nadia does in 3.1.
+    // The top of the company has nobody to review them; the seconded manager is left out at launch, as Nadia does in 3.1.
     participants: people.filter((p) => p.index !== 1 && p.index !== P.SECONDED),
     reviewerOf: (p) => byIndex(p.managerIndex),
     disagreeing: managersOthers[0]?.index ?? null,
@@ -267,23 +328,33 @@ export function storyContext(people) {
  * Competencies the reviews rate (and growth goals and feedback name): an engineering consultancy's own, by name (B-696).
  * Three to start: on stage Nadia adds Coordination, the one a multi-discipline firm misses, and drafts its row (3.1).
  */
-const COMPETENCIES = ["Technical Rigour", "Safety First", "Client Partnership"];
+const COMPETENCIES = ["Technical Rigour", "Safety First", "Client Communication"];
+/** The one Nadia adds herself in the settings scene before 3.1 (B-756), so `fresh` starts without it. */
+const ADDED_ON_STAGE = "Client Communication";
 
 /**
- * HR's competencies with what each level asks (B-696): drafted from the jobs family by family and applied, as HR does
- * on the page. With `trim`, an existing copy's others are taken away as the page does (deleted, or archived once rated).
- * A draft the AI refuses leaves its family empty, never stops the build. Returns the families left empty.
+ * HR's competencies with what each level asks (B-696), the same words in every copy (B-826). Only a family or level the
+ * saved words don't cover is drafted by the AI, as HR does on the page. With `trim`, an existing copy's others are taken
+ * away as the page does (deleted, or archived once rated). A draft the AI refuses leaves its family short, never stops
+ * the build. Returns those families.
  */
-export async function setUpCompetencies(admin, { trim = false } = {}) {
+const LEVELS = JSON.parse(fs.readFileSync(new URL("./competency-levels.json", import.meta.url), "utf8"));
+export async function setUpCompetencies(admin, { trim = false, names = COMPETENCIES } = {}) {
   const path = "/api/performance/settings/competencies";
   const active = (await admin.get(path)).filter((c) => c.state === "Active");
-  for (const name of COMPETENCIES) if (!active.some((c) => c.name === name)) await admin.post(path, { name });
+  for (const name of names) if (!active.some((c) => c.name === name)) await admin.post(path, { name });
   if (trim)
-    for (const c of active.filter((c) => !COMPETENCIES.includes(c.name)))
+    for (const c of active.filter((c) => !names.includes(c.name)))
       await (c.firstUsedAt ? admin.post(`${path}/${c.id}/archive`, { expectedVersion: c.version }) : admin.call("DELETE", `${path}/${c.id}`, { expectedVersion: c.version }));
-  const { families } = await admin.get(`${path}/by-job`);
+  const { families, competencies } = await admin.get(`${path}/by-job`);
+  const rated = competencies.filter((c) => names.includes(c.name));
   const left = [];
   for (const family of families) {
+    const saved = family.levels.flatMap((l) => rated.map((c) => ({ competencyId: c.id, levelId: l.id, text: LEVELS[family.label]?.[c.name]?.[l.label], source: "Drafted" })));
+    if (saved.length && saved.every((c) => c.text)) {
+      await admin.put(`${path}/expectations`, { familyId: family.id, cells: saved });
+      continue;
+    }
     try {
       const { cells } = await admin.post(`${path}/expectations/draft`, { familyId: family.id });
       if (cells.length)
@@ -299,7 +370,7 @@ export async function setUpCompetencies(admin, { trim = false } = {}) {
   return left;
 }
 
-/** The six-level scale Nadia saves on stage in 3.1 (B-695): Outstanding added above Exceptional. */
+/** The six-level scale Nadia saves on stage before 3.1 (B-695): Outstanding added above Exceptional. */
 export async function sixLevels(admin) {
   const path = "/api/performance/settings/rating-scale";
   const scale = await admin.get(path);
@@ -310,17 +381,18 @@ export async function sixLevels(admin) {
   });
 }
 
-/** Competencies with their ladders, the six-level scale, and the company's values praise is tagged with; once per preset. */
-export function companySetup(t, ctx, when) {
+/** Competencies with their ladders, the six-level scale, and the company's values praise is tagged with; once per preset.
+ * With `live`, what Nadia adds on stage is left out: the sixth level and one competency. */
+export function companySetup(t, ctx, when, { live = false } = {}) {
   t.add(moment(when, 9), "HR sets up the competencies and the rating scale", async () => {
-    await setUpCompetencies(ctx.admin());
-    await sixLevels(ctx.admin());
+    await setUpCompetencies(ctx.admin(), live ? { names: COMPETENCIES.filter((name) => name !== ADDED_ON_STAGE) } : {});
+    if (!live) await sixLevels(ctx.admin());
     ctx.values = (await ctx.admin().get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
     ctx.praiseValues = (await ctx.admin().get("/api/performance/values")).map((v) => v.id);
   });
 }
 
-/** What Nadia adds live in 3.1 and the later copies carry: the safety question, asked of the manager (B-703) and the person (B-734). */
+/** The company's own safety question, in every copy (no longer added on stage, B-756): asked of the manager (B-703) and the person (B-734). */
 export function setUpOnStage(t, ctx, when) {
   t.add(moment(when, 10), "HR adds the safety question for both sides", async () => {
     const path = "/api/performance/settings/review-questions";
@@ -331,7 +403,7 @@ export function setUpOnStage(t, ctx, when) {
 }
 
 /**
- * Everyone who can sign in has finished Home's welcome (D-163): the company arrived weeks before every copy's moment.
+ * Everyone who can sign in has finished Home's welcome and its first-visit tour (D-163): the company arrived weeks before every copy's moment.
  * People whose invitation is still open (on `fresh`) are skipped.
  */
 export async function welcomeDone(people, width = 6) {
@@ -342,10 +414,10 @@ export async function welcomeDone(people, width = 6) {
       let guidance;
       try { guidance = await as(person.email).get("/api/identity/guidance"); }
       catch { continue; } // no account yet
-      if (guidance.tours?.["core.welcome"]?.state === "finished") { done++; continue; }
+      if (["core.welcome", "home.around"].every((id) => guidance.tours?.[id]?.state === "finished")) { done++; continue; }
       await as(person.email).put("/api/identity/guidance", {
-        guideHidden: guidance.guideHidden, toursOff: guidance.toursOff, active: guidance.active,
-        tours: { ...Object.fromEntries(Object.entries(guidance.tours ?? {}).map(([id, mark]) => [id, mark.state])), "core.welcome": "finished" },
+        guideHidden: guidance.guideHidden, toursOff: guidance.toursOff, active: null,
+        tours: { ...Object.fromEntries(Object.entries(guidance.tours ?? {}).map(([id, mark]) => [id, mark.state])), "core.welcome": "finished", "home.around": "finished" },
       });
       done++;
     }
@@ -424,39 +496,39 @@ function midyearStory(t, ctx, cycle, when) {
   t.add(moment(when, 10), "Yasmine ticks her first step and keeps the goal at risk", async () => {
     const me = as(employee.email);
     const { plan } = await me.get(`${cycle.base}/plan`);
-    goal.id = plan.objectives[1].id;
+    goal.id = websiteGoal(plan).id;
     const route = `${cycle.base}/objectives/${goal.id}/progress`;
     await record(me, route, (progress) => ({
       expectedVersion: progress.version, percentage: null, numericActual: null, status: "AtRisk", isCorrection: false, evidence: [],
-      contextNote: "Step 1 is done, two months late: client comments came back in two rounds. The design package moves a month.",
-      milestones: (progress.milestones ?? []).filter((m) => m.title === "Incorporate client feedback within 48h").map((m) => ({ milestoneId: m.id, completed: true })),
+      contextNote: "The design took longer than planned, but it's done. I'm building it now.",
+      milestones: (progress.milestones ?? []).filter((m) => m.title === WEBSITE_STEP).map((m) => ({ milestoneId: m.id, completed: true })),
     }));
   });
   const ask = { id: crypto.randomUUID() };
   t.add(moment(when, 10, 20), "Yasmine asks Ines for feedback on that goal", async () => {
     await as(employee.email).post("/api/performance/feedback/requests", {
-      id: ask.id, question: "What would you change in my design package before the client sees it?", inviteeEmployeeIds: [ines.employeeId],
+      id: ask.id, question: "What would you change in the new website before it goes live?", inviteeEmployeeIds: [ines.employeeId],
       dueDate: ymd(addDays(when, 14)), competencyId: null, cycleId: cycle.id ?? null, objectiveId: goal.id,
     });
   });
   t.add(moment(addDays(when, 1), 14), "Ines answers Yasmine", async () => {
     await as(ines.email).post(`/api/performance/feedback/requests/${ask.id}/answer`, {
       feedbackId: crypto.randomUUID(),
-      message: "The structural sheets come too late in the package. Send them to me before the client draft and we catch the clashes in one round, not two.",
+      message: "Love the new look. Make the contact button easier to find.",
     });
   });
   t.add(moment(addDays(when, 2), 11), "Karim agrees a task with Yasmine at their 1:1", async () => {
     const series = ctx.series?.[`${P.MANAGER}:${P.EMPLOYEE}`];
     if (!series) throw new Error("The manager's 1:1s with the employee are not started.");
     await as(manager.email).post(`/api/performance/one-on-ones/${series}/actions`,
-      { id: crypto.randomUUID(), text: "Show designs to Ines before sending them", ownerEmployeeId: employee.employeeId, dueDate: ymd(addDays(when, 26)) });
+      { id: crypto.randomUUID(), text: "Choose the project photos for the home page", ownerEmployeeId: employee.employeeId, dueDate: ymd(addDays(when, 26)) });
   });
   t.add(moment(addDays(when, 2), 15), "Karim praises Ines", async () => {
     const values = await ctx.admin().get("/api/performance/values");
     const oneTeam = values.find((v) => v.name === "One team") ?? values[0];
     await as(manager.email).post("/api/performance/praise", {
       id: crypto.randomUUID(), recipientEmployeeIds: [ines.employeeId], valueId: oneTeam.id,
-      message: "You answered Yasmine the same day, and your tip will save her a full round of revisions.",
+      message: "You answered Yasmine the same day, and your tip makes the new website better for every client.",
     });
   });
 }
@@ -489,26 +561,30 @@ function objectivesFor(ctx, cycle, person, draftOnly = false) {
   // the third under Karim's goal live, and every later copy carries all three.
   if (person.index === P.EMPLOYEE)
     return [
-      { title: "Model every new project in BIM", description: null, parentObjectiveId: cycle.strategy[2], startDate: null, endDate: null, planWeight: 40,
-        measurement: { method: "NumericTarget", baseline: 30, target: 90, unit: "% of projects", direction: "Increase", milestones: [] } },
-      { title: "Give clients estimates they can rely on", description: null, parentObjectiveId: null, startDate: null, endDate: null, planWeight: 35,
+      { title: "Make our app twice as fast", description: null, parentObjectiveId: null, startDate: null, endDate: null, planWeight: 40,
+        measurement: { method: "NumericTarget", baseline: 6, target: 3, unit: "seconds to open", direction: "Decrease", milestones: [] } },
+      { title: "Answer support emails the same day", description: null, parentObjectiveId: null, startDate: null, endDate: null, planWeight: 35,
         measurement: { method: "ManualPercentage" } },
-      { title: "Reduce my design iteration cycles to two per project", description: null, startDate: null, endDate: null, planWeight: 25,
+      { title: WEBSITE_GOAL, description: null, startDate: null, endDate: null, planWeight: 25,
         parentObjectiveId: cycle.team[person.organization] ?? cycle.strategy[0],
-        measurement: { method: "WeightedMilestones", milestones: [["Incorporate client feedback within 48h", 30, 90], ["Complete initial design package", 30, 200], ["Finalize design with no further changes", 40, 320]]
+        measurement: { method: "WeightedMilestones", milestones: [[WEBSITE_STEP, 30, 90], ["Build it", 30, 200], ["Go live", 40, 280]]
           .map(([title, weight, at]) => ({ title, weight, dueDate: ymd(addDays(cycle.start, at)) })) } },
     ];
-  const first = FIRST[hash("first", person.index) % FIRST.length];
+  const software = SOFTWARE_FIRST[person.organization];
+  const place = software ? ctx.people.filter((p) => p.organization === person.organization && p.index !== P.EMPLOYEE).findIndex((p) => p.index === person.index) : 0;
+  const first = software ? software[place % software.length] : FIRST[hash("first", person.index) % FIRST.length];
+  const second = software ? SOFTWARE_SECOND[place % SOFTWARE_SECOND.length] : SECOND[hash("second", person.index) % SECOND.length];
+  const third = software ? SOFTWARE_THIRD[place % SOFTWARE_THIRD.length] : THIRD[hash("third", person.index) % THIRD.length];
   const parent = cycle.team[person.organization] ?? cycle.strategy[person.index % 3];
   return [
     { title: first[0], description: null, parentObjectiveId: parent, startDate: null, endDate: null, planWeight: 40,
       measurement: { method: "NumericTarget", baseline: first[1], target: first[2], unit: first[3], direction: first[2] >= first[1] ? "Increase" : "Decrease", milestones: [] } },
-    { title: SECOND[hash("second", person.index) % SECOND.length], description: null, startDate: null, endDate: null,
+    { title: second, description: null, startDate: null, endDate: null,
       // About two in five also tie their second objective to company direction.
       parentObjectiveId: hash("aligned2", person.index) % 5 < 2 ? cycle.strategy[(person.index + 1) % 3] : null,
       planWeight: 35, measurement: { method: "ManualPercentage" } },
-    { title: THIRD[hash("third", person.index) % THIRD.length], description: null, parentObjectiveId: null, startDate: null, endDate: null,
-      planWeight: 25, measurement: { method: "WeightedMilestones", milestones: MILESTONES.map(([title, weight, at]) => ({ title, weight, dueDate: ymd(addDays(cycle.start, at)) })) } },
+    { title: third, description: null, parentObjectiveId: null, startDate: null, endDate: null,
+      planWeight: 25, measurement: { method: "WeightedMilestones", milestones: (software ? SOFTWARE_MILESTONES : MILESTONES).map(([title, weight, at]) => ({ title, weight, dueDate: ymd(addDays(cycle.start, at)) })) } },
   ];
 }
 
@@ -591,12 +667,16 @@ function progressInput(ctx, cycle, person, index, objective, progress, when) {
   const pace = status === "OnTrack" ? 0.9 + spread * 0.0035 : status === "AtRisk" ? 0.55 + spread * 0.0025 : 0.3 + spread * 0.002;
   const pct = Math.min(100, Math.round(100 * elapsed * pace));
   // A note for every goal in trouble, and now and then for one on track; each goal moves through its own notes.
-  const pool = NOTES[status];
+  const pool = (person.index === P.EMPLOYEE && EMPLOYEE_NOTES[status === "OnTrack" && objective.measurement?.method === "NumericTarget" ? "app" : status]) || (SOFTWARE_FIRST[person.organization] ? SOFTWARE_NOTES : NOTES)[status];
   const note = status === "OnTrack" && hash("onTrackNote", person.index, index, when) % 4 ? null
     : pool[(hash("note", person.index, index) + daysBetween(cycle.start, when)) % pool.length];
   const body = { expectedVersion: progress.version, percentage: null, numericActual: null, milestones: null, status, contextNote: note, isCorrection: false, evidence: [] };
   const m = objective.measurement ?? {};
-  if (m.method === "NumericTarget") body.numericActual = Math.round((m.baseline + ((m.target - m.baseline) * pct) / 100) * 10) / 10;
+  if (m.method === "NumericTarget") {
+    // Nobody meets 3.4 clients: only seconds carry a decimal.
+    const value = m.baseline + ((m.target - m.baseline) * pct) / 100;
+    body.numericActual = m.unit?.startsWith("seconds") ? Math.round(value * 10) / 10 : Math.round(value);
+  }
   else if (m.method === "WeightedMilestones") {
     const due = (progress.milestones ?? []).filter((x) => !x.isCompleted && x.dueDate && x.dueDate <= ymd(when));
     const done = status === "OffTrack" ? due.slice(0, (progress.milestones ?? []).every((x) => !x.isCompleted) ? 1 : 0) : due;
@@ -605,20 +685,28 @@ function progressInput(ctx, cycle, person, index, objective, progress, when) {
     if (person.index === P.EMPLOYEE && index === 1 && !(cycle.midyearStory && ymd(when) > ymd(cycle.midyearStory))) done.length = 0;
     // Nothing newly due: a status-only check-in.
     if (done.length) body.milestones = done.map((x) => ({ milestoneId: x.id, completed: true }));
+    // Yasmine's website tells its own story after the design: being built, then live before the reviews.
+    if (person.index === P.EMPLOYEE && index === 1) {
+      const completed = (progress.milestones ?? []).filter((x) => x.isCompleted || done.includes(x)).length;
+      if (completed === (progress.milestones ?? []).length) {
+        body.status = "OnTrack";
+        body.contextNote = "The new website is live, and requests are already coming in.";
+      } else if (completed && status === "AtRisk") body.contextNote = "Building takes longer than I planned; two pages left.";
+    }
   } else body.percentage = pct;
   return body;
 }
 
 /**
- * A company goal owner's check-in `share` of the way through the year: late projects fall from 9 a little behind the
- * clock, paperless runs ahead of it, ISO ticks each milestone once its due date has passed.
+ * A company goal owner's check-in `share` of the way through the year: new clients come in a little behind the
+ * clock, paperless runs ahead of it, safety ticks each milestone once its due date has passed.
  */
 export function companyCheckIn(goal, progress, share, when) {
   const base = { expectedVersion: progress.version, isCorrection: false, evidence: [], contextNote: null, percentage: null, numericActual: null, milestones: null };
   if (goal.measurement?.method === "NumericTarget") {
     const { baseline, target } = goal.measurement;
     const late = share > 0.5;
-    return { ...base, status: late ? "AtRisk" : "OnTrack", contextNote: late ? "Two road projects wait on permits; their handover dates slipped." : null, numericActual: Math.round(baseline + (target - baseline) * Math.min(1, share * 0.8)) };
+    return { ...base, status: late ? "AtRisk" : "OnTrack", contextNote: late ? "Two clients moved their decision to next month." : null, numericActual: Math.round(baseline + (target - baseline) * Math.min(1, share * 0.8)) };
   }
   if (goal.measurement?.method === "ManualPercentage") return { ...base, status: "OnTrack", percentage: Math.min(100, Math.round(share * 108)) };
   const due = (progress.milestones ?? []).filter((m) => !m.isCompleted && m.dueDate && m.dueDate <= ymd(when));
@@ -654,7 +742,8 @@ function checkIns(t, ctx, cycle) {
       add(moment(addDays(when, person.index % 4), 9 + (person.index % 8), 15), `${person.name} checks in`, async () => {
         const { plan } = await me.get(`${cycle.base}/plan`);
         if (plan?.state !== "Approved") return;
-        for (const [index, objective] of plan.objectives.entries()) {
+        for (const [place, objective] of plan.objectives.entries()) {
+          const index = storyIndex(person, objective, place);
           if (profile(ctx, person.index, index) === "Silent") continue;
           const route = `${cycle.base}/objectives/${objective.id}/progress`;
           await record(me, route, (progress) => progressInput(ctx, cycle, person, index, objective, progress, when));
@@ -673,8 +762,8 @@ function checkIns(t, ctx, cycle) {
         const m = spec.measurement;
         await record(as(owner.email), route, (progress) => ({
           expectedVersion: progress.version, milestones: null, isCorrection: false, evidence: [], status,
-          contextNote: status === "AtRisk" ? (unit === "TMS-BLD-MEP-T1" ? "The pump supplier slipped; three buildings still wait for their MEP drawings."
-            : "The ministry moved two review meetings; the last study follows them.") : null,
+          contextNote: status === "AtRisk" ? (unit === "TMS-BLD-MEP-T1" ? "The client moved two meetings; their answer comes next month."
+            : "The ministry asked for a second offer; we send it next month.") : null,
           percentage: m.method === "ManualPercentage" ? pct : null,
           numericActual: m.method === "NumericTarget" ? Math.round(m.baseline + ((m.target - m.baseline) * pct) / 100) : null,
         }));
@@ -696,8 +785,12 @@ function checkIns(t, ctx, cycle) {
 /** A few development goals for the personas early in the year; one moves to in progress later. */
 function development(t, ctx, cycle) {
   const goals = {
-    [P.EMPLOYEE]: [["Lead a client submission end to end", 2], ["Present the new calculation templates at the technical review", 1]],
-    [P.PEER_A]: [["Coach two junior structural engineers", 4]],
+    // Two that look nothing alike on 3.3's page: another skill, date and stage (user 2026-12-22).
+    [P.EMPLOYEE]: [
+      ["Lead a feature from design to release", 2, { actions: ["Agree the scope with Karim", "Run the design review", "Release it to a first client"], day: 180, started: true }],
+      ["Run a client demo on my own", 0, { actions: ["Sit in on two demos", "Run one with Karim in the room", "Run one alone"] }],
+    ],
+    [P.PEER_A]: [["Mentor two junior developers", 4]],
     [P.PEER_C]: [["Get the LEED Green Associate certification", 1]],
     [P.PEER_B]: [["Train two new BIM modellers", 4]],
   };
@@ -706,11 +799,11 @@ function development(t, ctx, cycle) {
     const route = () => `${cycle.base}/people/${person.employeeId}/development`;
     // On `planning` they are there from the start: 3.2 shows them, it doesn't write them (B-548).
     t.add(moment(addDays(cycle.start, cycle.employeeDraft ? 0 : 40), 14), `${person.name} adds development goals`, async () => {
-      for (const [title, value] of list) {
+      for (const [title, value, more = {}] of list) {
         const current = await as(person.email).get(route());
         await as(person.email).post(`${route()}/goals`, {
-          title, competencyId: ctx.values[value % ctx.values.length] ?? null, actions: ["Agree the scope with my manager"],
-          targetDate: ymd(addDays(cycle.start, 300)), status: "NotStarted", expectedVersion: current.version,
+          title, competencyId: ctx.values[value % ctx.values.length] ?? null, actions: more.actions ?? ["Agree the scope with my manager"],
+          targetDate: ymd(addDays(cycle.start, more.day ?? 300)), status: more.started && cycle.employeeDraft ? "InProgress" : "NotStarted", expectedVersion: current.version,
         });
       }
     });
@@ -730,7 +823,7 @@ function askForUpdate(t, ctx, cycle, when) {
   t.add(moment(when, 11), "The manager asks the employee for an update", async () => {
     const manager = as(ctx.byIndex(P.MANAGER).email);
     const plan = await manager.get(`${cycle.base}/plans/${cycle.plans[P.EMPLOYEE]}`);
-    await manager.post(`${cycle.base}/plans/${plan.id}/update-requests`, { objectiveId: plan.objectives[1].id, note: "Where is this at after the client's design change?" });
+    await manager.post(`${cycle.base}/plans/${plan.id}/update-requests`, { objectiveId: websiteGoal(plan).id, note: "How's the new website coming along?" });
   });
 }
 
@@ -822,6 +915,65 @@ export async function writeReviewsNow(ctx, cycleId, share = 0.8, width = 6) {
 }
 
 // ── Conversations across the whole preset ──────────────────────────────────────────────────────────────────────────
+/**
+ * What Yasmine and Karim agree at every second 1:1, oldest first: it leads up to the website, so mid-year ends on the
+ * marketing texts (the seventh) and the late year goes on to the site being live.
+ */
+const WEBSITE_TASKS = [
+  "Pick five websites you like", "Check how many people contact us from the website", "Draw a first home page",
+  "Show the home page to three colleagues", "Write down which pages we need", "Show the second version to the directors",
+  "Ask marketing for the website texts", "Put the texts on the new pages", "Try the website on three phones",
+  "Check every link before we go live", "Count the requests from the first two weeks",
+];
+/** What the director agrees with his managers. */
+const TEAM_TASKS = [
+  "Send me the plan for next month", "Call the client about the new dates", "Book the room for the client day",
+  "Find someone to cover the holidays", "Write the job description for the new role", "Show me the first version on Thursday",
+  "Thank the team for the last delivery", "Choose who goes to the training", "Check the budget with Finance",
+  "Meet the new colleague this week", "Send the client our answer", "Agree the priorities with your team",
+  "Ask IT for two more laptops", "Prepare three slides for the directors", "Visit the client with me",
+  "Move the team meeting to Tuesdays", "Write down what we learned", "Share the holiday calendar",
+  "Ask the team what slows them down", "Get a price from two suppliers", "Plan the handover", "Tell the client who their contact is",
+  "List what is still open",
+];
+/** The task agreed at the `n`th 1:1 that ends with one. */
+export const agreedTask = (otherIndex, n) =>
+  otherIndex === P.EMPLOYEE ? WEBSITE_TASKS[n % WEBSITE_TASKS.length] : TEAM_TASKS[(n + otherIndex) % TEAM_TASKS.length];
+/** What Yasmine brings to each 1:1 and what Karim notes about it, oldest first, on the same road to the website. */
+const WEBSITE_TOPICS = [
+  ["Where to start with the website", "Look at what others do first. No rush on the design."],
+  ["Training budget", "One web design course. Karim asks HR for it."],
+  ["The app is slow on Mondays", "Start with the opening screen. That's what people notice."],
+  ["What clients say about our website", "They like our projects. They can't find how to contact us."],
+  ["The first home page", "Good start. Too much text at the top."],
+  ["Days off next month", "Two weeks off. Ines covers the support emails."],
+  ["Comments on the design", "Everyone wants something different. Karim picks the three that matter."],
+  ["Support emails", "The same questions every week. An answers page would help."],
+  ["Running a client demo alone", "She sits in on two first."],
+  ["The second version of the design", "Much better. The directors see it next."],
+  ["Workload this month", "Too many small fixes at once. Omar takes two of them."],
+  ["What the directors said", "They like it. They asked for fewer pages."],
+  ["What to build next month", "The website comes first. The small app changes can wait."],
+  ["After the design", "The design is agreed. Building starts this week."],
+  ["How the building goes", "The home page is done. The project pages are next."],
+  ["Ines's idea for the contact button", "Do it. It goes at the top of every page."],
+  ["Working with marketing", "Easier since they talk every Monday."],
+  ["Speed of the app", "Faster every month. Keep going."],
+  ["Getting ready to go live", "Two pages left. Go live on a quiet morning."],
+  ["The day we go live", "Early in the morning, with Karim there."],
+  ["The first two weeks of the website", "No surprises. Requests are already coming in."],
+  ["Next year", "She wants to lead a bigger project. Karim agrees."],
+];
+const TEAM_TOPICS = [
+  ["Plan for next month", "Agreed the next two deliveries and who owns each."], ["Training budget", "One course this year, picked together next time."],
+  ["Workload this month", "Too much at once. One delivery moves to next month."], ["Feedback from the client", "Happy with the last delivery. Two things to fix, both with owners."],
+  ["The new colleague", "Settling in well. A first small project next week."], ["Holidays", "Two people at a time, no more."],
+  ["What slows the team down", "Waiting for answers. One contact per client from now on."], ["Meetings", "Too many. The Thursday one goes."],
+  ["Who could lead a project", "Two names. Both get a small one to start."], ["Late deliveries", "One left. The client knows and is fine with it."],
+  ["The next client visit", "Going together. The team shows its own work."], ["Hiring", "One more person. The job goes out this month."],
+  ["Working with the other teams", "Better since they share one plan."],
+];
+
 /** 1:1s, feedback, a feedback request and praise from `from` to `today`; the 1:1 that falls today stays upcoming. */
 export function conversations(t, ctx, from, today) {
   const pairs = [[P.MANAGER, P.EMPLOYEE, "EveryTwoWeeks", 14], [P.DIRECTOR, P.MANAGER, "Weekly", 7], [P.DIRECTOR, P.GENEROUS, "Monthly", 28]];
@@ -837,12 +989,26 @@ export function conversations(t, ctx, from, today) {
       series.id = started.id;
       (ctx.series ??= {})[`${managerIndex}:${otherIndex}`] = started.id;
       scheduleMeeting(started.upcoming);
+      // Before their first 1:1 (the planning copy): what they agreed, so the AI's ideas for her plan offer her third goal (B-824).
+      if (otherIndex === P.EMPLOYEE && meetings === 0) {
+        await as(other.email).post(`/api/performance/one-on-ones/meetings/${started.upcoming.id}/agenda`,
+          { id: crypto.randomUUID(), text: "Our website looks old and few people contact us from it" });
+        // How they'd do it, so the idea comes with the steps the later copies carry.
+        await as(other.email).post(`/api/performance/one-on-ones/meetings/${started.upcoming.id}/agenda`,
+          { id: crypto.randomUUID(), text: WEBSITE_HOW });
+        await as(other.email).post(`/api/performance/one-on-ones/${started.id}/actions`,
+          { id: crypto.randomUUID(), text: WEBSITE_GOAL, ownerEmployeeId: other.employeeId, dueDate: null });
+      }
     });
     let n = 0;
     const scheduleMeeting = (upcoming) => {
       if (!upcoming || upcoming.scheduledAt.slice(0, 10) >= ymd(today)) return;
       const at = new Date(upcoming.scheduledAt);
       const k = n++;
+      // The topic they add and what was written down about it.
+      const hers = otherIndex === P.EMPLOYEE;
+      const topics = hers ? WEBSITE_TOPICS : TEAM_TOPICS;
+      const talked = topics[(k + (hers ? 0 : otherIndex)) % topics.length];
       const itemId = crypto.randomUUID();
       let added = false;
       t.add(new Date(at.getTime() - 20 * 3_600_000).toISOString(), `${other.name} adds to the 1:1 agenda`, async () => {
@@ -850,7 +1016,7 @@ export function conversations(t, ctx, from, today) {
         // likelier); the meeting then goes without its agenda line and its note.
         try {
           await as(other.email).post(`/api/performance/one-on-ones/meetings/${upcoming.id}/agenda`,
-            { id: itemId, text: ["Submission plan for next month", "Training budget", "Workload this month", "Feedback from the client"][k % 4] });
+            { id: itemId, text: talked[0] });
           added = true;
         } catch (error) {
           if (!/WrongState/.test(error.message)) throw error;
@@ -860,7 +1026,7 @@ export function conversations(t, ctx, from, today) {
       t.add(new Date(at.getTime() + 45 * 60_000).toISOString(), `${manager.name} holds the 1:1 with ${other.name}`, async () => {
         const m = `/api/performance/one-on-ones/meetings/${upcoming.id}`;
         if (added) await as(manager.email).put(`${m}/agenda/${itemId}/note`,
-          { text: ["Agreed the next two submissions and who owns each.", "Talked through the estimate; the numbers come next time.", "Good month. Two blockers raised, both with owners."][k % 3], expectedRevision: 0 });
+          { text: talked[1], expectedRevision: 0 });
         // Every action the report took at an earlier 1:1 is done by this one (B-476: one used to stay open for a year and a half).
         const before = await as(other.email).get(`/api/performance/one-on-ones/${series.id}`);
         const open = new Map([before.upcoming, ...(before.past ?? [])].flatMap((meeting) => meeting?.actions ?? [])
@@ -868,7 +1034,7 @@ export function conversations(t, ctx, from, today) {
         for (const action of open.values())
           await as(other.email).put(`/api/performance/one-on-ones/${series.id}/actions/${action.id}/done`, { done: true });
         if (k % 2 === 0) await as(manager.email).post(`/api/performance/one-on-ones/${series.id}/actions`,
-          { id: crypto.randomUUID(), text: "Share the revised estimate with the client", ownerEmployeeId: other.employeeId, dueDate: ymd(addDays(at, 5)) });
+          { id: crypto.randomUUID(), text: agreedTask(otherIndex, k / 2), ownerEmployeeId: other.employeeId, dueDate: ymd(addDays(at, 5)) });
         // The 1:1 completes itself on the demo clock (B-476): Performance's own job would complete it on the real one and
         // book the next one after today. If the job got there first, the next one is moved back to where the rhythm puts it.
         await as(manager.email).post(`/api/performance/one-on-ones/${series.id}/demo/complete-over`, {});
@@ -893,14 +1059,14 @@ export function conversations(t, ctx, from, today) {
       t.add(moment(d, 15), `${giver.name} praises ${receiver.name}`, async () => {
         await as(giver.email).post("/api/performance/praise", {
           id: crypto.randomUUID(), recipientEmployeeIds: k % 2 ? [receiver.employeeId] : [receiver.employeeId, extra.employeeId],
-          valueId: ctx.praiseValues[k % ctx.praiseValues.length], message: PRAISE[k % PRAISE.length],
+          valueId: ctx.praiseValues[k % ctx.praiseValues.length], message: PRAISE[Math.floor(k / 3) % PRAISE.length],
         });
       });
     } else {
       t.add(moment(d, 16), `${giver.name} gives ${receiver.name} feedback`, async () => {
         await as(giver.email).post("/api/performance/feedback", {
           id: crypto.randomUUID(), receiverEmployeeId: receiver.employeeId, visibility: k % 5 === 1 ? "ManagerOnly" : "Shared",
-          competencyId: k % 2 ? ctx.values[k % ctx.values.length] : null, message: FEEDBACK[k % FEEDBACK.length],
+          competencyId: k % 2 ? ctx.values[k % ctx.values.length] : null, message: FEEDBACK[(k - Math.floor((k + 1) / 3)) % FEEDBACK.length],
         });
       });
     }

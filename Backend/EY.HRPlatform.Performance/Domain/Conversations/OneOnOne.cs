@@ -137,7 +137,7 @@ public sealed class OneOnOneSeries : PerformanceAggregate
 
     /// <summary>Adds an action item; a retry with the same id returns the existing one unchanged.</summary>
     public OneOnOneActionItem AddAction(Guid actionId, string text, Guid ownerEmployeeId, DateOnly? dueDate, Guid meetingId, Guid actorEmployeeId,
-        out bool added)
+        out bool added, Guid? objectiveId = null)
     {
         EnsureActive();
         var existing = _actions.FirstOrDefault(a => a.Id == actionId);
@@ -145,7 +145,7 @@ public sealed class OneOnOneSeries : PerformanceAggregate
         if (actionId == Guid.Empty) throw new ArgumentException("An action item needs an id.", nameof(actionId));
         if (!Involves(ownerEmployeeId)) throw new ArgumentException("An action item belongs to one of the two people.", nameof(ownerEmployeeId));
         EnsureRoomForOpenAction();
-        var item = OneOnOneActionItem.Create(TenantId, actionId, Id, text, ownerEmployeeId, dueDate, meetingId, actorEmployeeId);
+        var item = OneOnOneActionItem.Create(TenantId, actionId, Id, text, ownerEmployeeId, dueDate, meetingId, actorEmployeeId, objectiveId);
         _actions.Add(item);
         MarkUpdated();
         added = true;
@@ -203,15 +203,18 @@ public sealed class OneOnOneActionItem : PerformanceChildEntity
     public DateOnly? DueDate { get; private set; }
     public Guid CreatedByEmployeeId { get; private set; }
     public Guid CreatedInMeetingId { get; private set; }
+    /// <summary>The report's goal it was agreed under, if any; kept for good.</summary>
+    public Guid? ObjectiveId { get; private set; }
     public DateTime? DoneAt { get; private set; }
     public Guid? DoneInMeetingId { get; private set; }
 
     internal static OneOnOneActionItem Create(Guid tenantId, Guid id, Guid seriesId, string text, Guid ownerEmployeeId, DateOnly? dueDate,
-        Guid meetingId, Guid actorEmployeeId)
+        Guid meetingId, Guid actorEmployeeId, Guid? objectiveId)
     {
         var item = new OneOnOneActionItem
         {
             Id = id, TenantId = tenantId, SeriesId = seriesId, CreatedByEmployeeId = actorEmployeeId, CreatedInMeetingId = meetingId,
+            ObjectiveId = objectiveId,
         };
         item.Edit(text, ownerEmployeeId, dueDate);
         return item;

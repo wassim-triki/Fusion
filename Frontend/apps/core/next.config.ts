@@ -6,7 +6,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin();
 
 const frontendWorkspaceRoot = path.resolve(process.cwd(), "../..");
-const useStandaloneOutput = process.env.NEXT_OUTPUT_MODE === "standalone";
+const useStandaloneOutput = process.env.NEXT_STANDALONE === "true";
 const developmentShellUrl =
   process.env.NODE_ENV === "development" ? "http://localhost:3000" : "";
 

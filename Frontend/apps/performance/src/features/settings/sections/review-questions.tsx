@@ -37,7 +37,7 @@ function useFailure(): (error: unknown) => string {
   const english = useLocale() === "en";
   return (error) => {
     if (error instanceof ApiError && error.status === 409) return t("conflict");
-    return english && error instanceof ApiError && error.errors[0] ? error.errors[0] : t("notSaved");
+    return english && error instanceof ApiError && error.status < 500 && error.errors[0] ? error.errors[0] : t("notSaved");
   };
 }
 

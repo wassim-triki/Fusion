@@ -50,6 +50,8 @@ export interface BrandEmailPreviewRequest {
   hasLogo: boolean;
   /** The draft look; one that wouldn't save renders in Fusion's words. */
   look?: CompanyBrandLookRequest;
+  /** The first name the email greets; none greets the viewer. */
+  recipient?: string;
 }
 
 /** The real invitation email in the draft brand; the logo shows as `cid:<logoContentId>`. */

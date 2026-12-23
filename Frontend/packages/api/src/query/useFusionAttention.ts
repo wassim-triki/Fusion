@@ -447,5 +447,10 @@ export function useFusionNotifications(
     markRead: (item: Pick<FusionNotification, "id" | "module">) =>
       markRead(item),
     markAllRead: () => markRead("all"),
+    /** Asks every module again: after a failure, or after an answer changed what's there. */
+    refresh: () =>
+      void queryClient.invalidateQueries({
+        queryKey: fusionAttentionQueryKeys.all(),
+      }),
   };
 }

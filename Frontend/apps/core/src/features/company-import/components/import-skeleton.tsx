@@ -86,25 +86,28 @@ export function ImportSkeleton({ step }: { step: ImportStep }) {
               <Skeleton className="h-10 w-80 rounded-control" />
             </div>
             <Skeleton className="absolute end-3.5 top-3.5 h-24 w-[2.125rem] rounded-control" />
-            <div className="absolute inset-x-0 top-[22%] grid justify-items-center gap-14">
-              <div className="grid w-56 justify-items-center gap-2.5 rounded-surface border border-border bg-card px-4 pt-3 pb-4">
-                <Skeleton className="-mt-10 size-[4.5rem] rounded-full" />
-                <Skeleton className="h-5 w-36" />
-                <Skeleton className="h-3.5 w-24" />
-                <Skeleton className="mt-2 h-10 w-full rounded-control" />
-              </div>
-              <div className="flex max-w-full justify-center gap-6 overflow-hidden px-6 pt-6">
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="grid w-40 shrink-0 justify-items-center gap-2 rounded-surface border border-border bg-card px-3 pt-3 pb-3.5">
-                    <Skeleton className="-mt-9 size-14 rounded-full" />
-                    <Skeleton className="h-4 w-28" />
-                    <Skeleton className="h-3 w-20" />
-                    <Skeleton className="mt-1.5 h-9 w-full rounded-control" />
-                  </div>
-                ))}
+            {/* The opening frame, before the camera pulls back: the top person up close, the rail, leaders cut by the edge. */}
+            <div className="absolute inset-x-0 top-[calc(17%+2.75rem)] grid justify-items-center">
+              <div className="grid w-[17rem] justify-items-center gap-2.5 rounded-surface border border-border bg-card px-2 pt-3 pb-2">
+                <Skeleton className="-mt-12 size-20 rounded-full" />
+                <Skeleton className="mt-1 h-6 w-44" />
+                <Skeleton className="h-3.5 w-28" />
+                <div className="flex gap-1.5"><Skeleton className="h-5 w-24 rounded-full" /><Skeleton className="h-5 w-14 rounded-full" /></div>
+                <Skeleton className="mt-6 h-11 w-full rounded-control" />
               </div>
             </div>
-            <Skeleton className="absolute bottom-4 start-1/2 h-12 w-[32rem] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-surface rtl:translate-x-1/2" />
+            <div className="absolute inset-x-0 top-[calc(17%+18.5rem)] h-px bg-border" />
+            <div className="absolute inset-x-0 top-[calc(17%+22.5rem)] flex justify-center gap-[21rem]">
+              {[0, 1].map((i) => (
+                <div key={i} className="grid w-[14.5rem] shrink-0 justify-items-center gap-2 rounded-surface border border-border bg-card px-3 pt-3 pb-12">
+                  <Skeleton className="-mt-10 size-16 rounded-full" />
+                  <Skeleton className="mt-1 h-5 w-32" />
+                  <Skeleton className="h-3.5 w-24" />
+                  <div className="flex gap-1.5"><Skeleton className="h-5 w-20 rounded-full" /><Skeleton className="h-5 w-14 rounded-full" /></div>
+                </div>
+              ))}
+            </div>
+            <Skeleton className="absolute bottom-4 start-1/2 h-12 w-[22rem] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full rtl:translate-x-1/2" />
           </div>
         </div>
       </PageContainer>
@@ -134,11 +137,19 @@ export function ImportSkeleton({ step }: { step: ImportStep }) {
               <Skeleton className="ms-auto h-3.5 w-52" />
             </div>
           </div>
-          <div className="rounded-surface bg-card px-[1.375rem] pt-5 pb-6">
-            <div className="mb-5 flex items-center justify-between"><Skeleton className="h-6 w-56" /><Skeleton className="h-3.5 w-40" /></div>
-            <div className="flex justify-between gap-10">
-              <div className="grid w-60 gap-2">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-8 rounded-control-sm" />)}</div>
-              <div className="grid w-[22rem] gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-control" />)}</div>
+          {/* What the file becomes: the title, the sentence, then the head over the leaders under them. */}
+          <div className="grid gap-7 rounded-surface bg-card px-7 pt-6 pb-7">
+            <div className="grid gap-4">
+              <Skeleton className="h-6 w-56" />
+              <div className="grid gap-3"><Skeleton className="h-8 w-[min(52rem,100%)]" /><Skeleton className="h-8 w-[min(40rem,80%)]" /></div>
+            </div>
+            <div className="grid justify-items-center gap-12">
+              <div className="grid justify-items-center gap-2"><Skeleton className="size-16 rounded-full" /><Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-24" /></div>
+              <div className="grid w-full gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))" }}>
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="grid justify-items-center gap-2"><Skeleton className="size-11 rounded-full" /><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-20" /><Skeleton className="mt-3 h-3 w-16" /></div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

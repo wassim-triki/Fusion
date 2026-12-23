@@ -21,6 +21,7 @@ vi.mock("./home-frame", () => ({
     </div>
   ),
 }));
+vi.mock("./around-tour", () => ({ AroundFusion: () => null }));
 vi.mock("./fusion-home", () => ({
   FusionHomeContent: function PendingHome() {
     const auth = useAuth();

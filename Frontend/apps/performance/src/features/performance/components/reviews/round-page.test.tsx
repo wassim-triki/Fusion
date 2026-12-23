@@ -8,10 +8,10 @@ const m = vi.hoisted(() => ({
   round: null as ReviewRoundDto | null,
   questions: [] as ReviewQuestionDto[],
   update: vi.fn(), launch: vi.fn(), createQuestion: vi.fn(),
-  archive: vi.fn(), remove: vi.fn(), updateSettings: vi.fn(), push: vi.fn(),
+  archive: vi.fn(), remove: vi.fn(), updateSettings: vi.fn(), push: vi.fn(), replace: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useParams: () => ({ roundId: "round-1", requestId: "p1" }), useRouter: () => ({ push: m.push, refresh: vi.fn() }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useParams: () => ({ roundId: "round-1", requestId: "p1" }), useRouter: () => ({ push: m.push, replace: m.replace, refresh: vi.fn() }) }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
 vi.mock("../../api/use-workspace", () => ({
   RecordCycleScope: ({ children }: React.PropsWithChildren) => children,
@@ -73,28 +73,10 @@ describe("Round page", () => {
     await waitFor(() => expect(m.launch).toHaveBeenCalledWith(4));
   });
 
-  it("shows a running round's due dates, activity and frozen configuration", () => {
-    m.round = round({
-      name: "Year-end review", state: "Active", launchedAt: "2099-09-01T08:00:00Z", selfAssessmentEnabled: true,
-      progress: {
-        stages: [
-          { stage: "SelfAssessment", done: 88, total: 142, dueDate: "2099-09-15", open: 54, late: 0, declined: 0, readyToWrite: 0 },
-          { stage: "ManagerAssessment", done: 11, total: 142, dueDate: "2099-09-22", open: 131, late: 0, declined: 0, readyToWrite: 38 },
-          { stage: "Released", done: 0, total: 142, dueDate: null, open: 142, late: 0, declined: 0, readyToWrite: 0 },
-        ],
-        teams: [
-          { reviewerEmployeeId: "omar", reviewerDisplayName: "Omar Mansour", orgUnitName: "Engineering B", people: 18, self: { done: 6, total: 18 }, peers: { done: 0, total: 0 }, manager: { done: 0, total: 18 } },
-          { reviewerEmployeeId: "leila", reviewerDisplayName: "Leila Ben Salah", orgUnitName: "Product B", people: 14, self: { done: 7, total: 14 }, peers: { done: 0, total: 0 }, manager: { done: 1, total: 14 } },
-        ],
-        nextReminder: { date: "2099-09-12", selfAssessments: 54, peerInputs: 67, managerAssessments: 0 }, readyToFinalize: 0, finalized: 0, closed: 0,
-      },
-      configuration: { selfAssessment: true, peerInput: false, objectiveRatings: true, questions: true, potential: true, calibration: false, competencies: ["Ownership"], ratingScaleVersion: 1 },
-      activity: [{ kind: "Launched", at: "2099-09-01T08:00:00Z", actorName: "Amira Khelifi", text: "Launched · 142 reviews opened", detail: null }],
-    });
+  it("opens the Year page instead while the reviews run (B-838)", () => {
+    m.round = round({ name: "Year-end review", state: "Active", launchedAt: "2099-09-01T08:00:00Z" });
     render(<RoundPage />);
-    expect(screen.queryByRole("row")).toBeNull();
-    expect(screen.getByText("Launched · 142 reviews opened")).toBeTruthy();
-    expect(screen.getByText("Potential")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Move due dates/ })).toBeTruthy();
+    expect(m.replace).toHaveBeenCalledWith("/?cycle=cycle-1");
+    expect(screen.queryByRole("heading", { name: /Year-end review/ })).toBeNull();
   });
 });

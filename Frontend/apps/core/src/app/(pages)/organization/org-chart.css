@@ -1,157 +1,150 @@
-/* People org chart (B-094), ported from the accepted B-126 card canvas, direction C. Tones and corners come
-   from @repo/ds roles in the markup (bg-card, rounded-surface…); this file carries what a canvas needs:
-   absolute placement, the avatar ring in the lens colour, edges, and the three zoom tiers. */
+/* People org chart (B-094), drawn as the accepted B-811 set: cards on a manager's surface, faces for the whole company.
+   Tones and corners come from @repo/ds roles in the markup (bg-card, rounded-surface…); this file carries what a
+   canvas needs: absolute placement, faces and their colour ring, edges, and the states of a card. */
 
 .oc-stage {
-  --oc-line: var(--border);
   --oc-line-strong: color-mix(in oklab, var(--muted-foreground) 32%, var(--border));
-  --oc-faint: color-mix(in oklab, var(--muted-foreground) 72%, var(--card));
+  --oc-tray: #dcdce7;
+  --oc-shadow: 0 1px 2px rgb(20 20 45 / 0.06), 0 8px 20px -14px rgb(20 20 45 / 0.3);
   position: relative;
   /* clip, not hidden: a focused card or button must never scroll the stage under its overlays */
   overflow: clip;
   touch-action: none;
   cursor: grab;
+  /* A drag that starts anywhere on the canvas or its controls never selects; a side panel's text still does. */
+  user-select: none;
 }
-.oc-stage.oc-panning { cursor: grabbing; }
-.oc-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; }
+.dark .oc-stage { --oc-tray: #0f0f14; }
+.oc-stage > aside { user-select: text; }
+.oc-stage[data-panning] { cursor: grabbing; }
+.oc-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* The dot grid shows the canvas moving, and only then. */
+.oc-stage::before {
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 250ms; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 38%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px;
+}
+.oc-stage[data-panning]::before, .oc-stage[data-carrying]::before { opacity: 1; }
 
 /* Edges */
 .oc-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; transition: opacity var(--duration-reveal); }
 .oc-edges.oc-hide { opacity: 0; }
-.oc-edges path { fill: none; stroke: var(--oc-line-strong); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-.oc-edges path.oc-lit { stroke: var(--primary); stroke-width: 2.4; }
+.oc-edges path { fill: none; stroke: var(--oc-line-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.oc-edges path.oc-lit { stroke: var(--primary); stroke-width: 2.25; }
 .oc-edges path.oc-dash { stroke-dasharray: 5 5; }
 .oc-edges path.oc-dot { stroke: var(--muted-foreground); stroke-dasharray: 1 6; stroke-linecap: round; stroke-width: 2.4; }
 
-/* Nodes move to their new place when the layout changes */
+/* Everything on the canvas moves to its new place when the layout changes, and fades in where it first lands. */
 .oc-node {
-  position: absolute; left: 0; top: 0;
-  transition: transform 460ms var(--ease-emphasized), opacity 300ms, border-color var(--duration-fast), box-shadow var(--duration-fast);
+  position: absolute; left: 0; top: 0; animation: oc-enter 320ms var(--ease-emphasized);
+  transition: transform 460ms var(--ease-emphasized), width 460ms var(--ease-emphasized), height 460ms var(--ease-emphasized), opacity 300ms, box-shadow var(--duration-fast);
 }
-.oc-world.oc-still .oc-node { transition: border-color var(--duration-fast), box-shadow var(--duration-fast), opacity 300ms; }
-.oc-node.oc-dim { opacity: 0.22; }
-.oc-node:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-
-/* Avatar: ringed in the lens colour (division by default) */
-.oc-av {
-  --h: var(--oc-line-strong);
-  display: grid; place-items: center; flex: none; border-radius: 9999px; font-weight: 650; letter-spacing: 0.02em;
-  background: color-mix(in oklab, var(--h) 20%, var(--inlay));
-  color: color-mix(in oklab, var(--h) 75%, var(--foreground));
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--h) 70%, transparent);
-}
-.oc-av.oc-neutral { color: var(--foreground); }
-/* A photo fills the circle; the lens ring stays drawn over it. */
-.oc-av.oc-photo { position: relative; }
-.oc-av.oc-photo > img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.oc-av.oc-photo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--h) 70%, transparent); }
-.oc-av.oc-xxl { width: 84px; height: 84px; font-size: 24px; }
-.oc-av.oc-xl { width: 68px; height: 68px; font-size: 20px; }
-.oc-av.oc-md { width: 46px; height: 46px; font-size: 14px; }
-.oc-av.oc-sm { width: 30px; height: 30px; font-size: 10.5px; }
-.oc-av.oc-xs { width: 24px; height: 24px; font-size: 8.5px; letter-spacing: 0; box-shadow: 0 0 0 2px var(--inlay), inset 0 0 0 1.5px color-mix(in oklab, var(--h) 70%, transparent); }
-.oc-av.oc-you { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--h) 70%, transparent), 0 0 0 3px var(--card), 0 0 0 5px var(--primary); }
-.oc-strip { display: flex; align-items: center; }
-.oc-strip .oc-av + .oc-av { margin-inline-start: -5px; }
-.oc-strip .oc-plus { margin-inline-start: 6px; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-
-.oc-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 9999px; background: var(--inlay); font-size: 12px; color: var(--muted-foreground); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.oc-chip svg { width: 12px; height: 12px; flex: none; }
-.oc-swatch { width: 7px; height: 7px; border-radius: 9999px; flex: none; }
-
-.oc-badge { position: absolute; top: -11px; inset-inline-end: 14px; z-index: 2; padding: 1px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; white-space: nowrap; background: var(--primary); color: var(--primary-foreground); }
-.oc-badge.oc-new { background: color-mix(in oklab, var(--primary) 18%, var(--card)); color: var(--primary); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 50%, transparent); }
-.oc-acts { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 3; display: none; gap: 4px; }
-.oc-node:hover .oc-acts, .oc-node:focus-within .oc-acts { display: flex; }
-.oc-node:hover .oc-badge { display: none; }
-.oc-ib { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--oc-line-strong); background: var(--popover); color: var(--muted-foreground); cursor: pointer; }
-.oc-ib:hover { color: var(--foreground); }
-.oc-ib svg { width: 14px; height: 14px; }
-.oc-grip { cursor: grab; }
-.oc-grip:active { cursor: grabbing; }
-
-/* Leader card: portrait, avatar breaking the top edge, team strip below */
-.oc-lead { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 44px 14px 0; border: 1px solid var(--oc-line); cursor: pointer; }
-.oc-lead:hover { border-color: var(--oc-line-strong); }
-.oc-lead > .oc-av { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); }
-.oc-lead.oc-top { padding-top: 52px; }
-.oc-lead.oc-top > .oc-av { top: -42px; }
-.oc-nm { max-width: 100%; font-size: 16.5px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oc-lead.oc-top .oc-nm { font-family: var(--font-editorial); font-size: 22px; font-weight: 600; }
-.oc-ti { max-width: 100%; margin-top: 2px; font-size: 13px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oc-chips { display: flex; gap: 6px; justify-content: center; max-width: 100%; margin-top: 10px; }
-.oc-team { display: flex; align-items: center; justify-content: space-between; gap: 8px; align-self: stretch; height: 48px; margin: auto -6px 8px; padding: 0 12px; background: var(--inlay); }
-.oc-team .oc-k { font-size: 12.5px; color: var(--muted-foreground); white-space: nowrap; }
-.oc-team .oc-k b { font-size: 14px; font-weight: 650; color: var(--foreground); font-variant-numeric: tabular-nums; }
-.oc-fold { position: absolute; bottom: -13px; left: 50%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 9px; border-radius: 9999px; border: 1px solid var(--oc-line-strong); background: var(--popover); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
-.oc-fold:hover { border-color: var(--foreground); }
-.oc-fold svg { width: 12px; height: 12px; }
-.oc-lead.oc-sel, .oc-pc.oc-sel { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
-.oc-lead.oc-you, .oc-pc.oc-you { border-color: color-mix(in oklab, var(--primary) 65%, var(--oc-line)); }
-
-/* Person card: everyone who doesn't lead a team */
-.oc-pc { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 14px; border: 1px solid var(--oc-line); cursor: pointer; }
-.oc-pc:hover { border-color: var(--oc-line-strong); }
-.oc-t { display: grid; gap: 1px; min-width: 0; line-height: 1.25; text-align: start; }
-.oc-t b { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oc-t span { font-size: 12.5px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oc-lv, .oc-t .oc-lv { display: inline-flex; align-items: center; gap: 4px; color: var(--info); }
-.oc-lv svg { width: 12px; height: 12px; flex: none; }
-.oc-lv.oc-lv-out { color: var(--destructive); }
-.oc-t .oc-m { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--oc-faint); }
-.oc-t .oc-m svg { width: 11px; height: 11px; flex: none; }
-/* A dotted-line manager stays on the meta line: icons are blocks by default and would break it */
-.oc-t .oc-m .oc-dl { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
-.oc-pc.oc-chain { border-radius: 9999px; }
-.oc-pc.oc-more { border-style: dashed; border-color: var(--oc-line-strong); cursor: default; }
-.oc-pc.oc-more-load { cursor: pointer; }
-.oc-pc.oc-more-load:hover { border-color: var(--foreground); }
-.oc-well { display: grid; place-items: center; width: 46px; height: 46px; flex: none; background: var(--inlay); color: var(--muted-foreground); }
-.oc-well svg { width: 20px; height: 20px; }
-/* An open role: dashed, a briefcase well in the amber tint (the canvas's hire card) */
-.oc-pc.oc-role { border-style: dashed; border-color: var(--oc-line-strong); background: color-mix(in oklab, var(--primary) 3%, var(--card)); }
-.oc-pc.oc-role .oc-well { background: var(--primary-tint); color: var(--primary); }
-.oc-pc.oc-role.oc-draft { border-color: var(--primary); }
-
-/* HR's time: upcoming changes as badges, joiners as dashed cards */
-.oc-badge.oc-up { background: var(--info-subtle); color: var(--info); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--info) 45%, transparent); }
-.oc-badge.oc-out { background: color-mix(in oklab, var(--destructive) 14%, var(--card)); color: var(--destructive); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--destructive) 40%, transparent); }
-.oc-lead.oc-ghost, .oc-pc.oc-ghost { border-style: dashed; border-color: color-mix(in oklab, var(--info) 55%, var(--oc-line)); }
-/* A card that arrives (a later date, an opened team) fades in where it lands */
-.oc-node { animation: oc-enter 320ms var(--ease-emphasized); }
 @keyframes oc-enter { from { opacity: 0; } }
+.oc-world.oc-still .oc-node { transition: box-shadow var(--duration-fast), opacity 300ms; }
+.oc-node.oc-dim { opacity: 0.25; }
+.oc-node:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.oc-tray { border-radius: calc(var(--corner-surface) + 8px); corner-shape: squircle; background: var(--oc-tray); }
 
-.oc-timebar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; flex: 1; min-width: 0; max-width: 760px; }
-.oc-timebar svg { width: 14px; height: 14px; }
-.oc-track { position: relative; height: 32px; }
-.oc-track input { position: absolute; inset: 4px 0 auto; width: 100%; margin: 0; accent-color: var(--primary); cursor: pointer; }
-.oc-ticks { position: absolute; inset-inline: 0; top: 21px; font-size: 10.5px; line-height: 1; color: var(--oc-faint, var(--muted-foreground)); }
-.oc-ticks > * { position: absolute; translate: -50% 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-[dir="rtl"] .oc-ticks > * { translate: 50% 0; }
-.oc-ticks .oc-today { color: var(--primary); font-weight: 600; cursor: pointer; }
-.oc-ticks .oc-today:hover { text-decoration: underline; }
-.oc-timeinfo { min-width: 190px; font-size: 12.5px; line-height: 1.3; color: var(--muted-foreground); text-align: end; }
-.oc-timeinfo b { display: block; font-size: 13.5px; font-weight: 600; color: var(--foreground); }
+/* Cards */
+.oc-card { display: flex; align-items: center; gap: 13px; padding: 0 12px; text-align: start; cursor: pointer; box-shadow: var(--oc-shadow); }
+.oc-card:hover { box-shadow: 0 0 0 1.5px var(--oc-line-strong), 0 10px 22px -12px rgb(20 20 45 / 0.4); }
+.oc-card.oc-sel { box-shadow: 0 0 0 2px var(--primary), 0 0 0 6px var(--primary-ring); }
+.oc-focus, .oc-lead, .oc-ov { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+.oc-id { display: flex; flex: 1; align-items: center; gap: 15px; min-height: 0; padding: 0 14px; }
+.oc-ov .oc-id { flex: none; height: 78px; gap: 13px; }
+.oc-t { display: grid; flex: 1; min-width: 0; justify-items: start; line-height: 1.3; }
+.oc-nm { display: flex; align-items: baseline; max-width: 100%; }
+.oc-nm b { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-nm em { flex: none; margin-inline-start: 7px; font-size: 12px; font-style: normal; font-weight: 600; color: var(--primary-ink); }
+.oc-job { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-focus .oc-nm b, .oc-lead .oc-nm b, .oc-ov .oc-nm b { font-family: var(--font-editorial); font-size: 17px; line-height: 1.25; }
+.oc-focus .oc-nm b { font-size: 21px; white-space: normal; }
+.oc-focus .oc-job { font-size: 14px; }
+.oc-ov .oc-nm b { font-size: 17.5px; }
+.oc-ov .oc-job { font-size: 15px; }
+.oc-count { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.oc-facts { display: flex; gap: 12px; max-width: 100%; margin-top: 4px; font-size: 12.5px; font-weight: 500; }
+.oc-facts > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.oc-facts i { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-facts svg { flex: none; width: 14px; height: 14px; color: var(--primary-ink); }
+.oc-pill {
+  --k: var(--primary-ink);
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; margin-top: 4px; padding: 2px 9px 2px 7px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 500; line-height: 1.35; color: var(--k); background: color-mix(in oklab, var(--k) 12%, var(--card));
+}
+.oc-pill > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-pill svg { flex: none; width: 14px; height: 14px; }
 
-/* Drag to change manager */
-.oc-node.oc-movable { cursor: grab; }
-.oc-node.oc-lifted { opacity: 0.45; }
-.oc-node.oc-drop { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
-.oc-node.oc-nodrop { cursor: not-allowed; }
-/* The person a change panel is about, previewed where the change puts them. */
-.oc-node.oc-preview { border: 1.5px dashed var(--primary); background: color-mix(in oklab, var(--primary) 5%, var(--card)); }
-.oc-dragchip.oc-refused { border-color: color-mix(in oklab, var(--destructive) 50%, var(--border)); }
-.oc-dragchip { position: absolute; left: 0; top: 0; z-index: 30; display: inline-flex; align-items: center; gap: 8px; max-width: 240px; padding: 6px 12px 6px 6px; pointer-events: none; }
+/* A team's strip along its leader's card */
+.oc-foot {
+  display: flex; flex: none; align-items: center; gap: 9px; height: 38px; margin: 0 7px 7px; padding: 0 10px; text-align: start;
+  border-radius: calc(var(--corner-surface) - 7px); corner-shape: squircle; background: var(--inlay); font-size: 13px; font-weight: 500;
+  transition: background var(--duration-fast);
+}
+button.oc-foot { cursor: pointer; }
+button.oc-foot:hover { background: color-mix(in oklab, var(--foreground) 9%, var(--inlay)); }
+button.oc-foot:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.oc-foot svg { width: 16px; height: 16px; }
+.oc-foot .oc-end { margin-inline-start: auto; display: grid; }
+.oc-foot.oc-here { justify-content: center; background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.oc-id > .oc-here { padding: 4px 10px; border-radius: 9px; background: var(--primary); color: var(--primary-foreground); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.oc-faces { display: flex; }
+.oc-faces > * { box-shadow: 0 0 0 2px var(--inlay); }
+.oc-faces > * + * { margin-inline-start: -6px; }
 
-/* The dragged card follows the hand as a card, not a chip (B-371). */
-.oc-dragchip.oc-dragcard { width: 252px; max-width: 252px; gap: 10px; padding: 10px 14px 10px 10px; transform-origin: 0 0; rotate: -0.6deg; }
+/* Faces, wells and division marks, sized by --z */
+.oc-av {
+  display: grid; flex: none; place-items: center; width: var(--z); height: var(--z); border-radius: 9999px;
+  background: color-mix(in oklab, var(--foreground) 11%, var(--card)); font-size: calc(var(--z) * 0.34); font-weight: 600; line-height: 1;
+}
+.oc-av > img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.oc-av.oc-hue { box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px var(--h); }
+.oc-well {
+  display: grid; flex: none; place-items: center; width: var(--z); height: var(--z); border-radius: 9999px;
+  border: 1.5px dashed color-mix(in oklab, var(--primary) 50%, var(--border)); color: var(--primary-ink);
+}
+.oc-well svg { width: calc(var(--z) * 0.42); height: calc(var(--z) * 0.42); }
+.oc-mark {
+  --h: var(--primary);
+  display: grid; flex: none; place-items: center; width: var(--z); height: var(--z); border-radius: calc(var(--z) * 0.34); corner-shape: squircle;
+  background: var(--h); color: #fff;
+}
+.dark .oc-mark { color: #1a1a21; }
+.oc-mark svg { width: 58%; height: 58%; }
+.oc-mark.oc-on-face { position: absolute; right: -5px; bottom: -3px; box-shadow: 0 0 0 3px var(--card); }
 
-/* Organization's stage (D-130): a subtle dot grid behind every view's chart. */
-.org-stage-frame .oc-stage,
-.org-stage-frame .org-dots {
-  background-image: radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 22%, transparent) 1px, transparent 1.4px);
-  background-size: 22px 22px;
+/* Whole company: people as faces on their manager's card */
+.oc-face { display: grid; place-items: center; padding: 0; border-radius: 9999px; cursor: pointer; }
+.oc-face > * { transition: scale var(--duration-fast); }
+.oc-face:hover { z-index: 2; }
+.oc-face:hover > * { scale: 1.16; }
+.oc-face .oc-av.oc-hue { box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3.5px var(--h); }
+.oc-face.oc-sel { box-shadow: 0 0 0 2px var(--card), 0 0 0 6px var(--primary); }
+.oc-face.oc-ghost .oc-av { outline: 1.5px dashed var(--primary); outline-offset: 1px; }
+.oc-face.oc-dim { opacity: 0.18; }
+.oc-av.oc-rest { background: var(--inlay); font-size: 13px; }
+.oc-tip {
+  position: absolute; left: 0; top: 0; z-index: 25; padding: 6px 10px; border-radius: 9px; background: var(--foreground); color: var(--background);
+  font-size: 13px; font-weight: 500; white-space: nowrap; pointer-events: none; translate: -50% calc(-100% - 8px);
 }
 
-/* A team shown still (Add people, B-615): nothing to fold. */
-.oc-preview-team .oc-fold { display: none; }
+/* Someone the chart was asked to find: the ring opens once as the camera lands, then stays. */
+.oc-node.oc-found { animation: oc-found 700ms var(--ease-emphasized) 650ms; }
+@keyframes oc-found { 40% { box-shadow: 0 0 0 2px var(--primary), 0 0 0 12px var(--primary-ring); } }
+
+/* Not there yet: someone to come, an open role being written, a person where a change would put them. */
+.oc-card.oc-ghost, .oc-card.oc-draft, .oc-card.oc-preview { outline: 1.5px dashed var(--primary); outline-offset: -1.5px; background: var(--primary-tint); }
+.oc-more:not(.oc-more-load) { cursor: default; }
+
+/* Moving someone to another team */
+.oc-grip { position: absolute; top: 10px; inset-inline-end: 9px; display: none; color: var(--muted-foreground); }
+.oc-grip svg { width: 16px; height: 16px; }
+.oc-node:hover > .oc-grip { display: block; }
+.oc-movable { cursor: grab; }
+.oc-node.oc-lifted { opacity: 0.35; }
+.oc-node.oc-drop { box-shadow: 0 0 0 2px var(--primary), 0 0 0 6px var(--primary-ring); }
+.oc-node.oc-nodrop { cursor: not-allowed; }
+/* The card in hand follows the pointer as a card (B-371). */
+.oc-hand {
+  position: absolute; left: 0; top: 0; z-index: 30; display: flex; align-items: center; gap: 11px; width: 250px; height: 66px; padding: 0 13px;
+  pointer-events: none; transform-origin: 0 0; rotate: -1.2deg;
+}

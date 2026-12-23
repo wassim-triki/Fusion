@@ -13,7 +13,7 @@ import { toObjectiveRecord, type ObjectiveRecord, type RecordSectionId } from ".
 import { ObjectiveRecordSheet, type RecordSheetState } from "./objective-record-sheet";
 import { RecordActions } from "./record-actions";
 import { GoalHead, GoalHero, GoalUnits } from "./goal-panel";
-import { GoalUpdates } from "./goal-updates";
+import { GoalUpdates, UpdateForm } from "./goal-updates";
 import { DetailsSection } from "./sections/details-section";
 import { DescriptionSection } from "./sections/description-section";
 import { FeedbackSection } from "./sections/feedback-section";
@@ -65,6 +65,8 @@ export function ObjectiveRecordHost({ reference }: { reference: ObjectiveRef }) 
   // Updating progress is a new entry on top of the goal's updates, inside the drawer (D-108); an address asking to
   // record opens the drawer with it.
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  // The update just saved, so it arrives in the list where the eye can find it.
+  const [savedId, setSavedId] = useState<string | null>(null);
   const canUpdate = Boolean(record?.can.updateProgress && record.isExecuting);
   const composing = canUpdate && (updatingId === record?.ref.objectiveId || mode === "record");
   const update = canUpdate ? () => setUpdatingId(record!.ref.objectiveId) : undefined;
@@ -84,21 +86,15 @@ export function ObjectiveRecordHost({ reference }: { reference: ObjectiveRef }) 
         header={(r) => (
           <>
             <GoalHead record={r} titleAs={SheetTitle} onOpen={(ref) => open(ref, { replace: true })} />
-            {r.kind === "plan" && r.source.plan && r.isExecuting ? (
-              r.can.updateProgress ? (
-                <div className="mt-4">
-                  <RecordRequestBand cycleId={r.ref.cycleId} planId={r.source.plan.planId} objectiveId={r.ref.objectiveId} onRecord={update} />
-                </div>
-              ) : r.source.plan.canRequestUpdate ? (
-                <div className="mt-4">
-                  <RequestUpdateAction cycleId={r.ref.cycleId} planId={r.source.plan.planId}
-                    personName={r.source.plan.owner.name ?? "this person"} objective={{ id: r.ref.objectiveId, title: r.title }} />
-                </div>
-              ) : null
+            {r.kind === "plan" && r.source.plan && r.isExecuting && !r.can.updateProgress && r.source.plan.canRequestUpdate ? (
+              <div className="mt-4">
+                <RequestUpdateAction cycleId={r.ref.cycleId} planId={r.source.plan.planId}
+                  personName={r.source.plan.owner.name ?? "this person"} objective={{ id: r.ref.objectiveId, title: r.title }} />
+              </div>
             ) : null}
           </>
         )}
-        renderSection={(id, r) => renderSection(id, r, (ref) => open(ref, { replace: true }), { update, composing, setComposing })}
+        renderSection={(id, r) => renderSection(id, r, (ref) => open(ref, { replace: true }), { update, composing, setComposing, savedId, setSavedId })}
         actions={(r) => (
           <RecordActions
             record={r}
@@ -133,17 +129,36 @@ function renderSection(
   id: RecordSectionId,
   record: ObjectiveRecord,
   open: (ref: ObjectiveRef) => void,
-  { update, composing, setComposing }: { update: (() => void) | undefined; composing: boolean; setComposing: (next: boolean) => void }
+  { update, composing, setComposing, savedId, setSavedId }: {
+    update: (() => void) | undefined;
+    composing: boolean;
+    setComposing: (next: boolean) => void;
+    savedId: string | null;
+    setSavedId: (id: string | null) => void;
+  }
 ) {
   switch (id) {
     case "hero":
-      return <GoalHero record={record} onUpdate={composing ? undefined : update} />;
+      return (
+        <GoalHero
+          record={record}
+          onUpdate={composing ? undefined : update}
+          form={composing ? (onDraft) => (
+            <UpdateForm record={record} onDraft={onDraft} onClose={() => setComposing(false)}
+              onSaved={(id) => { setSavedId(id); setComposing(false); }} />
+          ) : undefined}
+        />
+      );
+    case "ask":
+      return record.source.plan ? (
+        <RecordRequestBand cycleId={record.ref.cycleId} planId={record.source.plan.planId} objectiveId={record.ref.objectiveId} />
+      ) : null;
     case "status":
       return <StatusSection record={record} />;
     case "details":
       return <DetailsSection record={record} />;
     case "story":
-      return <GoalUpdates record={record} updating={composing} onUpdatingChange={setComposing} />;
+      return <GoalUpdates record={record} savedId={savedId} />;
     case "units":
       return <GoalUnits record={record} onOpen={open} />;
     case "description":

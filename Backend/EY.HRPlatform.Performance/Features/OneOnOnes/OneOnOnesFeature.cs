@@ -3,6 +3,7 @@ using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Conversations;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Notifications;
+using EY.HRPlatform.Performance.Domain.Objectives;
 using EY.HRPlatform.Performance.Domain.Plans;
 using EY.HRPlatform.Performance.Domain.Progress;
 using EY.HRPlatform.Performance.Features.Progress;
@@ -85,7 +86,11 @@ public sealed record OneOnOneAgendaItemDto(Guid Id, string Text, Guid AuthorEmpl
     AgendaSourceKind? SourceKind, Guid? SourceId, string? Href, string Note, uint NoteRevision, DateTime AddedAt, DateTime? CarriedFromAt);
 
 public sealed record OneOnOneActionDto(Guid Id, string Text, Guid OwnerEmployeeId, DateOnly? DueDate, bool Done, DateTime? DoneAt,
-    Guid CreatedInMeetingId, DateTime CreatedInMeetingAt, Guid CreatedByEmployeeId, bool CarriedOver, bool Overdue);
+    Guid CreatedInMeetingId, DateTime CreatedInMeetingAt, Guid CreatedByEmployeeId, bool CarriedOver, bool Overdue)
+{
+    /// <summary>The report's goal it was agreed under, if any.</summary>
+    public Guid? ObjectiveId { get; init; }
+}
 
 /// <summary>
 /// A talking point computed for the viewer, shown on the agenda until a note adds it there. Labels never carry feedback
@@ -196,7 +201,7 @@ public sealed record SetNotesRequest(string Text)
     [System.Text.Json.Serialization.JsonRequired]
     public uint ExpectedRevision { get; init; }
 }
-public sealed record AddActionRequest(Guid Id, string Text, Guid OwnerEmployeeId, DateOnly? DueDate);
+public sealed record AddActionRequest(Guid Id, string Text, Guid OwnerEmployeeId, DateOnly? DueDate, Guid? ObjectiveId = null);
 public sealed record EditActionRequest(string Text, Guid OwnerEmployeeId, DateOnly? DueDate);
 public sealed record SetActionDoneRequest(bool Done);
 
@@ -246,7 +251,7 @@ public sealed class OneOnOneSuggestions(PerformanceDbContext db)
                 .OrderBy(o => o.Title).ToListAsync(token);
             suggestions.AddRange(risky.Select(o => new OneOnOneSuggestionDto(AgendaSourceKind.Objective, o.Id, cycle.Id, o.Title,
                 o.CurrentStatus, PerformanceNotificationTemplates.ObjectivePath(cycle.Id, o.Id), o.LastProgressAt ?? o.StatusSince)
-                { Percent = o.CurrentPercentage }));
+                { Percent = ProgressOf(o) }));
         }
 
         if (series is not null)
@@ -298,6 +303,18 @@ public sealed class OneOnOneSuggestions(PerformanceDbContext db)
             $"Praise from {p.AuthorName} for {values.GetValueOrDefault(p.ValueId) ?? "a company value"}", null,
             PerformanceNotificationTemplates.PraisePath(p.Id), p.GivenAt) { By = p.AuthorEmployeeId, Note = p.Message }));
         return suggestions;
+    }
+
+    /// <summary>A goal's progress whatever it's measured in, as its own page shows it; null before its first update.</summary>
+    public static decimal? ProgressOf(Objective objective) => objective.HasProgress ? decimal.Round(objective.DerivedProgress, 2) : null;
+
+    /// <summary>Whether a task can be agreed under this goal: one of the report's own, in a plan the viewer may read.</summary>
+    public static async Task<bool> IsReadableGoalAsync(PerformanceDbContext db, Guid objectiveId, Guid report, OneOnOneViewer viewer,
+        CancellationToken token)
+    {
+        var goal = await db.Objectives.AsNoTracking().Where(o => o.Id == objectiveId && o.ArchivedAt == null)
+            .Select(o => new { o.CycleId, o.EmployeePlanId }).FirstOrDefaultAsync(token);
+        return goal?.EmployeePlanId is Guid planId && (await ReadablePlanAsync(db, goal.CycleId, report, viewer, token))?.Id == planId;
     }
 
     /// <summary>The report's plan in the cycle when the viewer may read it; relationship rules only, never an admin's reach.</summary>
@@ -468,7 +485,8 @@ public abstract class OneOnOneHandlerBase(PerformanceDbContext db, ICoreWorkforc
 
         OneOnOneActionDto Action(OneOnOneActionItem a, Guid inMeeting) => new(a.Id, a.Text, a.OwnerEmployeeId, a.DueDate, a.DoneAt is not null,
             a.DoneAt, a.CreatedInMeetingId, byId.TryGetValue(a.CreatedInMeetingId, out var created) ? created.ScheduledAt : series.StartedAt,
-            a.CreatedByEmployeeId, a.CreatedInMeetingId != inMeeting, a.DoneAt is null && a.DueDate is DateOnly due && due < today);
+            a.CreatedByEmployeeId, a.CreatedInMeetingId != inMeeting, a.DoneAt is null && a.DueDate is DateOnly due && due < today)
+            { ObjectiveId = a.ObjectiveId };
 
         var itemMeeting = meetings.SelectMany(m => m.Agenda.Select(i => (i.Id, m.ScheduledAt))).ToDictionary(x => x.Id, x => x.ScheduledAt);
         OneOnOneAgendaItemDto Item(OneOnOneAgendaItem i) => new(i.Id, i.Text, i.AuthorEmployeeId, i.HasNote, i.SourceKind, i.SourceId,
@@ -525,7 +543,7 @@ public abstract class OneOnOneHandlerBase(PerformanceDbContext db, ICoreWorkforc
                 .OrderByDescending(u => u.RecordedAt).Select(u => new { u.ObjectiveId, u.ContextNote, u.RecordedAt }).ToListAsync(token))
             .GroupBy(u => u.ObjectiveId).ToDictionary(g => g.Key, g => g.First());
         var today = PerformanceClock.Today;
-        var goals = objectives.Select(o => new OneOnOneGoalDto(o.Id, o.CycleId, o.Title, o.CurrentStatus, o.CurrentPercentage)
+        var goals = objectives.Select(o => new OneOnOneGoalDto(o.Id, o.CycleId, o.Title, o.CurrentStatus, OneOnOneSuggestions.ProgressOf(o))
         {
             Pace = ObjectivePace.On(o.StartDate, o.EndDate, today),
             LastNote = notes.GetValueOrDefault(o.Id)?.ContextNote,
@@ -960,11 +978,14 @@ public sealed class AddActionHandler(PerformanceDbContext db, ICoreWorkforceClie
         var upcoming = await Db.OneOnOneMeetings.AsNoTracking()
             .FirstOrDefaultAsync(m => m.SeriesId == series.Id && m.State == OneOnOneMeetingState.Upcoming, token);
         if (upcoming is null) return SeriesEnded();
+        if (command.Request.ObjectiveId is Guid goalId
+            && !await OneOnOneSuggestions.IsReadableGoalAsync(Db, goalId, series.ReportEmployeeId, command.Viewer, token))
+            return Fail(PerformanceErrors.Validation(PerformanceErrors.Codes.OneOnOneInvalid, "That goal isn't part of this 1:1."));
         var me = command.Viewer.EmployeeId;
         try
         {
             var item = series.AddAction(command.Request.Id, command.Request.Text, command.Request.OwnerEmployeeId, command.Request.DueDate,
-                upcoming.Id, me, out var added);
+                upcoming.Id, me, out var added, command.Request.ObjectiveId);
             if (added)
                 notifications.EnqueueConversation(series.TenantId, PerformanceNotificationKind.OneOnOneActionAssigned, item.OwnerEmployeeId, me,
                     "OneOnOneSeries", series.Id, item.Id,
@@ -975,7 +996,7 @@ public sealed class AddActionHandler(PerformanceDbContext db, ICoreWorkforceClie
     }
 }
 
-public sealed class EditActionHandler(PerformanceDbContext db, ICoreWorkforceClient workforce, PerformanceViewer viewer)
+public sealed class EditActionHandler(PerformanceDbContext db, ICoreWorkforceClient workforce, PerformanceViewer viewer, IPerformanceNotifications notifications)
     : OneOnOneHandlerBase(db, workforce, viewer), ICommandHandler<EditActionCommand, Result<OneOnOneSeriesDto>>
 {
     public async Task<Result<OneOnOneSeriesDto>> Handle(EditActionCommand command, CancellationToken token)
@@ -987,8 +1008,14 @@ public sealed class EditActionHandler(PerformanceDbContext db, ICoreWorkforceCli
         if (action is null) return Fail(PerformanceErrors.NotFound("OneOnOneAction", command.ActionId));
         if (action.CreatedByEmployeeId != command.Viewer.EmployeeId)
             return Fail(PerformanceErrors.Forbidden(PerformanceErrors.Codes.OneOnOneForbidden, "Only the person who added an action item edits it."));
+        var owner = action.OwnerEmployeeId;
         try { series.EditAction(action.Id, command.Request.Text, command.Request.OwnerEmployeeId, command.Request.DueDate); }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return Invalid(ex); }
+        // Handed over: the new owner hears it like a task added for them, each time it changes hands.
+        if (action.OwnerEmployeeId != owner)
+            notifications.EnqueueConversation(series.TenantId, PerformanceNotificationKind.OneOnOneActionAssigned, action.OwnerEmployeeId,
+                command.Viewer.EmployeeId, "OneOnOneSeries", series.Id, Guid.NewGuid(),
+                PerformanceNotificationTemplates.ForOneOnOneActionAssigned(NameOf(series, command.Viewer.EmployeeId), action.Text, series.Id, action.Id));
         return await SaveAsync(series.Id, command.Viewer, token);
     }
 }

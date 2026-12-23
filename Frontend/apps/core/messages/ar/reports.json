@@ -38,6 +38,9 @@
     "headcountSame": "يعمل هنا <em>{count}</em> شخصًا، العدد نفسه في نهاية {period}.",
     "headcountThen": "كان يعمل هنا <em>{count}</em> شخصًا في نهاية {period}.",
     "headcountOn": "كان يعمل هنا <em>{count}</em> شخصًا في {date}.",
+    "rated": "<em>{count}</em> حصلوا على تقييم {ratings}.",
+    "haveResult": "<em>{count}</em> لديهم نتائجهم.",
+    "matching": "<em>{count}</em> يطابقون عوامل التصفية هذه.",
     "flows": "غادر <em>{left}</em> في {period}، وانضم {joined}.",
     "turnoverNone": "لا أحد للعدّ في {period}.",
     "turnoverIn": "غادر <em>{rate}</em> من الموظفين في {period}.",
@@ -73,7 +76,7 @@
     "manager": "تقييم المدير",
     "calibration": "المعايرة",
     "ready": "جاهز للنشر",
-    "released": "منشور"
+    "released": "مكتمل"
   },
   "field": {
     "name": "الاسم",
@@ -87,7 +90,9 @@
     "manager": "المدير",
     "employment-type": "نوع التوظيف",
     "event": "انضم أو غادر",
-    "on": "في"
+    "on": "تاريخ الانضمام أو المغادرة",
+    "rating": "التقييم",
+    "review": "المراجعة"
   },
   "interval": {
     "month": "شهر",

@@ -34,7 +34,7 @@ vi.mock("@repo/api/query", () => ({
   useTenantSummary: () => ({ data: { name: "Carthage" } }),
 }));
 vi.mock("@repo/performance-ui", async (original) => ({ ...(await original<object>()), RequestPanel: () => null }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../../api/use-conversations", () => ({
   useOneOnOnes: () => ({ data: { reports: [{ with: { employeeId: "x" } }], startWithReports: [], withManager: null } }),
   useOneOnOne: () => ({ data: undefined }),

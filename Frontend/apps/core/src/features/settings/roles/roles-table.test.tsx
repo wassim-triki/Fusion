@@ -65,7 +65,7 @@ vi.mock("@/features/settings/api/use-core-access", () => ({
 }));
 vi.mock("./role-words", async (actual) => ({
   ...(await actual<RoleWords>()),
-  useRuleValues: () => ({ values: { department: [], job: [], place: [], unit: [] }, names: new Map() }),
+  useRuleValues: () => ({ values: { job: [], place: [], unit: [] }, names: new Map() }),
 }));
 vi.mock("@repo/auth", () => ({
   useAuth: () => ({ user: { userId: "me" } }),

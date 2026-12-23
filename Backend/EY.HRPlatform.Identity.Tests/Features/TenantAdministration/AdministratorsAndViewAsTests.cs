@@ -423,14 +423,13 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         var accessProfiles = new AccessProfileService(world.Db, users);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Jwt:Secret"] = "administrators-and-view-as-test-signing-key-long-enough",
             ["Jwt:Issuer"] = "fusion-test",
             ["Jwt:Audience"] = "fusion-test",
             ["Jwt:ExpirationInMinutes"] = "60",
             ["Jwt:RefreshTokenExpirationInDays"] = "7",
         }).Build();
         var context = new CustomerContextResolver(world.Db, users);
-        var sessions = new AuthSessionFactory(users, new TokenService(configuration, users, accessProfiles, context),
+        var sessions = new AuthSessionFactory(users, new TokenService(configuration, TestAccessTokens.SigningKey, users, accessProfiles, context),
             accessProfiles, world.Db, configuration, context);
         return new ViewAsController(world.Db, sessions, new NoRoles(), TestTenantContext.WithTenant(world.TenantId))
         {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
   PersonAvatar, Popover, PopoverAnchor, PopoverContent,
@@ -54,6 +54,10 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked, head, f
     { enabled: all },
   );
   const rows = all && everyRow.data ? everyRow.data : sheet.preview;
+  // An open question's column may sit past the table's right edge: bring it into view so its card isn't cut off.
+  useEffect(() => {
+    if (asked) document.querySelector(`[data-question="${CSS.escape(asked)}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [asked]);
 
   const choose = (column: ReadColumnDto, field: CompanyImportField | null) =>
     void change.run("column", (client, version) => client.setColumn(data.id, version, { fileId, sheet: sheet.name, index: column.index, field }));
@@ -72,13 +76,13 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked, head, f
                     {question ? (
                       <Popover open={asked === question.key} onOpenChange={(open) => onAsked(open ? question.key : null)}>
                         <PopoverAnchor asChild>
-                          <button type="button" onClick={() => onAsked(asked === question.key ? null : question.key)}
+                          <button type="button" data-question={question.key} onClick={() => onAsked(asked === question.key ? null : question.key)}
                             className="flex w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-detail bg-primary-tint px-1.5 py-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <FileColumn header={column.header ?? t("noHeader")} />
-                            <Becomes><span className="truncate">{t("ask", { field: label(question.lean) })}</span></Becomes>
+                            <Becomes><span className="truncate">{t("ask", { field: label(question.kind === "dates" ? (column.field ?? "startDate") : question.lean) })}</span></Becomes>
                           </button>
                         </PopoverAnchor>
-                        <PopoverContent align="center" sideOffset={10} className="grid w-[25rem] gap-3 rounded-inset p-[1.125rem]" onOpenAutoFocus={(event) => event.preventDefault()}>
+                        <PopoverContent align="center" sideOffset={10} collisionPadding={16} className="grid w-[25rem] gap-3 rounded-inset p-[1.125rem]" onOpenAutoFocus={(event) => event.preventDefault()}>
                           <ColumnQuestion question={question} sheet={sheet} count={data.questions.filter((item) => item.answer === null).length} change={change} id={data.id} />
                         </PopoverContent>
                       </Popover>
@@ -144,7 +148,7 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked, head, f
       <div className="flex min-h-[2.625rem] flex-wrap items-center gap-3 py-1 type-meta text-muted-foreground">
         <span className="tabular-nums">{t("rows", { shown: rows.length, count: sheet.rows })}</span>
         {sheet.rows > sheet.preview.length ? (
-          <Button variant="ghost" size="sm" onClick={() => setAll(!all)} disabled={all && everyRow.isLoading} className="text-foreground">
+          <Button pending={everyRow.isLoading} variant="ghost" size="sm" onClick={() => setAll(!all)} disabled={all && everyRow.isLoading} className="text-foreground">
             {all ? t("fewer") : t("all")} <ChevronDown className={cn("size-3.5 transition-transform", all && "rotate-180")} aria-hidden />
           </Button>
         ) : null}
@@ -155,11 +159,23 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked, head, f
   );
 }
 
+/** A date like 01/03/2021 read both ways, as people say it ("1 March", "January 3"); null when it doesn't parse. */
+function useDateReads(example: string | undefined) {
+  const locale = useLocale();
+  const parts = example?.split(/[/.-]/).map(Number);
+  if (!parts || parts.length !== 3 || parts.some((part) => !Number.isInteger(part) || part < 1)) return null;
+  const [a, b, year] = parts as [number, number, number];
+  if (a > 12 || b > 12) return null;
+  const say = (month: number, day: number) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(year < 100 ? 2000 + year : year, month - 1, day));
+  return { short: example!.slice(0, 5), dayFirst: say(b, a), monthFirst: say(a, b) };
+}
+
 /** A half-recognised header, or dates that read two ways: asked on the column, Fusion's suggestion first with the sparkle. */
 function ColumnQuestion({ question, sheet, count, change, id }: { question: ColumnQuestionDto; sheet: CompanyImportSheetDto; count: number; change: Change; id: string }) {
   const t = useTranslations("companyImport.question");
   const answer = (value: string) => void change.run("answer", (api, version) => api.answer(id, version, question.key, value));
   const dates = question.kind === "dates";
+  const reads = useDateReads(dates ? question.values[0] : undefined);
   // The values as people carry them: a few rows of the file, each with its face.
   const held = sheet.preview
     .map((row) => ({ name: nameOf(sheet, row), value: row.cells[question.index]?.trim() }))
@@ -171,22 +187,22 @@ function ColumnQuestion({ question, sheet, count, change, id }: { question: Colu
     <>
       <span className="type-eyebrow text-primary-ink">{t("count", { count })}</span>
       <p className="font-editorial text-xl font-medium leading-tight text-foreground">
-        {dates ? t("dates.title", { example: question.values[0] ?? "" }) : t("title", { header: question.header, field: t(`phrase.${question.lean}` as never) })}
+        {dates ? t("dates.title", { header: question.header }) : t("title", { header: question.header, field: t(`phrase.${question.lean}` as never) })}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {examples.map((item, i) => (
           <span key={i} className="inline-flex items-center gap-2 rounded-detail bg-inlay px-2.5 py-1.5 type-meta text-foreground">
-            {item.name ? <><PersonAvatar name={item.name} size="xs" className="size-5" />{item.name.split(" ")[0]}</> : null}
+            {item.name ? <><PersonAvatar name={item.name} size="xs" className="size-5" />{item.name.split(" ")[0]}<ArrowRight className="size-3 text-muted-foreground" aria-hidden /></> : null}
             <b className="type-code text-xs font-medium">{item.value}</b>
           </span>
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => answer(dates ? "dmy" : question.lean)} disabled={change.pending !== null}>
-          <Spark className="text-primary-foreground" /> {dates ? t("dates.dayFirst") : t("yes", { field: t(`phrase.${question.lean}` as never) })}
+          <Spark className="text-primary-foreground" /> {dates ? (reads ? t("dates.dayFirstAs", { date: reads.short, reads: reads.dayFirst }) : t("dates.dayFirst")) : t("yes", { field: t(`phrase.${question.lean}` as never) })}
         </Button>
         <Button variant="outline" onClick={() => answer(dates ? "mdy" : "out")} disabled={change.pending !== null}>
-          {dates ? t("dates.monthFirst") : t("out", { header: question.header })}
+          {dates ? (reads ? t("dates.monthFirstAs", { date: reads.short, reads: reads.monthFirst }) : t("dates.monthFirst")) : t("out", { header: question.header })}
         </Button>
       </div>
     </>

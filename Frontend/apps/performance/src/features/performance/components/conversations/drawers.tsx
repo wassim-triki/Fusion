@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useAuth } from "@repo/auth";
 import { newClientId, type FeedbackDto, type PraiseDto } from "@repo/api";
 import { useReactToPraise } from "@repo/api/query";

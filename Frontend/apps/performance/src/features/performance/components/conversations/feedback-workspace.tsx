@@ -549,7 +549,7 @@ export function FeedbackCard({
         type="button"
         id={`feedback-${feedback.id}`}
         onClick={() => onOpen(feedback.id)}
-        className="flex w-full scroll-mt-24 flex-col gap-3.5 rounded-surface bg-card p-surface text-start transition-colors hover:bg-inlay/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full scroll-mt-24 flex-col gap-3.5 rounded-surface bg-card p-surface text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex w-full items-center gap-3">
           <PersonInitials name={person.name} id={person.id} />

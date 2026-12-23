@@ -1,58 +1,33 @@
 "use client"
 
-import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { InfoIcon, TriangleAlertIcon, OctagonXIcon } from "../../icons";
+import { useTranslations } from "next-intl"
+import { Toaster as Sonner } from "sonner"
 import { useDirection } from "./direction";
-import { Spinner } from "./spinner";
 
-// A done save reads at a glance: the check is a filled disc in the outcome's colour, cut out in the toast's own fill.
-// The icon set has no filled glyphs, so it is drawn here.
-const FilledCheck = () => (
-  <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
-    <circle cx="12" cy="12" r="10" fill="currentColor" />
-    <path d="m7.75 12.25 2.75 2.75 5.75-6" fill="none" stroke="var(--normal-bg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
+const BOTTOM = "calc(var(--toast-bottom, 24px) + env(safe-area-inset-bottom, 0px))"
+const OFFSET = { bottom: BOTTOM, left: "16px", right: "16px" }
 
-const Toaster = ({ dir, ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-  const direction = useDirection(dir === "auto" ? undefined : dir)
+/** Where Fusion's messages (`@repo/ds/toast`) appear: bottom centre, one at a time, over everything including an open dialog. */
+function Toaster() {
+  const t = useTranslations("ds.toast")
+  const direction = useDirection()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      dir={dir ?? direction}
-      position={direction === "rtl" ? "bottom-left" : "bottom-right"}
-      className="toaster group"
-      icons={{
-        success: <FilledCheck />,
-        info: (
-          <InfoIcon className="size-4" />
-        ),
-        warning: (
-          <TriangleAlertIcon className="size-4" />
-        ),
-        error: (
-          <OctagonXIcon className="size-4" />
-        ),
-        loading: (
-          <Spinner aria-hidden />
-        ),
-      }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-        } as React.CSSProperties
-      }
+      dir={direction}
+      position="bottom-center"
+      visibleToasts={1}
+      offset={OFFSET}
+      mobileOffset={OFFSET}
+      pauseWhenPageIsHidden
+      containerAriaLabel={t("messages")}
+      className="max-w-[calc(100vw-2rem)] font-sans!"
+      style={{ "--width": "34rem" } as React.CSSProperties}
       toastOptions={{
-        classNames: {
-          toast: "cn-toast rounded-surface!",
-        },
+        unstyled: true,
+        // As wide as its words and centred. An open dialog switches the page's pointer events off; the pill keeps its own.
+        className: "pointer-events-auto inset-x-0! mx-auto! h-auto! w-fit! max-w-full rounded-[20px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
       }}
-      {...props}
     />
   )
 }

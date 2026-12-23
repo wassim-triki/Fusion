@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PerformanceReviewDto, ReviewYearItemDto } from "@repo/api";
+import { toast } from "@repo/ds/toast";
 import { ReviewPage } from "./review-page";
 
 const m = vi.hoisted(() => ({
@@ -10,10 +11,10 @@ const m = vi.hoisted(() => ({
   picks: [] as { kind: "Goal" | "Question"; id: string; keys: string[] }[],
   look: null as { flag: { kind: string; managerAverage: number; everyoneAverage: number } } | null,
   saveSelf: vi.fn(), submitSelf: vi.fn(), saveManager: vi.fn(), submitManager: vi.fn(), close: vi.fn(),
-  acknowledge: vi.fn(), draft: vi.fn(), takeBack: vi.fn(), nudge: vi.fn(), talk: vi.fn(), comment: vi.fn(), change: vi.fn(),
+  addGoal: vi.fn(), acknowledge: vi.fn(), draft: vi.fn(), takeBack: vi.fn(), nudge: vi.fn(), talk: vi.fn(), comment: vi.fn(), change: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ reviewId: "review-1" }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }));
 vi.mock("@repo/api/react", () => ({ useRecentRecord: () => undefined }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
 vi.mock("../conversations/colleague-picker", () => ({ ColleaguePicker: () => null }));
@@ -29,6 +30,18 @@ vi.mock("../../api/use-reviews", () => ({
     saveManager: { mutateAsync: m.saveManager, isLoading: false }, submitManager: { mutateAsync: m.submitManager, isLoading: false },
     close: { mutateAsync: m.close, isLoading: false },
   }),
+}));
+vi.mock("../../api/use-conversations", () => ({
+  useOneOnOnes: () => ({ data: { withManager: { with: { employeeId: "mariam" }, nextMeetingAt: "2099-04-13T09:00:00Z" } } }),
+}));
+vi.mock("../../api/use-performance", () => ({
+  useMyPlan: () => ({ data: undefined, isLoading: false }),
+  useObjectiveProgress: () => ({ data: { history: [
+    { id: "p2", recordedAt: "2026-09-20T10:00:00Z", resultingProgress: 71, deltaProgress: 41, contextNote: "Nightly runs are green.", milestoneChanges: [] },
+    { id: "p1", recordedAt: "2026-06-10T10:00:00Z", resultingProgress: 30, deltaProgress: 30, contextNote: "The smoke tests run alone.", milestoneChanges: [] },
+  ] }, isLoading: false }),
+  useDevelopmentPlan: () => ({ data: { version: 5, room: 3, canEdit: true, goals: [] } }),
+  useDevelopmentMutations: () => ({ add: { mutateAsync: m.addGoal } }),
 }));
 vi.mock("../../api/use-review-work", () => ({
   useAcknowledge: () => ({ mutateAsync: m.acknowledge, isLoading: false }),
@@ -90,12 +103,14 @@ beforeEach(() => {
 });
 
 describe("Writing a review beside the year (H3)", () => {
-  it("a self-review opens on the first goal with what the year says beside it, drafts from what she ticks and sends when done (B-764)", async () => {
+  it("a self-review starts closed, opens on a goal with what the year says beside it, drafts from what she ticks and sends when done (B-764)", async () => {
     m.record = review({});
     m.picks = [{ kind: "Goal", id: goal.itemId, keys: [praiseKey] }, { kind: "Question", id: "q-keep", keys: [] }];
     m.draft.mockResolvedValue({ outcome: "Drafted", sentences: [{ text: "I ran the incident drill.", sources: [{ kind: "praise", key: praiseKey, label: "", path: null, subjectVisible: true, excerpt: "" }] }], sourceCount: 1, privateSentenceCount: 0, sourceKinds: [] });
     render(<ReviewPage />);
     expect(screen.getByRole("heading", { name: "Your self-review" })).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: goal.title }));
     expect(m.draft).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /The incident drill/ }));
     fireEvent.click(screen.getByRole("button", { name: "Draft from this" }));
@@ -110,6 +125,23 @@ describe("Writing a review beside the year (H3)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Strong" }));
     fireEvent.click(screen.getByRole("button", { name: /Send to Mariam/ }));
     await waitFor(() => expect(m.submitSelf).toHaveBeenCalledWith(expect.objectContaining({ overallRating: 4 })));
+    // Saving said nothing of its own on the way: the one message is that it went (B-835).
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("Mariam"));
+  // The longest journey here: past the default 5 s on a loaded machine.
+  }, 20_000);
+
+  it("a failed save offers Retry, and leaving right after a change still saves it (B-835)", async () => {
+    m.record = review({});
+    m.saveSelf.mockRejectedValueOnce(new Error("Couldn't reach Fusion"));
+    const page = render(<ReviewPage />);
+    fireEvent.click(screen.getByRole("radio", { name: "Strong" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't reach Fusion", expect.objectContaining({ duration: Infinity })));
+    vi.mocked(toast.error).mock.calls[0]![1]!.action!.onClick();
+    await waitFor(() => expect(m.saveSelf).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("radio", { name: "Effective" }));
+    page.unmount();
+    await waitFor(() => expect(m.saveSelf).toHaveBeenCalledTimes(3));
   });
 
   it("a sent self-review reads back and can be taken back until the manager sends theirs", async () => {
@@ -154,6 +186,8 @@ describe("Writing a review beside the year (H3)", () => {
     render(<ReviewPage />);
     expect(screen.getByText("I automated most of the suite.")).toBeTruthy();
     expect(screen.getByText("The release train.")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "What should Aicha keep doing?" }));
     expect(m.draft).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /The incident drill/ }));
     fireEvent.click(screen.getByRole("button", { name: "Draft from this" }));
@@ -171,7 +205,8 @@ describe("Results, read like a letter (D-73)", () => {
     m.record = review({ state: "Finalized", canEditSelfAssessment: false, canAcknowledge: true, finalRating: 4, finalizedAt: "2099-04-09T10:00:00Z",
       selfAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-10T10:00:00Z" },
       managerAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-20T10:00:00Z" },
-      questions: [{ questionId: "q-m", audience: "Manager", sortOrder: 0, text: "What you should keep doing", selfAnswer: null, managerAnswer: "You ran the best incident drill the team has had.", selfCitations: [], managerCitations: [] }],
+      questions: [{ questionId: "q-m", audience: "Manager", sortOrder: 0, text: "What you should keep doing", selfAnswer: null, managerAnswer: "You ran the best incident drill the team has had.", selfCitations: [], managerCitations: [] },
+        { questionId: "q-g", audience: "Manager", sortOrder: 1, text: "Where would you like to see them grow?", selfAnswer: null, managerAnswer: "Leading a release. You are ready.", selfCitations: [], managerCitations: [] }],
       peers: { nominatedAt: null, questions: ["What should Aicha keep doing?"], people: [
         { employeeId: "leila", displayName: "Leila Ben Salah", source: null, requestId: null, state: null, declineNote: null, respondedAt: null,
           answers: [{ questionId: "pq", question: "What should Aicha keep doing?", text: "Calm in release week." }] },
@@ -179,13 +214,24 @@ describe("Results, read like a letter (D-73)", () => {
     m.talk.mockResolvedValue({ meetingId: "m1", at: "2099-04-13T09:00:00Z" });
     m.acknowledge.mockResolvedValue({ at: "2099-04-12T10:00:00Z", comment: null });
     render(<ReviewPage />);
-    expect(screen.getByRole("heading", { name: "Your FY2027 year-end" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "FY2027 year-end" })).toBeTruthy();
     expect(screen.getAllByText("Strong").length).toBeGreaterThan(0);
     expect(screen.getByText("You ran the best incident drill the team has had.")).toBeTruthy();
     expect(screen.getByText("“Calm in release week.”")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Talk it over in our 1:1/ }));
-    await waitFor(() => expect(m.talk).toHaveBeenCalled());
+    // Her year opens on her best step, and a face on the line gives that person's words.
+    expect(screen.getByText("Nightly runs are green.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Salah Ben Hassine/ }));
+    expect(screen.getByText("The incident drill was the best we have run.")).toBeTruthy();
+    m.addGoal.mockResolvedValue({ version: 6, room: 2, canEdit: true, goals: [{ title: "Leading a release" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Make it a goal" }));
+    await waitFor(() => expect(m.addGoal).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 5, title: "Leading a release" })));
+    expect(await screen.findByText("In your growth goals")).toBeTruthy();
+    expect(toast.success).toHaveBeenCalledWith("Added to your growth goals");
+    fireEvent.click(screen.getByRole("button", { name: "Talk about this review" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("agenda of your next 1:1")));
+    expect(m.talk).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
-    await waitFor(() => expect(m.acknowledge).toHaveBeenCalledWith(null));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("knows you've read it")));
+    expect(m.acknowledge).toHaveBeenCalledWith(null);
   });
 });

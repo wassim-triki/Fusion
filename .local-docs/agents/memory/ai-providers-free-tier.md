@@ -5,6 +5,8 @@ metadata:
   type: project
 ---
 
+Since B-824 (2026-12-22) Performance and Core HR use the same order through `SharedKernel/Ai/AiProviders.cs`; Groq also stops at 100 requests a day. Performance keeps answers in memory, so a restart asks again.
+
 Ask Fusion's model is an ordered provider list (`Assistant:Ai:Providers` in the Assistant's appsettings): Gemini `gemini-3.5-flash-lite` (`GEMINI_API_KEY`, AI Studio, free, no card) first, then Groq `openai/gpt-oss-120b` (`GROQ_API_KEY`). Both are Windows user variables. A service started by `stack.ps1` from a shell that predates a new variable doesn't see it: set `$env:` in the same command before the restart.
 
 **Why:** user 2026-11-16: "we wanna keep it free for the demo, yet illustrate that it could be used with paid model". Paid later is a key change on the same entries (B-500).

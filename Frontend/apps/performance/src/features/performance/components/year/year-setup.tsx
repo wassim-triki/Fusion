@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@repo/ds/components/ui/button";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useLocale, useTranslations } from "next-intl";
 import type { YearPlanDto, YearSetupDto } from "@repo/api";
 import { useCompanyWorkWeek } from "@repo/api/query";
@@ -21,8 +21,8 @@ import { YearLaunch, type GoalRow } from "./year-launch";
 import { YearGoals } from "./year-goals";
 import { divisionsOf, isIn, readUnits, WhosIn, type WhoIsIn } from "./year-whos-in";
 import { YearLaunched, type LaunchedFace } from "./year-launched";
-import { daysBetween } from "./year-words";
 import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
+import { daysBetween } from "./year-words";
 
 /**
  * Setting up a year (D-91; who's in in D-104; its dates redrawn as three chapters in B-676): four steps on the year.
@@ -119,7 +119,7 @@ function GoalsSkeleton({ label }: { label: string }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((card) => (
-            <div key={card} className="flex flex-col gap-3 rounded-surface border-2 border-dashed border-border px-6 py-[22px]">
+            <div key={card} className="flex flex-col gap-3 rounded-surface border-2 border-dashed border-foreground/40 dark:border-border bg-card px-6 py-[22px] dark:bg-transparent">
               <div className="flex items-center gap-2.5">
                 <Skeleton className="size-8 rounded-full" />
                 <Skeleton className="h-4 w-28" />
@@ -230,8 +230,8 @@ function SetUp({ setup, step, setStep, onLaunching }: {
       const saved = await persist();
       const launched = await launch.mutateAsync({ cycleId: saved.id, version: saved.version });
       setLaunched(true);
-      // The setup guide's last step is done (B-514); once the wave has run, the moment opens and HR leaves from it.
       tourStepDone(YEAR_SETUP_SPOTS.launch);
+      // Once the wave has run, the moment opens and HR leaves from it.
       setTold(launched.people);
       window.setTimeout(() => setDone(true), 700);
     } catch (error) {
@@ -254,7 +254,8 @@ function SetUp({ setup, step, setStep, onLaunching }: {
 
   return (
     <PageContainer>
-      <div className={cn("mx-auto grid w-full gap-[18px]", step === "who" ? "max-w-[1680px]" : "max-w-[1200px]")}>
+      <div data-tour-controls={step === "when" ? "" : undefined}
+        className={cn("mx-auto grid w-full gap-[18px]", step === "who" ? "max-w-[1680px]" : "max-w-[1200px]")}>
         <div className={cn("flex gap-3", step !== "when" ? "items-end" : "items-center")}>
           {step !== "when" ? (
             <div className="grid gap-0.5">
@@ -279,11 +280,11 @@ function SetUp({ setup, step, setStep, onLaunching }: {
         </div>
 
         {step === "when" ? (
-          <div data-tour={YEAR_SETUP_SPOTS.when}>
+          <div>
             <YearWhen year={year} proposed={proposed} days={days} pair={pair} onYear={setYear} />
           </div>
         ) : step === "who" ? (
-          <div data-tour={YEAR_SETUP_SPOTS.who}>
+          <div>
             <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
               joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
           </div>

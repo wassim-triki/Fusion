@@ -3,10 +3,12 @@
 import { PersonAvatar, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@repo/ds";
 import { ChartNoAxesColumn, ChevronRight, FileText, Users } from "@repo/ds/icons";
 import { LinkTabs, PageContainer, Section } from "@repo/ds/shell";
+import { usePersonPhoto } from "@repo/api/photo";
+import { usePhoto } from "@repo/api/query";
 import { canAdministerPerformanceYears, canViewCoreReports, useAuth } from "@repo/auth";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 export type InsightsTab = "people" | "performance" | "reports";
 
@@ -41,7 +43,7 @@ export function InsightsFrame({ tab, controls, children }: { tab: InsightsTab; c
             />
           )}
         </div>
-        {controls ? <div data-tour="insights.controls" className="ms-auto flex flex-wrap items-center gap-2">{controls}</div> : null}
+        {controls ? <div data-tour={tab === "reports" ? undefined : "insights.controls"} className="ms-auto flex flex-wrap items-center gap-2">{controls}</div> : null}
       </header>
       {!pending && !tabs.includes(tab) ? (
         <Section title={t("noAccess.title")}>
@@ -52,6 +54,13 @@ export function InsightsFrame({ tab, controls, children }: { tab: InsightsTab; c
       )}
     </PageContainer>
   );
+}
+
+/** A person's photo from its address (Core HR's data) or by who they are (Performance's), initials when there is none. */
+export function InsightFace({ photoUrl, employeeId, ...avatar }: { photoUrl?: string | null; employeeId?: string | null } & ComponentProps<typeof PersonAvatar>) {
+  const byAddress = usePhoto(photoUrl);
+  const byPerson = usePersonPhoto(photoUrl ? null : employeeId);
+  return <PersonAvatar {...avatar} photo={byAddress ?? byPerson} />;
 }
 
 /** One floating label for a chart's marks: a mark sets it on hover and focus. */
@@ -89,14 +98,14 @@ export function InsightCard({ title, aside, children, className }: { title: stri
   );
 }
 
-export function Figure({ value, what, people, onOpen }: { value: number; what: string; people?: { key: string; name: string }[]; onOpen?: () => void }) {
+export function Figure({ value, what, people, onOpen }: { value: number; what: string; people?: { key: string; name: string; photoUrl?: string | null; employeeId?: string }[]; onOpen?: () => void }) {
   const body = (
     <>
       <span className="block type-moment-figure">{value}</span>
       <span className="mt-1.5 block type-label font-medium">{what}</span>
       {people?.length ? (
         <span className="mt-2.5 flex -space-x-1.5">
-          {people.slice(-5).map((p) => <PersonAvatar key={p.key} name={p.name} size="xs" className="ring-2 ring-background" />)}
+          {people.slice(-5).map((p) => <InsightFace key={p.key} name={p.name} photoUrl={p.photoUrl} employeeId={p.employeeId} size="xs" className="ring-2 ring-background" />)}
         </span>
       ) : null}
     </>

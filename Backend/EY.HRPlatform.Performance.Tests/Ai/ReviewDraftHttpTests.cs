@@ -193,6 +193,12 @@ public sealed class ReviewDraftHttpTests
         Assert.Equal([$"feedback:{about:N}"], picks.Single(pick => pick.GetProperty("id").GetGuid() == goal)
             .GetProperty("keys").EnumerateArray().Select(key => key.GetString()!));
 
+        // Opening the review again brings the same picks without another request (B-824).
+        Assert.Equal(1, factory.Ai.Requests.Count);
+        var again = (await Data(await mariam.GetAsync(path))).EnumerateArray().Single(pick => pick.GetProperty("kind").GetString() == "Question");
+        Assert.Equal(keys, again.GetProperty("keys").EnumerateArray().Select(key => key.GetString()!));
+        Assert.Equal(1, factory.Ai.Requests.Count);
+
         using var stranger = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Reviewer);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(path)).StatusCode);
     }

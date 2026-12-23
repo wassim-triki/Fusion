@@ -78,7 +78,7 @@ function DatePicker({
         <Button
           id={id}
           type="button"
-          variant={variant === "control" ? "secondary" : "outline"}
+          variant="outline"
           disabled={disabled}
           data-empty={!selected}
           {...aria}
@@ -86,7 +86,7 @@ function DatePicker({
             variant === "control"
               ? "justify-start text-start data-[empty=true]:text-muted-foreground"
               : // A field, carved in like the others (B-227).
-                "w-full justify-start border-input bg-field text-start type-body hover:bg-field dark:bg-field dark:hover:bg-field aria-invalid:border-destructive data-[empty=true]:text-muted-foreground",
+                "w-full justify-start border-input bg-field text-start type-body shadow-none hover:bg-field dark:bg-field dark:hover:bg-field aria-invalid:border-destructive data-[empty=true]:text-muted-foreground",
             className
           )}
         >

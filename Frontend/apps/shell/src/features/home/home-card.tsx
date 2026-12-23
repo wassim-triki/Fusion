@@ -61,7 +61,7 @@ export function HomeCard({
           "flex min-w-0 items-baseline gap-2.5",
           flush &&
             (size === "lg"
-              ? "border-b border-border px-6 pt-5 pb-3"
+              ? "mx-surface border-b border-border pt-5 pb-3"
               : "border-b border-border px-[22px] pt-5 pb-3")
         )}
       >

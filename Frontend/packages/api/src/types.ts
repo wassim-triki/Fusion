@@ -60,7 +60,9 @@ export interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>; // Merged over defaultHeaders for this request.
   credentials?: RequestCredentials; // Default: "same-origin".
+  cache?: "no-cache"; // Opt into browser revalidation for authenticated photos.
   signal?: AbortSignal; // For cancellation via AbortController.
+  keepalive?: boolean; // Finishes even when the page is left.
   skipAuth?: boolean; // Omit the Authorization header (e.g. login endpoint).
   params?: Record<string, string | number | boolean | undefined | null>; // Appended as query string. undefined/null values are filtered out.
   responseType?: "json" | "blob" | "text" | "arrayBuffer"; // Default: "json". Non-JSON types skip envelope unwrapping.

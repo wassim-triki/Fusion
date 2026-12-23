@@ -4,63 +4,100 @@ import Image from "next/image";
 
 import { useMemo, useRef, useState, type DragEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight, Download, FileSpreadsheet, Pencil, Upload } from "@repo/ds/icons";
-import { formatWorkWeek, ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, createCoreImportApi, createPlatformApiClient, coreImportQueryKeys } from "@repo/api";
-import { useCompanyWorkWeek, useApiQuery, useMyCard, usePhoto, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
-import { SETUP_STEP_HREF, setupStepTourHref, canImportCoreEmployees, canManageCoreOrganization, useAuth, PageFailure } from "@repo/auth";
+import { Check, Download, FileSpreadsheet, Pencil, Upload } from "@repo/ds/icons";
+import { ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, createCoreImportApi, createPlatformApiClient, coreAccessPaths, coreAccessQueryKeys, coreImportQueryKeys, type RoleSummaryDto, type RolesOverviewDto } from "@repo/api";
+import { useApiQuery, useMyCard, usePhoto, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
+import { AROUND_SPOTS, SETUP_STEP_HREF, setupStepTourHref, canImportCoreEmployees, canManageCoreOrganization, useAuth } from "@repo/auth";
+import { BrandStep, BrandStepSkeleton, StageHead } from "./setup-brand-step";
 import { Button, PersonAvatar, Skeleton, Spinner, cn } from "@repo/ds";
 
 /**
- * "Set up <company>" (B-598): the company as the guide's head (its mark, defaults and people), the steps as one strip
- * of chips, then the open step at full size, holding the one thing to do now. No numbered list, no side column.
+ * "Set up <company>" (B-780): the steps as one path down a rail, each done one keeping what it made under its name,
+ * and the open step on a stage beside it, showing what it will make before it's done: the company's pages in its
+ * colour, the chart its people will fill, who gets invited. One main action per step.
  */
 export function SetupGuideCard({
   guide,
   toursFinished = {},
+  onFinish,
 }: {
   guide: SetupGuide;
   /** When each step's tour was finished: a step done in the last hour says so. */
   toursFinished?: Partial<Record<SetupStepKey, string>>;
+  /** Every step done: puts the guide away and goes on to the everyday Home. */
+  onFinish: () => void;
 }) {
   const t = useTranslations("home.setup");
-  const company = useTenantSummary().data?.name ?? "";
+  const tenant = useTenantSummary();
+  const company = tenant.data?.name ?? "";
   if (guide.pending) return <SetupGuideSkeleton />;
+  const open = guide.open;
   return (
-    <section aria-label={t("title", { company })} className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-7">
-      <CompanyCard guide={guide} />
-      <ol aria-label={t("progress", { done: guide.doneCount, total: guide.steps.length })} className="flex flex-wrap gap-2 border-t border-border pt-5">
-        {guide.steps.map((step) => (
-          <StepChip key={step.key} stepKey={step.key} done={step.done} open={guide.open === step.key} justNow={step.done && recent(toursFinished[step.key])} />
-        ))}
-      </ol>
-      {guide.open === "organization" ? <OrganizationStep /> : guide.open ? <OpenStep stepKey={guide.open} people={guide.people} /> : null}
+    <section aria-label={t("title", { company })} className="grid overflow-hidden rounded-surface bg-card md:grid-cols-[280px_minmax(0,1fr)]">
+      <nav data-tour={AROUND_SPOTS.setup} aria-label={t("title", { company })} className="grid content-start gap-0.5 border-border px-4 py-6 md:border-e">
+        <div aria-hidden className="flex gap-1 px-2.5 pb-4">
+          {guide.steps.map((step) => (
+            <i key={step.key} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-500", step.done ? "bg-success" : "bg-inlay")} />
+          ))}
+        </div>
+        <ol aria-label={t("progress", { done: guide.doneCount, total: guide.steps.length })} className="grid gap-0.5">
+          {guide.steps.map((step, index) => (
+            <RailStep key={step.key} guide={guide} stepKey={step.key} number={index + 1} done={step.done} open={open === step.key}
+              last={index === guide.steps.length - 1} justNow={step.done && recent(toursFinished[step.key])} />
+          ))}
+        </ol>
+      </nav>
+      <div key={open ?? "done"} className="grid min-w-0 animate-in content-start gap-6 px-8 pt-7 pb-8 duration-500 fade-in slide-in-from-bottom-2">
+        {open === "company" ? (
+          <BrandStep heading={t("steps.company.short")} />
+        ) : open === "organization" ? (
+          <>
+            <StageHead title={t("steps.organization.short")} />
+            <OrganizationStep />
+          </>
+        ) : open === "invite" ? (
+          <InviteStep guide={guide} />
+        ) : open === "roles" ? (
+          <RolesStep guide={guide} />
+        ) : (
+          <SetUpStage company={company} onFinish={onFinish} />
+        )}
+      </div>
     </section>
   );
 }
 
-/** The guide's pending frame in its own shape (B-337, B-598): the company head, the strip, the drop with its chart. */
+/** The end of the setup, on the same stage (B-756): the company's mark with its check, and on to Home. */
+function SetUpStage({ company, onFinish }: { company: string; onFinish: () => void }) {
+  const t = useTranslations("home.setup.finish");
+  return (
+    <div className="grid min-h-[440px] place-content-center justify-items-center gap-7 text-center">
+      <span className="relative animate-in duration-500 ease-emphasized zoom-in-75 fade-in">
+        <CompanyMark size="xl" />
+        <span className="absolute -end-3 -bottom-3 grid size-11 animate-in place-items-center rounded-full bg-success text-background ring-4 ring-card delay-300 duration-500 ease-emphasized fill-mode-backwards zoom-in-0">
+          <Check className="size-6" strokeWidth={2.6} aria-hidden />
+        </span>
+      </span>
+      <h2 className="type-display text-[2.5rem] leading-[1.1] text-foreground">{t("title", { company })}</h2>
+      <Button type="button" size="lg" onClick={onFinish}>{t("action")}</Button>
+    </div>
+  );
+}
+
+/** The guide's pending frame in its own shape (B-337): the rail's steps, the stage beside it. */
 export function SetupGuideSkeleton() {
   const t = useTranslations("home.setup");
   return (
-    <section aria-busy="true" aria-label={t("loading")} className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-7">
-      <div className="flex items-center gap-4">
-        <Skeleton className="size-14 shrink-0 rounded-control" />
-        <div className="grid flex-1 gap-2"><Skeleton className="h-6 w-48" /><Skeleton className="h-4 w-64" /></div>
-        <Skeleton className="h-11 w-32 rounded-control" />
+    <section aria-busy="true" aria-label={t("loading")} className="grid overflow-hidden rounded-surface bg-card md:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid content-start gap-3 border-border px-6 py-6 md:border-e">
+        <Skeleton className="mb-1 h-1.5 w-full rounded-full" />
+        {[0, 1, 2, 3].map((step) => (
+          <div key={step} className="flex items-center gap-3 py-2"><Skeleton className="size-[30px] rounded-full" /><Skeleton className="h-5 w-32" /></div>
+        ))}
       </div>
-      <div className="flex flex-wrap gap-2 border-t border-border pt-5">
-        {["w-32", "w-24", "w-20", "w-32", "w-32"].map((width, chip) => <Skeleton key={chip} className={cn("h-8 rounded-full", width)} />)}
-      </div>
-      {/* The open step's drop in its own shape: the leader card, three below, the heading and the button. */}
-      <div className="grid justify-items-center gap-5 rounded-surface border-[1.5px] border-dashed border-input px-8 pt-11 pb-6">
-        <Skeleton className="h-[134px] w-[208px] rounded-control" />
-        <div className="flex gap-4 pt-9">
-          {[0, 1, 2].map((card) => <Skeleton key={card} className="h-[96px] w-[176px] rounded-control" />)}
-        </div>
-        <Skeleton className="h-7 w-56" />
-        <Skeleton className="h-9 w-52 rounded-control" />
-        <Skeleton className="h-5 w-24" />
-        <div className="flex gap-2"><Skeleton className="h-8 w-24 rounded-control" /><Skeleton className="h-8 w-32 rounded-control" /></div>
+      <div className="grid content-start gap-6 px-8 pt-7 pb-8">
+        <div className="flex items-center gap-4"><Skeleton className="h-9 w-48" /><Skeleton className="ms-auto h-11 w-64 rounded-control" /></div>
+        <BrandStepSkeleton />
       </div>
     </section>
   );
@@ -69,46 +106,173 @@ export function SetupGuideSkeleton() {
 const JUST_NOW_MS = 60 * 60 * 1000;
 const recent = (at: string | undefined) => Boolean(at && Date.now() - Date.parse(at) < JUST_NOW_MS);
 
-/** One step in the strip: done ones open where they're kept, the open one is the company's colour, the rest wait. */
-function StepChip({ stepKey, done, open, justNow }: { stepKey: SetupStepKey; done: boolean; open: boolean; justNow: boolean }) {
+/** The company's logo, or its initial on its colour. */
+export function CompanyMark({ size }: { size: "lg" | "xl" }) {
+  const tenant = useTenantSummary().data;
+  const px = size === "xl" ? 112 : 56;
+  return (
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center overflow-hidden bg-primary font-editorial font-medium text-primary-foreground",
+        size === "xl" ? "size-28 rounded-surface text-5xl" : "size-14 rounded-control text-[26px]",
+      )}
+    >
+      {tenant?.logoUrl ? (
+        <Image src={tenant.logoUrl} alt="" width={px} height={px} unoptimized className="size-full bg-card object-contain" />
+      ) : (
+        tenant?.name?.trim().charAt(0).toUpperCase()
+      )}
+    </span>
+  );
+}
+
+/** What a done step made, under its name. */
+function StepResult({ stepKey, guide }: { stepKey: SetupStepKey; guide: SetupGuide }) {
+  const t = useTranslations("home.setup");
+  const tenant = useTenantSummary().data;
+  const locale = useLocale();
+  if (stepKey === "company") {
+    const language = tenant?.language ? new Intl.DisplayNames([tenant.language], { type: "language" }).of(tenant.language) : null;
+    return (
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2.5 rounded-full bg-primary" />
+        {language ? <span lang={tenant?.language}>{capitalize(language, locale)}</span> : null}
+      </span>
+    );
+  }
+  if (stepKey === "organization") return <>{t("company.people", { count: guide.people })}</>;
+  if (stepKey === "invite") return <>{t("rail.invited", { count: guide.invited ?? 0 })}</>;
+  return <>{t("rail.roles", { count: guide.roles ?? 0 })}</>;
+}
+
+const capitalize = (text: string, locale: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+
+/**
+ * One step on the rail: a numbered circle on a line to the next, green once done; done steps open where they're kept,
+ * the open one is the company's colour.
+ */
+function RailStep({ guide, stepKey, number, done, open, last, justNow }: {
+  guide: SetupGuide; stepKey: SetupStepKey; number: number; done: boolean; open: boolean; last: boolean; justNow: boolean;
+}) {
   const t = useTranslations("home.setup");
   const label = t(`steps.${stepKey}.short`);
-  const chip = "inline-flex h-8 items-center gap-1.5 rounded-full px-3 type-meta";
+  const row = "relative grid grid-cols-[30px_minmax(0,1fr)] items-center gap-3 rounded-control px-2.5 py-3";
+  const line = last ? null : (
+    <span aria-hidden className={cn("absolute start-[24px] top-[46px] -bottom-3 w-0.5 rounded-full", done ? "bg-success" : "bg-border")} />
+  );
   if (done)
     return (
-      <li>
-        <a href={SETUP_STEP_HREF[stepKey]} className={cn(chip, "bg-inlay text-foreground hover:bg-inlay/70")}>
-          <span className="grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
-            <Check className="size-3" strokeWidth={2.6} aria-label={t("done")} />
+      <li className="relative">
+        <a href={SETUP_STEP_HREF[stepKey]} className={cn(row, "hover:bg-inlay")}>
+          {line}
+          <span className={cn("relative z-[1] grid size-[30px] place-items-center rounded-full bg-success text-background", justNow && "animate-in zoom-in-50 duration-500")}>
+            <Check className="size-4" strokeWidth={2.6} aria-label={t("done")} />
           </span>
-          {label}
-          {justNow ? <span className="font-medium text-success">· {t("justNow")}</span> : null}
+          <span className="grid min-w-0 gap-0.5">
+            <b className="font-editorial text-base leading-tight font-medium text-foreground">{label}</b>
+            <span className="text-[13px] font-medium text-success">
+              {justNow ? t("justNow") : <StepResult stepKey={stepKey} guide={guide} />}
+            </span>
+          </span>
         </a>
       </li>
     );
   return (
-    <li aria-current={open ? "step" : undefined} className={cn(chip, open ? "bg-primary-tint font-semibold text-primary-ink" : "bg-inlay text-muted-foreground")}>
-      {open ? null : <span className="size-4 rounded-full border-[1.5px] border-input" aria-hidden />}
-      {label}
+    <li aria-current={open ? "step" : undefined} className={cn(row, open && "bg-primary-tint")}>
+      {line}
+      <span
+        className={cn(
+          "relative z-[1] grid size-[30px] place-items-center rounded-full text-[13px] font-semibold",
+          open ? "bg-primary text-primary-foreground shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_28%,transparent)]" : "bg-card text-muted-foreground shadow-[inset_0_0_0_1.5px_var(--input)]",
+        )}
+      >
+        {number}
+      </span>
+      <b className={cn("font-editorial text-[17px] leading-tight text-foreground", open ? "font-semibold" : "font-medium")}>{label}</b>
     </li>
   );
 }
 
-/** Any open step after the import: what it is, and the one action that starts its tour. */
-function OpenStep({ stepKey, people }: { stepKey: SetupStepKey; people: number }) {
+/** Invite, once the people are in: how many are ready, their faces, and the email they'll get. */
+function InviteStep({ guide }: { guide: SetupGuide }) {
   const t = useTranslations("home.setup");
-  const title = stepKey === "invite" && people > 1 ? t("steps.invite.ready", { count: people }) : t(`steps.${stepKey}.title`);
+  const { user } = useAuth();
+  const ready = Math.max(guide.people - (user?.employeeId ? 1 : 0), 0);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-surface bg-inlay px-7 py-6">
-      <div className="grid min-w-0 flex-1 gap-1">
-        <h2 className="font-editorial text-2xl font-medium text-foreground">{title}</h2>
-        <p className="type-meta text-muted-foreground">{t(`steps.${stepKey}.meta`)}</p>
+    <>
+      <StageHead title={t("steps.invite.short")}>
+        <Button asChild>
+          <a href={setupStepTourHref("invite")}>{t("invite.action", { count: ready })}</a>
+        </Button>
+      </StageHead>
+      <div className="grid content-start gap-5">
+        <p className="flex flex-wrap items-baseline gap-3">
+          <span className="font-editorial text-6xl leading-none font-medium text-primary-ink">{ready}</span>
+          <span className="font-editorial text-xl font-medium">{t("invite.ready", { count: ready })}</span>
+        </p>
+        {guide.faces.length ? (
+          <span className="flex flex-wrap gap-1.5">
+            {guide.faces.map((face) => <Face key={face.key} name={face.name} photoUrl={face.photoUrl} />)}
+            {ready > guide.faces.length ? (
+              <span className="grid h-8 place-items-center rounded-full bg-inlay px-3 text-xs font-semibold text-muted-foreground">+{ready - guide.faces.length}</span>
+            ) : null}
+          </span>
+        ) : null}
       </div>
-      <Button asChild>
-        <a href={setupStepTourHref(stepKey)}>{t(`steps.${stepKey}.action`)}</a>
-      </Button>
-    </div>
+    </>
   );
+}
+
+/** The company's roles as they stand: who holds each today, HR the one nobody holds yet. Administrators first. */
+function RolesStep({ guide }: { guide: SetupGuide }) {
+  const t = useTranslations("home.setup");
+  const { user } = useAuth();
+  const client = useMemo(() => createPlatformApiClient(), []);
+  const overview = useApiQuery(coreAccessQueryKeys.roles(), (signal) => client.get<RolesOverviewDto>(coreAccessPaths.roles(), { signal }));
+  const rank = (role: RoleSummaryDto) => (role.isAdministrators ? 0 : role.holderKind === "chosen" ? 1 : role.holderKind === "team" ? 2 : role.holderKind === "everyone" ? 3 : 4);
+  const roles = [...(overview.data?.roles ?? [])].filter((role) => role.isAdministrators || !role.isLocked).sort((a, b) => rank(a) - rank(b));
+  const who = (role: RoleSummaryDto) =>
+    role.holderKind === "everyone" ? t("roles.everyone", { count: guide.people })
+      : role.holderKind === "team" ? t("roles.team")
+      : role.holderCount === 0 ? t("roles.nobody")
+      : role.holderCount === 1 && role.faces[0] && role.faces[0].userId === user?.userId ? t("roles.you", { name: role.faces[0].name })
+      : t("roles.people", { count: role.holderCount });
+  return (
+    <>
+      <StageHead title={t("steps.roles.title")}>
+        <Button asChild>
+          <a href={setupStepTourHref("roles")}>{t("steps.roles.action")}</a>
+        </Button>
+      </StageHead>
+      {overview.data ? (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {roles.map((role) => {
+            const empty = role.holderKind === "chosen" && role.holderCount === 0;
+            return (
+              <li key={role.id} className={cn("grid content-start gap-3 rounded-control p-5", empty ? "border-2 border-dashed border-border" : "border-2 border-transparent bg-inlay")}>
+                <b className="font-editorial text-xl leading-tight font-medium">{role.name}</b>
+                <span className="flex min-h-8 items-center gap-2.5 type-body text-foreground">
+                  {role.holderKind === "chosen" && role.faces.length ? (
+                    <span className="flex -space-x-1.5 rtl:space-x-reverse">
+                      {role.faces.slice(0, 3).map((face) => <PersonAvatar key={face.userId} name={face.name} photo={null} size="sm" />)}
+                    </span>
+                  ) : null}
+                  {who(role)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[104px] rounded-control" />)}</div>
+      )}
+    </>
+  );
+}
+
+function Face({ name, photoUrl }: { name: string; photoUrl: string | null }) {
+  const photo = usePhoto(photoUrl);
+  return <PersonAvatar name={name} photo={photo} size="sm" />;
 }
 
 /**
@@ -314,75 +478,5 @@ function GhostChart() {
         </div>
       </div>
     </div>
-  );
-}
-
-/**
- * The company at the head of the guide (B-247, B-346): its mark, its name, one line of defaults (language · time zone ·
- * work week), and its people as faces with the count. Its look is edited from the first step.
- */
-export function CompanyCard({ guide }: { guide: Pick<SetupGuide, "people" | "faces"> }) {
-  const t = useTranslations("home.setup.company");
-  const week = useCompanyWorkWeek();
-  const locale = useLocale();
-  const tenant = useTenantSummary();
-  const { user } = useAuth();
-  const data = tenant.data;
-  const language = data?.language ? new Intl.DisplayNames([locale], { type: "language" }).of(data.language) : null;
-  const zone = data?.timeZone?.split("/").pop()?.replace(/_/g, " ") ?? null;
-  const days = week.data ? formatWorkWeek(week.data.workingDays, locale) : null;
-  const others = guide.people > (user?.employeeId ? 1 : 0);
-  return (
-    <div aria-label={t("label")} role="group" className="flex flex-wrap items-center gap-4">
-      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-control bg-primary font-editorial text-[26px] font-medium text-primary-foreground">
-        {data?.logoUrl ? <Image src={data.logoUrl} alt="" width={56} height={56} unoptimized className="size-full bg-card object-contain" /> : data?.name?.trim().charAt(0).toUpperCase()}
-      </span>
-      <div className="grid min-w-0 flex-1 gap-0.5">
-        {data ? <p className="break-words font-editorial text-[22px] leading-tight font-semibold">{data.name}</p> : <Skeleton className="h-6 w-40" />}
-        {week.isLoading || tenant.isLoading ? (
-          <Skeleton aria-label={t("loadingWorkWeek")} className="h-4 w-48" />
-        ) : (
-          <p className="type-meta text-muted-foreground">{[language, zone, days].filter(Boolean).join(" · ")}</p>
-        )}
-        {week.error ? (
-          <PageFailure error={week.error} size="row" title={t("workWeekFailed")} onRetry={() => week.refetch()} />
-        ) : null}
-      </div>
-      <PeopleRow guide={guide} link={others} />
-    </div>
-  );
-}
-
-/** Newest faces and the count; the whole row opens People once there is someone besides the viewer. */
-function PeopleRow({ guide, link }: { guide: Pick<SetupGuide, "people" | "faces">; link: boolean }) {
-  const t = useTranslations("home.setup.company");
-  const body = (
-    <>
-      {guide.faces.length ? (
-        <span className="flex shrink-0 -space-x-2 rtl:space-x-reverse">
-          {guide.faces.map((face) => <Face key={face.key} name={face.name} photoUrl={face.photoUrl} />)}
-        </span>
-      ) : null}
-      <span className="min-w-0 flex-1 truncate type-label">{t("people", { count: guide.people })}</span>
-      {link ? <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden /> : null}
-    </>
-  );
-  const row = "flex items-center gap-2.5 rounded-control bg-inlay px-3.5 py-3";
-  return link ? (
-    <a href="/core/people" className={cn(row, "hover:bg-inlay/80")}>
-      {body}
-      <span className="sr-only">{t("openPeople")}</span>
-    </a>
-  ) : (
-    <div className={row}>{body}</div>
-  );
-}
-
-function Face({ name, photoUrl }: { name: string; photoUrl: string | null }) {
-  const photo = usePhoto(photoUrl);
-  return (
-    <span className="rounded-full ring-2 ring-inlay">
-      <PersonAvatar name={name} photo={photo} size="sm" />
-    </span>
   );
 }

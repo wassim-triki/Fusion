@@ -53,8 +53,7 @@
   },
   "recentKind": "Unité",
   "export": {
-    "failed": "La structure n’a pas pu être exportée",
-    "failedDescription": "Réessayez dans un instant."
+    "failed": "La structure n’a pas pu être exportée. Réessayez dans un instant."
   },
   "returnToToday": "Revenir à aujourd’hui",
   "unresolved": "L’organisation n’a pas pu être chargée",
@@ -135,9 +134,7 @@
     "notEstablished": "L’organisation n’a pas encore été créée",
     "notEstablishedDescription": "Un gestionnaire de l’organisation peut créer ici la racine permanente. Cet espace deviendra la structure officielle dès son entrée en vigueur.",
     "created": "Organisation créée",
-    "scheduled": "Organisation programmée",
-    "createdDescription": "La racine est prête à recevoir sa première unité.",
-    "scheduledDescription": "La racine permanente entrera en vigueur le {date}.",
+    "scheduled": "L’organisation prendra effet le {date}",
     "title": "Créez la structure de votre organisation",
     "description": "Donnez un point d’ancrage à la hiérarchie officielle.",
     "import": "Importer une structure existante",
@@ -375,8 +372,11 @@
     "when": "{day}, dans {count, plural, one {# jour} other {# jours}}",
     "nobody": "Personne",
     "plannedBy": "Prévu par <b>{name}</b>",
+    "plannedOn": "Prévu le {date}",
+    "approvedOn": "Approuvé le {date}",
     "cancel": "Annuler",
     "seeChart": "Voir l'organigramme au {date}",
+    "seePerson": "Voir {name} au {date}",
     "none": "Rien de prévu",
     "planChange": "Prévoir un changement",
     "find": "Chercher un changement prévu",

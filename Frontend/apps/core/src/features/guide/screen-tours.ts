@@ -74,7 +74,7 @@ export function useScreenTours(): Tour[] {
         step("team", "year", CORE_SPOTS.teamYear),
         step("team", "about", CORE_SPOTS.teamAbout),
       ]),
-      tour("insights", /^\/core\/insights\/(?:people|performance)\/?$/, [
+      tour("insights", /^\/core\/insights\/(?:people|performance|reports)\/?$/, [
         step("insights", "people", "insights.people"),
         step("insights", "performance", "insights.performance"),
         step("insights", "reports", "insights.reports"),

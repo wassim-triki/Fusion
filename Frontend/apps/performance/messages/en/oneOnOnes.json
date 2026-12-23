@@ -11,84 +11,33 @@
     "trySavingAgain": "Try saving again",
     "empty": "(empty)"
   },
-  "RhythmScale": {
-    "today": "Today"
-  },
-  "RhythmStrip": {
-    "heldMissedInTheLast": "{label}: {held} held, {missed} missed in the last six weeks"
-  },
   "Workspace": {
     "n11s": "1:1s",
     "youHaveNoManagerOr": "You have no manager or direct reports in Core HR.",
     "yourReportingLineCouldntBe": "Your reporting line couldn't be loaded. Try again shortly.",
-    "yourTeam": "Your team",
-    "withYourManager": "With your manager",
     "yourReportingLineCouldntBe2": "Your reporting line couldn't be loaded, so nothing new can start until it is.",
-    "notMeetingYet": "Not meeting yet",
-    "noManagerInCoreHr": "No manager in Core HR",
     "actionsYouOwe": "Actions you owe",
     "inYourCalendar": "In your calendar",
-    "comingUp": "Coming up"
+    "otherOneOnOnes": "Your other 1:1s",
+    "yourOneOnOnes": "Your 1:1s"
   },
   "NextUp": {
     "nextUp": "Your next 1:1",
     "open11": "Open 1:1",
-    "onTheAgenda": "On the agenda",
-    "nothingYet": "Nothing yet",
-    "more": "+{value} more",
-    "sinceYouMet": "Since you met · {lastMetAt}",
-    "readyToDiscuss": "Ready to discuss",
-    "nothingNew": "Nothing new",
-    "yourManager": "your manager",
-    "since": {
-      "Objective": "{count, plural, one {# goal at risk} other {# goals at risk}}",
-      "UpdateRequest": "{count, plural, one {# update requested} other {# updates requested}}",
-      "Feedback": "{count} feedback",
-      "Praise": "{count} praise",
-      "Action": "{count, plural, one {# late action} other {# late actions}}",
-      "Starter": "{count} starters"
-    },
-    "headline": "<em>{name}</em>, {howSoon}",
-    "openActions": "Actions open",
-    "overdueCount": "{count, plural, one {# late} other {# late}}"
-  },
-  "RhythmTable": {
-    "person": "Person",
-    "next": "Next"
-  },
-  "RhythmRow": {
-    "overdue": "· {overdueActions} overdue",
-    "open": "· {openActions} open",
-    "n11sWith": "1:1s with {displayName}",
-    "notSet": "Not set",
-    "andMore": "+{count}"
-  },
-  "StartRow": {
-    "notMeetingYet": "Not meeting yet",
-    "start11s": "Start 1:1s"
+    "headline": "<em>{name}</em>, {howSoon}"
   },
   "EndedLine": {
     "ended": "Ended",
-    "ended2": "· ended {endedAt}",
+    "ended2": "ended {endedAt}",
     "showHistory": "Show history"
   },
-  "ManagerCard": {
-    "notScheduled": "Not scheduled",
-    "onTheAgenda": "{agendaCount} on the agenda"
-  },
   "OwedActions": {
-    "nothingOpen": "Nothing open",
     "n11With": "1:1 with {displayName}",
     "overdue": "Overdue",
     "more": "+{value} more",
     "markDone": "Mark “{text}” done",
     "done": "Marked done",
     "undo": "Undo"
-  },
-  "ComingUp": {
-    "yourManager": "Your manager",
-    "onTheAgenda": "{agendaCount} on the agenda",
-    "nothingOnTheAgendaYet": "Nothing on the agenda yet"
   },
   "OneOnOnesSkeleton": {
     "loadingYour11s": "Loading your 1:1s"
@@ -183,13 +132,11 @@
     "noPlan": "No plan yet",
     "noUpdate": "No update yet",
     "actions": "Tasks",
-    "markDone": "Mark done: {text}",
     "daysLate": "{count, plural, one {# day late} other {# days late}}",
     "joined": "Joined",
     "job": "Job",
     "unit": "Unit",
     "about": "About {name}",
-    "lately": "Lately",
     "moveTitle": "Move this 1:1",
     "date": "Date",
     "time": "Time",
@@ -199,18 +146,20 @@
     "yourRequestOn": "Your update request on <goal>{title}</goal>",
     "theirRequestOn": "{name}'s update request on <goal>{title}</goal>",
     "addTopic": "Add a topic",
-    "pastMeetings": "Past 1:1s",
-    "showMore": "Show {count} more",
     "shouldBe": "should be {pace}%",
     "yourOtherGoals": "Your other goals",
     "theirOtherGoals": "{name}'s other goals",
-    "markItDone": "Mark it done",
-    "notesCount": "{count, plural, one {# note} other {# notes}}",
-    "actionsCount": "{count, plural, one {# action} other {# actions}}",
     "addTask": "Add a task",
     "whose": "Whose task",
     "you": "You",
-    "addNote": "Add a note"
+    "addNote": "Add a note",
+    "dueOn": "Due {day}",
+    "newTasks": "New tasks",
+    "showAll": "Show all {count}",
+    "lastTimes": "From your last 1:1s",
+    "yourSteps": "Your steps",
+    "theirSteps": "{name}'s steps",
+    "stepDone": "Done"
   },
   "CalendarLink": {
     "title": "Your 1:1s in your calendar app",
@@ -222,5 +171,22 @@
     "getLink": "Get a calendar link",
     "newLink": "Make a new link",
     "turnOff": "Turn it off"
+  },
+  "TalkFirst": {
+    "headline": "Talk to <em>{name}</em> first",
+    "meetOn": "You meet on {day} at {time}",
+    "meetToday": "You meet today at {time}",
+    "open": "Open 1:1",
+    "others": "Also at risk"
+  },
+  "ByWeek": {
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "later": "Later",
+    "yourManager": "Your manager",
+    "overdue": "{overdueActions} overdue",
+    "notSet": "Not set",
+    "andMore": "+{count}",
+    "start11s": "Start 1:1s"
   }
 }

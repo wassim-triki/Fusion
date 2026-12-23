@@ -11,11 +11,11 @@ const STEPS = 1000;
 const pct = (fraction: number) => `${fraction * 100}%`;
 
 /**
- * Organization's time, floating at the chart's corner (D-130): Replay, the company's first year, the track with
+ * Organization's time, floating below the chart (D-130): Replay, the company's first year, the track with
  * today and each planned change on it, the last year, and the date shown. Back to today when another date shows.
  */
 export function TimePill({
-  span, date, planned, replaying, onDate, onReplay, onScrub,
+  span, date, planned, replaying, onDate, onReplay, onScrub, panelWidth,
 }: {
   span: TimeSpan;
   date: string;
@@ -24,6 +24,7 @@ export function TimePill({
   onDate: (date: string) => void;
   onReplay: () => void;
   onScrub?: (active: boolean) => void;
+  panelWidth: number;
 }) {
   const t = useTranslations("organization.time");
   const format = useFormat();
@@ -36,7 +37,11 @@ export function TimePill({
   };
   const shown = format.date(date, { weekday: true, year: date.slice(0, 4) === span.today.slice(0, 4) ? "auto" : "always" });
   return (
-    <div data-oc-overlay className="absolute end-3.5 bottom-3.5 z-10 flex h-11 items-center gap-3 rounded-full border bg-popover ps-2 pe-4 shadow-overlay">
+    <div
+      data-oc-overlay
+      className="absolute bottom-3.5 z-10 flex h-11 w-max -translate-x-1/2 items-center gap-3 rounded-full border bg-popover select-none ps-2 pe-4 shadow-overlay transition-[inset-inline-start] duration-(--duration-reveal) ease-emphasized motion-reduce:transition-none rtl:translate-x-1/2"
+      style={{ insetInlineStart: `max(0px, calc(50% - ${panelWidth / 2}px))` }}
+    >
       <button
         type="button"
         onClick={onReplay}
@@ -132,7 +137,7 @@ export function TimeBar({
     onScrub?.(active);
   };
   return (
-    <div className={cn("grid grid-cols-[auto_minmax(0,1fr)_150px] items-center gap-5 pt-4 pb-3 max-lg:grid-cols-1", embedded ? "border-t border-border" : "rounded-surface bg-card px-5")}>
+    <div className={cn("grid grid-cols-[auto_minmax(0,1fr)_150px] items-center gap-5 select-none pt-4 pb-3 max-lg:grid-cols-1", embedded ? "border-t border-border" : "rounded-surface bg-card px-5")}>
       <div className="flex items-center gap-1.5">
         <Button
           type="button"

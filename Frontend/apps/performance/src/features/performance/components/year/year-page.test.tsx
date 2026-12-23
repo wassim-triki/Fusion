@@ -1,5 +1,5 @@
 import { fireEvent, within, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import type { FusionWorkItem, YearDto, YearReviewerDto, YearGroupDto, YearPersonDto, YearStepDto } from "@repo/api";
 import { YearPage } from "./year-page";
 
@@ -15,7 +15,7 @@ const m = vi.hoisted(() => ({
   plan: null as unknown,
   praise: [] as unknown[],
   search: "",
-  release: vi.fn(),
+  release: vi.fn(), exportResults: vi.fn(), rounds: [] as { id: string; state: string }[],
   useCarried: vi.fn(),
   people: [] as YearPersonDto[],
   asked: null as string[] | null,
@@ -24,14 +24,14 @@ const m = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(m.search), useRouter: () => ({ push: m.push, replace: m.replace }), usePathname: () => "/" }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
 vi.mock("@repo/api/query", () => ({ useFusionWork: () => ({ items: m.work }), useTenantSummary: () => ({ data: { name: "Carthage" } }), useCompanyValues: () => ({ data: [] }), useApiQueryClient: () => ({ invalidateQueries: vi.fn() }), usePhotos: () => new Map() }));
 vi.mock("../../api/use-performance", () => ({
   useMyPlan: () => ({ isLoading: false, data: { participatesInCycle: true, hasPlan: true, preview: null, plan: m.plan } }),
-  useApis: () => ({ performance: { finalizeReviewRound: m.release } }),
+  useApis: () => ({ performance: { finalizeReviewRound: m.release, exportReviewRoundResults: m.exportResults } }),
 }));
-vi.mock("../../api/use-reviews", () => ({ useReviewRound: () => ({ data: null }), useEligibleReviewers: () => ({ data: [], isLoading: false }) }));
+vi.mock("../../api/use-reviews", () => ({ useReviewRound: () => ({ data: null }), useReviewRounds: () => ({ data: m.rounds }), useEligibleReviewers: () => ({ data: [], isLoading: false }) }));
 vi.mock("../../api/use-conversations", () => ({ usePraisePage: () => ({ data: { items: m.praise, next: null } }) }));
 vi.mock("../../api/use-workspace", () => ({
   useWorkspaceContext: () => ({
@@ -83,6 +83,7 @@ function year(overrides: Partial<Omit<YearDto, "execution">> & { planning?: Year
 }
 
 beforeEach(() => {
+  m.rounds = [];
   m.administers = true;
   m.work = [];
   m.nudge.mockReset().mockResolvedValue({ nudged: 36, skipped: [] });
@@ -196,7 +197,7 @@ describe("The Year page", () => {
     // The header's own move button gives way to the card.
     expect(screen.queryByRole("button", { name: /Open the review round|Launch/ })).toBeNull();
     expect(screen.getByText("Who reviews Oussama Gharbi?")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Thomas reviews" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Thomas reviews/ }));
     await waitFor(() => expect(m.settle).toHaveBeenCalledWith({ roundId: "round-1", participantIds: ["p1"], reviewerEmployeeId: "thomas" }));
     fireEvent.click(screen.getByRole("button", { name: "Open reviews today" }));
     expect(m.move).not.toHaveBeenCalled();
@@ -223,7 +224,12 @@ describe("The Year page", () => {
     await waitFor(() => expect(m.nudge).toHaveBeenCalledTimes(2));
   });
 
-  it("the morning the round opens it says who was told and what each kind of person sees (D-183)", () => {
+  it("the morning the round opens it says who was told and what each kind of person sees (D-183)", async () => {
+    m.rounds = [{ id: "round-1", state: "Active" }];
+    m.exportResults.mockResolvedValue(new Blob(["Name"]));
+    // The test browser would follow the download link and leave the page.
+    const save = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    onTestFinished(() => save.mockRestore());
     m.year = year({
       phase: "Review", today: "2027-03-01", nextMove: null,
       review: { roundId: "round-1", openedOn: "2027-03-01", selfDue: "2027-03-15", managerDue: "2027-03-29", reviewed: 0, total: 99,
@@ -231,12 +237,26 @@ describe("The Year page", () => {
         ...reviewCounts, selfIn: 0, peersAnswered: 0, peersDeclined: 0, flagged: 0, peer: { employeeId: "m", name: "Mariem Ayari", people: ["Ines", "Omar", "Yasmine"] } },
     });
     render(<YearPage />);
-    expect(screen.getByRole("heading", { name: "The review round is open for 99 people" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Reviews are open for 99 people" })).toBeTruthy();
     expect(screen.getByText("Everyone was told this morning")).toBeTruthy();
     expect(screen.getByText("Yasmine Haddad, taking part")).toBeTruthy();
     expect(screen.getByText("Karim Belhadj, a manager")).toBeTruthy();
     expect(screen.getByText("Mariem Ayari, asked as a peer")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "The round ›" }).getAttribute("href")).toBe("/reviews/rounds/round-1");
+    fireEvent.click(screen.getByRole("button", { name: "Export results" }));
+    await waitFor(() => expect(m.exportResults).toHaveBeenCalledWith("round-1"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  });
+
+  it("opens the final results of closed reviews, and the setup of ones still to open (B-838)", () => {
+    m.rounds = [{ id: "round-1", state: "Closed" }];
+    m.year = year({ phase: "ResultsOut" });
+    const { unmount } = render(<YearPage />);
+    expect(screen.getByRole("link", { name: "Final results" }).getAttribute("href")).toContain("/reviews/rounds/round-1");
+    unmount();
+    m.rounds = [{ id: "round-2", state: "Draft" }];
+    m.year = year({ phase: "Execution" });
+    render(<YearPage />);
+    expect(screen.getByRole("link", { name: "Set up reviews" }).getAttribute("href")).toContain("/reviews/rounds/round-2");
   });
 
   it("releases what is ready as its own moment, held to confirm, in batches with a live count (D-72, B-433)", async () => {

@@ -44,10 +44,40 @@ export interface MilestoneRow {
   weight: string;
   /** Optional due date as `YYYY-MM-DD`; empty when the milestone has none. */
   dueDate: string;
+  /** Still Fusion's to fill: the share and the date move with the list until someone sets them. */
+  autoWeight?: boolean;
+  autoDue?: boolean;
 }
 
 export function emptyMilestone(): MilestoneRow {
-  return { id: crypto.randomUUID(), title: "", weight: "", dueDate: "" };
+  return { id: crypto.randomUUID(), title: "", weight: "", dueDate: "", autoWeight: true, autoDue: true };
+}
+
+/**
+ * Fills what nobody set: what's left of the 100% shared evenly, and dates spread over the goal's window, each at a
+ * month's end and the last on its last day.
+ */
+export function spreadMilestones(rows: MilestoneRow[], start: string, end: string): MilestoneRow[] {
+  const open = rows.filter((row) => row.autoWeight).length;
+  const left = 100 - rows.reduce((sum, row) => sum + (row.autoWeight ? 0 : Number(row.weight) || 0), 0);
+  const each = open > 0 ? Math.floor(left / open) : 0;
+  const from = parseLocalDate(start);
+  const to = parseLocalDate(end);
+  let filled = 0;
+  return rows.map((row, index) => {
+    const next = { ...row };
+    if (row.autoWeight) {
+      filled += 1;
+      const share = filled === open ? left - each * (open - 1) : each;
+      next.weight = share > 0 ? String(share) : "";
+    }
+    if (row.autoDue && from && to) {
+      const day = new Date(from.getTime() + ((to.getTime() - from.getTime()) * (index + 1)) / rows.length);
+      const monthEnd = toLocalISO(new Date(day.getFullYear(), day.getMonth() + 1, 0));
+      next.dueDate = index === rows.length - 1 || monthEnd > end ? end : monthEnd;
+    }
+    return next;
+  });
 }
 
 /** Editable rows from a stored measurement, or a single empty row to start from. */
@@ -126,10 +156,13 @@ export function MilestoneEditor({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const change = (edit: (rows: MilestoneRow[]) => MilestoneRow[]) =>
+    onChange((rows) => spreadMilestones(edit(rows), minDate, maxDate));
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over: target } = event;
     if (!target || active.id === target.id) return;
-    onChange((rows) => {
+    change((rows) => {
       const from = rows.findIndex((row) => row.id === active.id);
       const to = rows.findIndex((row) => row.id === target.id);
       return from === -1 || to === -1 ? rows : arrayMove(rows, from, to);
@@ -137,16 +170,16 @@ export function MilestoneEditor({
   }
 
   const setTitle = (id: string, title: string) =>
-    onChange((rows) => rows.map((row) => (row.id === id ? { ...row, title } : row)));
+    change((rows) => rows.map((row) => (row.id === id ? { ...row, title } : row)));
   const setWeight = (id: string, weight: string) =>
-    onChange((rows) => rows.map((row) => (row.id === id ? { ...row, weight } : row)));
+    change((rows) => rows.map((row) => (row.id === id ? { ...row, weight, autoWeight: false } : row)));
   const setDueDate = (id: string, dueDate: string) =>
-    onChange((rows) => rows.map((row) => (row.id === id ? { ...row, dueDate } : row)));
+    change((rows) => rows.map((row) => (row.id === id ? { ...row, dueDate, autoDue: false } : row)));
   const removeRow = (id: string) =>
-    onChange((rows) => (rows.length > 1 ? rows.filter((row) => row.id !== id) : rows));
+    change((rows) => (rows.length > 1 ? rows.filter((row) => row.id !== id) : rows));
 
   return (
-    <div className="space-y-3 rounded-inset bg-inlay p-3">
+    <div className="space-y-3 pt-1">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext
           items={milestones.map((row) => row.id)}
@@ -181,7 +214,7 @@ export function MilestoneEditor({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => onChange((rows) => [...rows, emptyMilestone()])}
+          onClick={() => change((rows) => [...rows, emptyMilestone()])}
         >
           <Plus className="size-3.5" data-icon="inline-start" /> {t("addMilestone")}
         </Button>
@@ -355,7 +388,7 @@ function MilestoneDueDate({
           }
           title={outside ? t("outsideTheObjectivesDates") : undefined}
           className={cn(
-            "w-32 shrink-0 justify-start gap-2 px-2.5 font-normal tabular-nums",
+            "w-36 shrink-0 justify-start gap-2 px-2.5 font-normal tabular-nums",
             !selected && "text-muted-foreground",
             outside && "border-destructive text-destructive"
           )}

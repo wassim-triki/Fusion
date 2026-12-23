@@ -52,6 +52,7 @@ public sealed record OrganizationChangeDto(
     string UnitName,
     string UnitCode,
     DateOnly EffectiveDate,
+    DateTime CreatedAt,
     OrganizationChangeKind Kind,
     string? Summary,
     bool IsCancelled,

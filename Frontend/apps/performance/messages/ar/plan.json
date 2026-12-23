@@ -12,10 +12,13 @@
     "developmentUnavailable": "لم يتم تحميل التطوير",
     "noDevelopmentGoalsYet": "لا أهداف تطوير بعد",
     "addAGoal": "إضافة هدف",
-    "development": "التطوير",
+    "development": "كيف ستتطور",
     "addGoal": "إضافة هدف"
   },
   "GoalCard": {
+    "start": "ابدأ",
+    "markDone": "وضع علامة تم",
+    "builds": "ينمّي <b>{name}</b>",
     "by": "قبل {targetDate}",
     "fromLastCycle": "من السنة السابقة",
     "carriedTo": "رُحّل إلى {carriedToCycleName}",

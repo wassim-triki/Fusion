@@ -38,6 +38,9 @@
     "headcountSame": "<em>{count}</em> people work here, as many as at the end of {period}.",
     "headcountThen": "<em>{count}</em> people worked here at the end of {period}.",
     "headcountOn": "<em>{count}</em> people worked here on {date}.",
+    "rated": "{count, plural, one {<em>#</em> person was} other {<em>#</em> people were}} rated {ratings}.",
+    "haveResult": "{count, plural, one {<em>#</em> person has their result.} other {<em>#</em> people have their results.}}",
+    "matching": "{count, plural, one {<em>#</em> person matches} other {<em>#</em> people match}} these filters.",
     "flows": "{left, plural, one {<em>#</em> person} other {<em>#</em> people}} left in {period}, and {joined} joined.",
     "turnoverNone": "Nobody was here to count in {period}.",
     "turnoverIn": "<em>{rate}</em> of people left in {period}.",
@@ -73,7 +76,7 @@
     "manager": "Manager's review",
     "calibration": "Calibration",
     "ready": "Ready to release",
-    "released": "Released"
+    "released": "Finished"
   },
   "field": {
     "name": "Name",
@@ -87,7 +90,9 @@
     "manager": "Manager",
     "employment-type": "Employment type",
     "event": "Joined or left",
-    "on": "On"
+    "on": "Joined or left on",
+    "rating": "Rating",
+    "review": "Review"
   },
   "interval": {
     "month": "Month",
@@ -114,7 +119,7 @@
   "saved": "Saved",
   "savedLine": "{measure}, by {field}",
   "sharedWithYou": "Shared with you",
-  "rolesSee": "{count, plural, one {{roles} sees it} other {{roles} see it}}",
+  "rolesSee": "Visible to {roles}",
   "onlyYouHint": "Only you",
   "noSavedReports": "No saved reports yet.",
   "saveHint": "Save a report to keep it here.",

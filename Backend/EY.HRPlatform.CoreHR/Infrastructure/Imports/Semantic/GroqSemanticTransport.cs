@@ -9,8 +9,7 @@ namespace EY.HRPlatform.CoreHR.Infrastructure.Imports.Semantic;
 /// and the exact questions whose keys and allowed targets constrain the structured answer.
 /// </summary>
 public sealed record GroqSemanticAsk(
-    string ApiKey,
-    string Model,
+    string Feature,
     string Instructions,
     object Input,
     string SchemaName,
@@ -22,9 +21,9 @@ public sealed record GroqSemanticAsk(
 /// <summary>
 /// The import domains' classification call on the shared <see cref="GroqStructuredTransport"/>: a
 /// strict schema enumerating only the questions and targets Fusion allows, Suggest-or-Abstain
-/// answers, and the shared failure categories under the import's own names and wording. Exactly one
-/// call; retries and budgets belong to <see cref="ImportSemanticRunner"/>. What a question means and
-/// which evidence it carries stay with the domain provider.
+/// answers, and the shared failure categories under the import's own names and wording. Goes to the
+/// providers in order (<see cref="AiProviders"/>); the whole budget belongs to the caller. What a
+/// question means and which evidence it carries stay with the domain provider.
 /// </summary>
 public static class GroqSemanticTransport
 {
@@ -41,27 +40,32 @@ public static class GroqSemanticTransport
         "Automatic matching could not be used with the current configuration.",
         "Automatic matching returned an unusable result.");
 
+    /// <summary>How long one provider may take, so the next one still fits the caller's budget.</summary>
+    private static readonly TimeSpan PerRequest = TimeSpan.FromSeconds(9);
+
     public static async Task<ImportSemanticProviderResult> AskAsync(
         HttpClient httpClient,
+        IReadOnlyList<AiProviderOptions> providers,
+        ILogger logger,
         GroqSemanticAsk ask,
         CancellationToken cancellationToken)
     {
         AiStructuredResult result;
         try
         {
-            result = await GroqStructuredTransport.CompleteAsync(
+            var schema = CreateSchema(ask);
+            result = await AiProviders.AskAsync(providers, ask.Feature, (provider, token) => GroqStructuredTransport.CompleteAsync(
                 httpClient,
                 new GroqStructuredRequest(
-                    ask.ApiKey,
-                    ask.Model,
+                    provider,
                     ask.Instructions,
                     ask.Input,
                     ask.SchemaName,
-                    CreateSchema(ask),
+                    schema,
                     ask.MaxCompletionTokens,
                     ask.ReasoningEffort),
-                cancellationToken,
-                Messages);
+                token,
+                Messages), logger, cancellationToken, PerRequest);
         }
         catch (AiProviderException exception)
         {

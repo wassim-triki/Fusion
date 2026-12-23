@@ -74,8 +74,8 @@
   },
   "question": {
     "title": "Is {header} {field}?",
-    "yes": "Yes, it's {field}",
-    "out": "No, leave {header} out",
+    "yes": "Yes",
+    "out": "No, leave it out",
     "change": "Change",
     "phrase": {
       "employeeNumber": "the employee number",
@@ -102,9 +102,11 @@
       "out": "left out"
     },
     "dates": {
-      "title": "Is {example} day first?",
+      "title": "How are dates written in {header}?",
       "dayFirst": "Day first",
       "monthFirst": "Month first",
+      "dayFirstAs": "Day first: {date} is {reads}",
+      "monthFirstAs": "Month first: {date} is {reads}",
       "dayFirstDone": "Dates in {header} are day first",
       "monthFirstDone": "Dates in {header} are month first"
     },
@@ -192,23 +194,16 @@
     "hint": "Click a column to change what it is"
   },
   "across": {
-    "title": "How the files fit together",
-    "managers": "Managers",
-    "jobs": "Jobs",
-    "you": "Row {row} is you",
-    "youDetail": "Same work email as your account",
-    "places": "Places",
+    "title": "What your file becomes",
     "answered": "What you answered",
-    "summary": "{columns} columns · {used} used · {out} left out",
-    "yourFile": "Your file",
-    "leftOut": "Left out",
-    "inFusion": "In Fusion",
-    "people": "People",
-    "units": "Units",
-    "under": "{count, plural, one {# under {name}} other {# under {name}}}",
-    "atTop": "{name} at the top",
-    "without": "{count} without",
-    "more": "+{count}"
+    "lead": "<f>{people, plural, one {# person} other {# people}}</f> in <f>{units, plural, one {# division} other {# divisions}}</f>, led by <f>{top}</f>.",
+    "leadNoTop": "<f>{people, plural, one {# person} other {# people}}</f> in <f>{units, plural, one {# division} other {# divisions}}</f>.",
+    "work": "They work in <f>{places}</f> across <f>{jobs, plural, one {# job} other {# jobs}}</f>.",
+    "workNoJobs": "They work in <f>{places}</f>.",
+    "out": "<k>{what}</k> {count, plural, one {stays} other {stay}} out.",
+    "count": "{count, plural, one {<b>#</b> person} other {<b>#</b> people}}",
+    "you": "(you)",
+    "more": "{count} more"
   },
   "chart": {
     "back": "The file",
@@ -280,7 +275,10 @@
     "teamAll": "{direct} direct, {total} in all",
     "teamDirect": "{direct} direct",
     "startsOn": "Starts",
-    "noDate": "No date yet"
+    "noDate": "No date yet",
+    "next": "Next: {what}",
+    "jobQuestion": "One job or two?",
+    "holders": "{count, plural, one {# person} other {# people}}"
   },
   "check": {
     "theFiles": "the files",
@@ -418,7 +416,17 @@
   "settle": {
     "title": "Before they come in",
     "done": "{done} of {total} done",
-    "change": "Change",
-    "changeOne": "Change: {what}"
+    "answered": "{count, plural, one {Answered} other {Answered}}"
+  },
+  "jobsView": {
+    "families": "Job families",
+    "lead": "Fusion sorted <f>{titles, plural, one {# job title} other {# job titles}}</f> into <f>{families, plural, one {# family} other {# families}}</f>.",
+    "leadNoFamilies": "Fusion found <f>{titles, plural, one {# job title} other {# job titles}}</f>.",
+    "head": "<b>{jobs}</b> {jobs, plural, one {job} other {jobs}}, held by <b>{people}</b> {people, plural, one {person} other {people}}",
+    "more": "+{count}",
+    "move": "Move",
+    "moveTo": "Move {count, plural, one {{title}} other {the {title} jobs}} to",
+    "or": " or ",
+    "rest": "{count, plural, one {# more job} other {# more jobs}}"
   }
 }

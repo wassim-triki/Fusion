@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { useGuidance } from "@repo/api/query";
 import { useFusionViewer } from "@repo/api/react";
@@ -27,6 +27,7 @@ import { useTourBoard } from "../tours/tours";
 import { canAskFusion, openAskFusion } from "./ask-fusion-model";
 
 const HUE: Record<TourEntry["module"], string> = {
+  home: "var(--primary)",
   core: "var(--identity-2)",
   performance: "var(--identity-1)",
 };
@@ -43,7 +44,7 @@ const typing = (target: EventTarget | null) =>
  * take, this page's first, those seen ticked; and their tours' switches, Start my tours over and Offer tours on new
  * pages. "?" opens it.
  */
-export function HelpMenu({ collapsed }: { collapsed: boolean }) {
+export function HelpMenu({ collapsed, triggerRef }: { collapsed: boolean; triggerRef?: Ref<HTMLButtonElement> }) {
   const t = useTranslations("auth.help");
   const [open, setOpen] = useState(false);
 
@@ -68,6 +69,7 @@ export function HelpMenu({ collapsed }: { collapsed: boolean }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
+          ref={triggerRef}
           type="button"
           aria-label={collapsed ? t("help") : undefined}
           className={cn(
@@ -232,6 +234,7 @@ function HelpBody({ onDone }: { onDone: () => void }) {
       ) : total ? (
         <div className="grid gap-1">
           {group(t("onThisPage"), learn.here, true)}
+          {group(t("fusion"), learn.home)}
           {group(t("core"), learn.core)}
           {group(t("performance"), learn.performance)}
         </div>

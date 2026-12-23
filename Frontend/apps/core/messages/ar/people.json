@@ -154,7 +154,7 @@
     "time": "الوقت",
     "plannedRow": "{when}، {count, plural, one {شخص واحد} other {# أشخاص}}",
     "cancelPlanned": "إلغاء",
-    "email": "البريد",
+    "email": "ما سيصلهم",
     "emailFailed": "لم يتم تحميل معاينة البريد.",
     "pickLater": "اختر وقتًا لاحقًا",
     "cancel": "إلغاء",
@@ -187,7 +187,28 @@
     "stepReminderSub": "لمن لم ينضم",
     "stepNoReminder": "لا تذكير",
     "allHaveEmail": "لكل شخص هنا بريد مهني",
-    "firstNameField": "الاسم"
+    "emailTo": "إلى {name}{others, plural, =0 {} one { وشخص آخر} two { وشخصين آخرين} few { و# أشخاص آخرين} many { و# شخصًا آخر} other { و# شخص آخر}}",
+    "sentMoment": {
+      "title": "{count, plural, one {أُرسلت دعوة واحدة} two {أُرسلت دعوتان} few {أُرسلت # دعوات} many {أُرسلت # دعوة} other {أُرسلت # دعوة}}",
+      "told": "كل دعوة تحيّيهم بأسمائهم وبلغتهم.",
+      "reminderLabel": "تذكير في",
+      "noReminder": "لا يوجد",
+      "setupLabel": "إعداد {company}",
+      "setupValue": "{done} من {total}",
+      "withoutLabel": "بلا بريد عمل",
+      "next": "التالي: {step}",
+      "seeInvited": "عرض المدعوين",
+      "steps": {
+        "company": "علامتك",
+        "organization": "فريقك",
+        "invite": "الدعوة",
+        "roles": "الأدوار"
+      },
+      "sending": "جارٍ إرسال {count, plural, one {دعوة واحدة} other {# دعوة}}",
+      "sendingTold": "كل دعوة مكتوبة لصاحبها، بلغته.",
+      "sendingButton": "جارٍ الإرسال"
+    },
+    "holdTip": "اضغط مع الاستمرار"
   },
   "add": {
     "back": "الأشخاص",

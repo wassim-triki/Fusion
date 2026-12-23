@@ -452,8 +452,10 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
             .ToDictionary(user => user.Id, user => user.Name);
 
         // Core HR's facts, one signed call per company; a company Core can't answer for keeps Identity's picture.
+        // Across every company the archived ones aren't asked for: they add up, and nobody works there.
         var facts = new Dictionary<Guid, CoreCompanyFact?>();
-        var answers = await Task.WhenAll(tenants.Select(async tenant => (tenant.Id, Facts: await coreFacts.GetAsync(tenant.Id, cancellationToken))));
+        var asked = tenants.Where(tenant => onlyTenant is not null || !tenant.IsArchived);
+        var answers = await Task.WhenAll(asked.Select(async tenant => (tenant.Id, Facts: await coreFacts.GetAsync(tenant.Id, cancellationToken))));
         foreach (var (id, fact) in answers) facts[id] = fact;
 
         return new LoadedData(

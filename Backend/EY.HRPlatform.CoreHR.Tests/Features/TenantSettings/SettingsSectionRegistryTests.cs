@@ -35,10 +35,10 @@ public class SettingsSectionRegistryTests
     {
         var sections = Registry(TenantA).GetVisibleSections(Principal((CorePermissions.SettingsPeopleDataView, PermissionScopes.Tenant)));
 
-        Assert.Equal([CoreSettingsSectionIds.EmployeeFields, CoreSettingsSectionIds.Lists, CoreSettingsSectionIds.Approvals, CoreSettingsSectionIds.Checklists], sections.Select(section => section.Id));
+        Assert.Equal([CoreSettingsSectionIds.Approvals, CoreSettingsSectionIds.EmployeeFields, CoreSettingsSectionIds.Lists, CoreSettingsSectionIds.Checklists], sections.Select(section => section.Id));
         Assert.All(sections, section => Assert.Equal(FusionSettingsSectionDto.View, section.Access));
-        Assert.Equal("/core/settings/employee-fields", sections[0].Path);
-        Assert.Equal("/core/settings/lists", sections[1].Path);
+        Assert.Equal("/core/settings/employee-fields", sections[1].Path);
+        Assert.Equal("/core/settings/lists", sections[2].Path);
     }
 
     [Fact]
@@ -55,16 +55,13 @@ public class SettingsSectionRegistryTests
             (CorePermissions.SettingsManage, PermissionScopes.Tenant),
             (CorePermissions.AccessProfilesManageV2, PermissionScopes.Tenant)));
 
-        Assert.Equal(["brand", "details", "employee-fields", "lists", "jobs", "places", "roles", "approvals", "checklists", "sign-in", "ai", "notifications", "change-history"], sections.Select(section => section.Id));
-        Assert.Equal(["Brand", "Details", "Fields", "Lists", "Jobs", "Places", "Roles", "Changes and approvals", "Joining and leaving", "Sign-in", "AI", "Notifications", "Change history"], sections.Select(section => section.Label));
+        Assert.Equal(["brand", "roles", "approvals", "employee-fields", "sign-in", "ai", "notifications", "change-history", "lists", "jobs", "places", "details", "checklists"], sections.Select(section => section.Id));
+        Assert.Equal(["Brand", "Roles", "Changes and approvals", "Fields", "Sign-in", "AI", "Notifications", "Change history", "Lists", "Jobs", "Places", "Details", "Joining and leaving"], sections.Select(section => section.Label));
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], sections.Select(section => section.Order));
-        Assert.Equal(FusionSettingsSectionDto.Manage, sections[0].Access);
-        Assert.Equal(FusionSettingsSectionDto.Manage, sections[1].Access);
-        Assert.All(sections.Skip(2).Take(2), section => Assert.Equal(FusionSettingsSectionDto.Manage, section.Access));
-        // Jobs and Places are managed by whoever manages the organization, not by settings grants.
-        Assert.All(sections.Skip(4).Take(2), section => Assert.Equal(FusionSettingsSectionDto.View, section.Access));
-        Assert.All(sections.Skip(6).Take(6), section => Assert.Equal(FusionSettingsSectionDto.Manage, section.Access));
-        Assert.Equal(FusionSettingsSectionDto.View, sections[12].Access);
+        // Jobs and Places are managed by whoever manages the organization, not by settings grants; Change history is read-only.
+        string[] viewOnly = ["jobs", "places", "change-history"];
+        Assert.All(sections, section => Assert.Equal(
+            viewOnly.Contains(section.Id) ? FusionSettingsSectionDto.View : FusionSettingsSectionDto.Manage, section.Access));
     }
 
     [Fact]

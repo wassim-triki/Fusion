@@ -146,9 +146,7 @@
     "couldNotWithdrawTheRequest": "Impossible de retirer la demande."
   },
   "RequestBand": {
-    "askedForAnUpdate": "{requestedByName} a demandé une mise à jour",
-    "recordingProgressAnswersIt": "Enregistrer l’avancement y répond.",
-    "recordProgress": "Enregistrer l’avancement"
+    "askedForAnUpdate": "{requestedByName} a demandé une mise à jour"
   },
   "ObjectiveRequestMarker": {
     "asked": "{value} a demandé · {formatDate}"

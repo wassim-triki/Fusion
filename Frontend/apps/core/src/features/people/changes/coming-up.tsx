@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import Link from "next/link";
 import {
   AlertDialog,
@@ -18,12 +18,12 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  PersonAvatar,
 } from "@repo/ds";
 import { StatusBadge } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import type { WorkforceChangeDto } from "@repo/api";
-import { cn, PersonAvatar } from "@repo/ds";
-import { ArrowRight, Briefcase, MapPin, MoreHorizontal, Network, Pencil, X } from "@repo/ds/icons";
+import { ArrowRight, Briefcase, CalendarDays, MapPin, MoreHorizontal, Network, Pencil, X } from "@repo/ds/icons";
 import { useRefusal } from "@/i18n/words";
 import { useCancelChange } from "./use-changes";
 
@@ -196,7 +196,6 @@ export function ComingUpCard({
 
   const rows = map(change);
   const settled = appliedToday(change) && !leave;
-  const first = change.person.displayName.split(" ")[0] ?? change.person.displayName;
   const d = change.details;
   const menu = action ?? (canEditIt || canCancelIt ? (
             <DropdownMenu>
@@ -224,7 +223,7 @@ export function ComingUpCard({
       d.locationTo ? { key: "place", icon: <MapPin aria-hidden />, text: d.locationTo } : null,
     ].filter((fact) => fact !== null);
     return (
-      <section className="grid gap-4 rounded-surface bg-card p-surface">
+      <div className="grid gap-4">
         <div className="flex items-center gap-2">
           <StatusBadge tone="success">{t("inEffect")}</StatusBadge>
           <span className="type-meta text-muted-foreground">{format.date(day, { weekday: true })}</span>
@@ -253,54 +252,63 @@ export function ComingUpCard({
             {change.throughAssistant ? ` · ${t("throughAssistant")}` : null}
           </p>
         ) : null}
-      </section>
+      </div>
     );
   }
 
   return (
-    <section className={cn("grid gap-3 rounded-surface bg-card p-surface", !settled && "shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_45%,transparent)]")}>
-      <div className="flex items-center gap-3">
-        {settled ? <StatusBadge tone="success">{t("inEffect")}</StatusBadge> : <span className="type-eyebrow text-primary-ink">{t("title")}</span>}
-        <span className="min-w-0 truncate font-editorial text-lg text-foreground">{format.date(day, { weekday: true })}</span>
-        <span className="ms-auto">
-          {menu}
-        </span>
+    <div className="grid min-w-0 gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="grid min-w-0 gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <time dateTime={day} className="inline-flex items-center gap-2 type-control-strong text-foreground">
+              <CalendarDays className="size-4 shrink-0" aria-hidden />
+              {format.date(day, { weekday: true })}
+            </time>
+            {settled ? <StatusBadge tone="success">{t("inEffect")}</StatusBadge> : null}
+          </div>
+          <h3 className="type-panel-title text-foreground [overflow-wrap:anywhere]">{describe(change)}</h3>
+        </div>
+        {menu}
       </div>
-      <h4 className="type-label font-semibold">{describe(change)}</h4>
       {rows.length > 0 ? (
-        <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
+        <dl className="divide-y divide-border rounded-control bg-inlay px-3">
           {rows.map((row) => (
-            <div key={row.key} className="contents">
-              <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <div key={row.key} className="grid gap-1 py-2.5">
+              <dt className="type-control-strong text-foreground">{row.label}</dt>
+              <dd className="type-body text-foreground [overflow-wrap:anywhere]">
                 {row.from ? (
-                  <>
-                    <span className="text-muted-foreground">{row.from}</span>
-                    <ArrowRight className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
-                  </>
-                ) : null}
-                <b className="font-semibold text-foreground">{row.to}</b>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] items-start gap-2">
+                    <bdi className="text-muted-foreground">{row.from}</bdi>
+                    <ArrowRight className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
+                    <b><bdi>{row.to}</bdi></b>
+                  </div>
+                ) : row.to}
               </dd>
             </div>
           ))}
         </dl>
       ) : null}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-meta">
-        {change.createdBy ? (
-          <span className="text-muted-foreground">
-            {settled ? t("by", { name: change.createdBy, date: format.date(change.createdAt) }) : t("planned", { name: change.createdBy })}
-            {change.throughAssistant ? ` · ${t("throughAssistant")}` : null}
-          </span>
-        ) : null}
-        {seeHref && !settled ? (
-          <Link href={seeHref} className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-ink underline-offset-4 hover:underline">
-            {t("see", { name: first, date: format.date(day) })}
-            <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
-          </Link>
-        ) : null}
-      </div>
+      {change.createdBy || (seeHref && !settled) ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {change.createdBy ? (
+            <p className="flex min-w-0 items-center gap-2 type-control text-foreground">
+              <PersonAvatar name={change.createdBy} size="xs" />
+              <span className="[overflow-wrap:anywhere]">
+                {settled ? t("by", { name: change.createdBy, date: format.date(change.createdAt) }) : t("planned", { name: change.createdBy })}
+                {change.throughAssistant ? ` ${t("throughAssistant")}` : null}
+              </span>
+            </p>
+          ) : null}
+          {seeHref && !settled ? (
+            <Button asChild size="sm" variant="link" className="ms-auto h-auto min-h-control-sm min-w-0 whitespace-normal px-0 py-1 text-end text-primary-ink [overflow-wrap:anywhere]">
+              <Link href={seeHref}>{t("see", { name: first(change.person.displayName), date: format.date(day) })}</Link>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {cancelling ? <CancelChangeDialog change={change} onClose={() => setCancelling(false)} /> : null}
-    </section>
+    </div>
   );
 }
 

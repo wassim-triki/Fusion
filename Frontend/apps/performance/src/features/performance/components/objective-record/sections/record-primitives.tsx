@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
-/** A labelled section: an eyebrow over its content, the record's repeating rhythm. */
+/** A labelled section: its title over its content, the record's repeating rhythm. */
 export function RecordSection({ label, action, children }: { label: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <section>
       <div className="flex items-center justify-between gap-2">
-        <p className="type-meta text-muted-foreground">{label}</p>
+        <h3 className="type-section-title text-foreground">{label}</h3>
         {action}
       </div>
-      <div className="mt-3">{children}</div>
+      <div className="mt-3 empty:hidden">{children}</div>
     </section>
   );
 }

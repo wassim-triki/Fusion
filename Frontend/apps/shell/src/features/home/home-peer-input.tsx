@@ -59,7 +59,7 @@ export function HomePeerInput({ item, initiallyOpen }: { item: WorkListItem; ini
 
   return (
     <div>
-      <div className="flex min-h-[68px] items-center gap-3.5 px-5 py-3">
+      <div className="flex min-h-[68px] items-center gap-4 py-3">
         <Avatar className="size-10 shrink-0"><AvatarFallback hue={subject} className="text-sm">{initials(subject)}</AvatarFallback></Avatar>
         <span className="min-w-0 flex-1">
           <span className="block truncate type-label font-semibold text-foreground">{item.title}</span>
@@ -69,7 +69,7 @@ export function HomePeerInput({ item, initiallyOpen }: { item: WorkListItem; ini
         {open ? null : <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{item.actionLabel ?? t("answer")}</Button>}
       </div>
       {open ? (
-        <div className="grid gap-3.5 pb-[22px] pe-[22px] ps-[72px] pt-1 animate-in fade-in-0 slide-in-from-top-1 duration-300">
+        <div className="grid gap-3.5 pb-[22px] ps-[56px] pt-1 animate-in fade-in-0 slide-in-from-top-1 duration-300">
           {!data ? (
             request.error ? <p role="alert" className="type-meta text-destructive">{t("failed")}</p> : (
               <div className="grid gap-2" aria-label={t("loading")}><Skeleton className="h-10 w-full rounded-inset" /><Skeleton className="h-20 w-full rounded-inset" /></div>

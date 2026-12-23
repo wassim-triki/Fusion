@@ -11,84 +11,33 @@
     "trySavingAgain": "Réessayer d’enregistrer",
     "empty": "(vide)"
   },
-  "RhythmScale": {
-    "today": "Aujourd’hui"
-  },
-  "RhythmStrip": {
-    "heldMissedInTheLast": "{label} : {held} tenus, {missed} manqués ces six dernières semaines"
-  },
   "Workspace": {
     "n11s": "Entretiens individuels",
     "youHaveNoManagerOr": "Vous n’avez ni manager ni collaborateurs directs dans Core HR.",
     "yourReportingLineCouldntBe": "Votre ligne hiérarchique n’a pas pu être chargée. Réessayez dans un instant.",
-    "yourTeam": "Votre équipe",
-    "withYourManager": "Avec votre manager",
     "yourReportingLineCouldntBe2": "Votre ligne hiérarchique n’a pas pu être chargée : rien de nouveau ne peut démarrer tant qu’elle ne l’est pas.",
-    "notMeetingYet": "Pas encore d’entretiens",
-    "noManagerInCoreHr": "Aucun manager dans Core HR",
     "actionsYouOwe": "Actions que vous devez",
     "inYourCalendar": "Dans votre agenda",
-    "comingUp": "À venir"
+    "otherOneOnOnes": "Vos autres 1:1",
+    "yourOneOnOnes": "Vos 1:1"
   },
   "NextUp": {
     "nextUp": "Votre prochain 1:1",
     "open11": "Ouvrir l’entretien",
-    "onTheAgenda": "À l’ordre du jour",
-    "nothingYet": "Rien pour l’instant",
-    "more": "+{value} de plus",
-    "sinceYouMet": "Depuis votre dernier entretien · {lastMetAt}",
-    "readyToDiscuss": "Prêt à être discuté",
-    "nothingNew": "Rien de nouveau",
-    "yourManager": "votre manager",
-    "since": {
-      "Objective": "{count, plural, one {# objectif à risque} other {# objectifs à risque}}",
-      "UpdateRequest": "{count, plural, one {# mise à jour demandée} other {# mises à jour demandées}}",
-      "Feedback": "{count} feedback",
-      "Praise": "{count} reconnaissance(s)",
-      "Action": "{count, plural, one {# action en retard} other {# actions en retard}}",
-      "Starter": "{count} pour commencer"
-    },
-    "headline": "<em>{name}</em>, {howSoon}",
-    "openActions": "Actions ouvertes",
-    "overdueCount": "{count, plural, one {# en retard} other {# en retard}}"
-  },
-  "RhythmTable": {
-    "person": "Auteur",
-    "next": "Suivant"
-  },
-  "RhythmRow": {
-    "overdue": "· {overdueActions} en retard",
-    "open": "· {openActions} ouvertes",
-    "n11sWith": "Entretiens individuels avec {displayName}",
-    "notSet": "Non renseigné",
-    "andMore": "+{count}"
-  },
-  "StartRow": {
-    "notMeetingYet": "Pas encore d’entretiens",
-    "start11s": "Démarrer les entretiens individuels"
+    "headline": "<em>{name}</em>, {howSoon}"
   },
   "EndedLine": {
     "ended": "Terminé",
-    "ended2": "· terminé le {endedAt}",
+    "ended2": "terminé le {endedAt}",
     "showHistory": "Afficher l’historique"
   },
-  "ManagerCard": {
-    "notScheduled": "Non planifié",
-    "onTheAgenda": "{agendaCount} à l’ordre du jour"
-  },
   "OwedActions": {
-    "nothingOpen": "Rien d’ouvert",
     "n11With": "Entretien individuel avec {displayName}",
     "overdue": "En retard",
     "more": "+{value} de plus",
     "markDone": "Marquer « {text} » comme fait",
     "done": "Marqué comme fait",
     "undo": "Annuler"
-  },
-  "ComingUp": {
-    "yourManager": "Votre manager",
-    "onTheAgenda": "{agendaCount} à l’ordre du jour",
-    "nothingOnTheAgendaYet": "Rien à l’ordre du jour pour l’instant"
   },
   "OneOnOnesSkeleton": {
     "loadingYour11s": "Chargement de vos entretiens individuels"
@@ -183,13 +132,11 @@
     "noPlan": "Pas encore de plan",
     "noUpdate": "Pas encore de mise à jour",
     "actions": "Tâches",
-    "markDone": "Marquer comme fait : {text}",
     "daysLate": "{count, plural, one {# jour de retard} other {# jours de retard}}",
     "joined": "Arrivée",
     "job": "Poste",
     "unit": "Unité",
     "about": "À propos de {name}",
-    "lately": "Récemment",
     "moveTitle": "Déplacer ce tête-à-tête",
     "date": "Date",
     "time": "Heure",
@@ -199,18 +146,20 @@
     "yourRequestOn": "Votre demande de mise à jour sur <goal>{title}</goal>",
     "theirRequestOn": "La demande de mise à jour de {name} sur <goal>{title}</goal>",
     "addTopic": "Ajouter un sujet",
-    "pastMeetings": "1:1 passés",
-    "showMore": "Voir {count} de plus",
     "shouldBe": "attendu {pace} %",
     "yourOtherGoals": "Vos autres objectifs",
     "theirOtherGoals": "Les autres objectifs de {name}",
-    "markItDone": "Marquer comme fait",
-    "notesCount": "{count, plural, one {# note} other {# notes}}",
-    "actionsCount": "{count, plural, one {# action} other {# actions}}",
     "addTask": "Ajouter une tâche",
     "whose": "À qui",
     "you": "Vous",
-    "addNote": "Ajouter une note"
+    "addNote": "Ajouter une note",
+    "dueOn": "Pour le {day}",
+    "newTasks": "Nouvelles tâches",
+    "showAll": "Voir les {count}",
+    "lastTimes": "De vos derniers entretiens",
+    "yourSteps": "Vos étapes",
+    "theirSteps": "Les étapes de {name}",
+    "stepDone": "Fait"
   },
   "CalendarLink": {
     "title": "Vos tête-à-tête dans votre agenda",
@@ -222,5 +171,22 @@
     "getLink": "Obtenir un lien d'agenda",
     "newLink": "Créer un nouveau lien",
     "turnOff": "Le désactiver"
+  },
+  "TalkFirst": {
+    "headline": "Parlez d’abord à <em>{name}</em>",
+    "meetOn": "Vous vous voyez le {day} à {time}",
+    "meetToday": "Vous vous voyez aujourd’hui à {time}",
+    "open": "Ouvrir l’entretien",
+    "others": "Aussi à risque"
+  },
+  "ByWeek": {
+    "thisWeek": "Cette semaine",
+    "nextWeek": "La semaine prochaine",
+    "later": "Plus tard",
+    "yourManager": "Votre manager",
+    "overdue": "{overdueActions} en retard",
+    "notSet": "Non renseigné",
+    "andMore": "+{count}",
+    "start11s": "Démarrer les entretiens individuels"
   }
 }

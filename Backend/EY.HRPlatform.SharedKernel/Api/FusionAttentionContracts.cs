@@ -112,9 +112,15 @@ public sealed record FusionUpcomingDto(
 /// Title and context are worded in the reader's language. <paramref name="Badge"/> is the kind's family (praise, feedback,
 /// meeting, action, plan, review, reminder, team), so the bell marks it without knowing a module's kinds.
 /// <paramref name="ActorPhotoUrl"/> is the actor's Core photo address, null when they have none, so the bell asks only for photos that exist.
+/// <paramref name="Praise"/> is set on a praise notification whose praise still stands: its words and the reader's own
+/// reactions, so the bell quotes it and reacts in place (B-808).
 /// </summary>
 public sealed record FusionNotificationDto(string Id, string Module, string Kind, string Title, string? Context,
-    string? ActorName, string? ActorPhotoUrl, string Badge, DateTime OccurredAt, string Href, DateTime? ReadAt);
+    string? ActorName, string? ActorPhotoUrl, string Badge, DateTime OccurredAt, string Href, DateTime? ReadAt,
+    FusionNotificationPraiseDto? Praise = null);
+
+/// <summary>The praise a notification is about: its id, its words, and the kinds the reader reacted with.</summary>
+public sealed record FusionNotificationPraiseDto(string Id, string Message, IReadOnlyList<string> Mine);
 
 public sealed record FusionNotificationPageDto(IReadOnlyList<FusionNotificationDto> Items, int UnreadCount, string? NextCursor);
 public sealed record MarkNotificationsReadRequest(IReadOnlyList<Guid>? Ids, bool? All);

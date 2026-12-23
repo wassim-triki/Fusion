@@ -108,7 +108,7 @@ export function FirstWeekLead({
           title: t("plan"),
           context: status === "ReturnedForChanges" ? t("planReturned") : t("planToWrite", { year: cycle.cycleName }),
           done: false,
-          action: { href, label: status === "NotStarted" ? t("writePlan") : t("continue") },
+          action: { href, label: status === "ReturnedForChanges" ? t("continue") : t("writePlan") },
         });
     }
   }

@@ -208,8 +208,8 @@ export function FusionSidebar({
 
               <SidebarDivider />
 
-              {/* Every module as a group that folds, open by default (D-45) */}
-              <ul className="flex flex-col gap-0.5">
+              {/* Every module as a group that folds, open by default (D-45); Around Fusion's first stop (B-583) */}
+              <ul data-tour="nav.modules" className="flex flex-col gap-0.5">
                 {modules.map((module) => (
                   <li key={module.key}>
                     <ModuleGroup

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "@repo/ds/toast";
 import { MoreHorizontal, Pencil, Plus, Trash2, X } from "@repo/ds/icons";
 import type { DevelopmentGoalDto, DevelopmentGoalInput, DevelopmentGoalStatus, DevelopmentPlanDto } from "@repo/api";
 import {
@@ -36,7 +36,7 @@ import { usePerformanceWords } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "@/features/performance/api/performance-failure";
 import { useDevelopmentMutations, useDevelopmentPlan } from "../../api/use-performance";
 
-import { PlanSection } from "./plan-layout";
+import { GROWTH_HUES, GrowthPlant } from "./growth-plant";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { PageFailure } from "@repo/auth";
@@ -53,28 +53,34 @@ export function DevelopmentSection({ cycleId, employeeId }: { cycleId: string; e
   const t = useTranslations("plan.DevelopmentSection");
   const query = useDevelopmentPlan(cycleId, employeeId);
   const plan = query.data;
+  // A goal keeps its colour and its plant when the list reorders.
+  const looks = (plan?.goals ?? []).map((goal) => goal.id).sort();
   const [composer, setComposer] = useState<{ goal?: DevelopmentGoalDto } | null>(null);
+  // A notification's #development lands here once the section has loaded; the browser looked for it too early.
+  const root = useRef<HTMLDivElement>(null);
+  const ready = Boolean(plan);
+  useEffect(() => {
+    if (ready && window.location.hash === "#development") root.current?.scrollIntoView({ block: "start" });
+  }, [ready]);
 
   return (
-    <div id="development" className="scroll-mt-6">
-      <PlanSection
-        label={t("development")}
-        count={plan && plan.goals.length > 0 ? plan.goals.length : undefined}
-        action={
-          // The empty state carries the first Add itself; with an offer to bring goals over, Add sits here instead.
-          plan?.canEdit && plan.room > 0 && (plan.goals.length > 0 || plan.carryOver) ? (
-            <Button writes size="sm" variant="outline" onClick={() => setComposer({})}>
+    <div id="development" ref={root} className="scroll-mt-6">
+      <section aria-labelledby="development-title" className="grid gap-4 rounded-surface bg-card p-surface">
+        <div className="flex min-h-control-sm items-center gap-3">
+          <h2 id="development-title" className="type-page-title text-foreground">{t("development")}</h2>
+          {/* The empty state carries the first Add itself; with an offer to bring goals over, Add sits here instead. */}
+          {plan?.canEdit && plan.room > 0 && (plan.goals.length > 0 || plan.carryOver) ? (
+            <Button writes size="sm" variant="ghost" className="ms-auto" onClick={() => setComposer({})}>
               <Plus className="size-4" data-icon="inline-start" /> {t("addGoal")}
             </Button>
-          ) : null
-        }
-      >
+          ) : null}
+        </div>
         {query.isLoading ? (
-          <Skeleton className="h-28 w-full rounded-surface" aria-label={t("loadingDevelopment")} />
+          <Skeleton className="h-28 w-full rounded-inset" aria-label={t("loadingDevelopment")} />
         ) : query.error || !plan ? (
           <PageFailure error={query.error} onRetry={query.refetch} size="card" title={t("developmentUnavailable")} />
         ) : (
-          <div className="space-y-3">
+          <div className="grid gap-2">
             {plan.carryOver ? <CarryOverOffer plan={plan} cycleId={cycleId} employeeId={employeeId} /> : null}
             {plan.goals.length === 0 && plan.carryOver ? null : plan.goals.length === 0 ? (
               <EmptyPart
@@ -86,13 +92,15 @@ export function DevelopmentSection({ cycleId, employeeId }: { cycleId: string; e
                 ) : undefined}
               />
             ) : (
-              plan.goals.map((goal) => (
-                <GoalCard key={goal.id} goal={goal} plan={plan} cycleId={cycleId} employeeId={employeeId} onEdit={() => setComposer({ goal })} />
-              ))
+              <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
+                {plan.goals.map((goal) => (
+                  <GoalCard key={goal.id} goal={goal} index={looks.indexOf(goal.id)} plan={plan} cycleId={cycleId} employeeId={employeeId} onEdit={() => setComposer({ goal })} />
+                ))}
+              </div>
             )}
           </div>
         )}
-      </PlanSection>
+      </section>
       {composer && plan ? (
         <GoalComposer plan={plan} cycleId={cycleId} employeeId={employeeId} goal={composer.goal} onClose={() => setComposer(null)} />
       ) : null}
@@ -112,8 +120,10 @@ function toInput(goal: DevelopmentGoalDto, version: number, overrides: Partial<D
   };
 }
 
-function GoalCard({ goal, plan, cycleId, employeeId, onEdit }: {
+function GoalCard({ goal, index, plan, cycleId, employeeId, onEdit }: {
   goal: DevelopmentGoalDto;
+  /** Which colour and which plant it wears. */
+  index: number;
   plan: DevelopmentPlanDto;
   cycleId: string;
   employeeId: string;
@@ -125,6 +135,10 @@ function GoalCard({ goal, plan, cycleId, employeeId, onEdit }: {
   const mutations = useDevelopmentMutations(cycleId, employeeId);
   const [removing, setRemoving] = useState(false);
   const editable = plan.canEdit && !goal.carriedToCycleName;
+  const hue = GROWTH_HUES[index % GROWTH_HUES.length]!;
+  const when = goal.carriedToCycleName ? t("carriedTo", { carriedToCycleName: goal.carriedToCycleName })
+    : goal.targetDate && goal.status !== "Done" ? t("by", { targetDate: format.date(goal.targetDate) })
+      : goal.carriedFromEarlierCycle ? t("fromLastCycle") : null;
 
   const setStatus = async (status: DevelopmentGoalStatus) => {
     try {
@@ -135,71 +149,65 @@ function GoalCard({ goal, plan, cycleId, employeeId, onEdit }: {
   };
 
   return (
-    <div className={cn("rounded-surface bg-card p-surface", goal.carriedToCycleName && "opacity-75")}>
-      <div className="flex items-start gap-4">
-        <StatusMark status={goal.status} />
-        <div className="min-w-0 flex-1">
-          <p className="type-panel-title text-foreground">{goal.title}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 type-meta text-muted-foreground">
-            {goal.competencyName ? (
-              <span className="rounded-full bg-primary-tint px-2 py-0.5 font-medium text-primary-ink ring-1 ring-inset ring-primary-ring">
-                {goal.competencyName}
-              </span>
-            ) : null}
-            {goal.targetDate && goal.status !== "Done" ? <span>{t("by", { targetDate: format.date(goal.targetDate) })}</span> : null}
-            {goal.carriedFromEarlierCycle ? <span>{t("fromLastCycle")}</span> : null}
-            {goal.carriedToCycleName ? <span className="font-medium text-foreground">{t("carriedTo", { carriedToCycleName: goal.carriedToCycleName })}</span> : null}
-          </p>
-        </div>
-        {editable ? (
-          <div className="flex shrink-0 items-center gap-1">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button writes variant="outline" size="sm" disabled={mutations.update.isLoading}>
-                  {words.developmentStatus(goal.status)}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuRadioGroup value={goal.status} onValueChange={(value) => void setStatus(value as DevelopmentGoalStatus)}>
-                  {STATUSES.map((status) => (
-                    <DropdownMenuRadioItem key={status} value={status}>{words.developmentStatus(status)}</DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={t("moreFor", { title: goal.title })}>
-                  <MoreHorizontal className="size-4" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={onEdit}>
-                  <Pencil className="size-4" aria-hidden /> {t("edit")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
-                  <Trash2 className="size-4" aria-hidden /> {t("remove")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ) : (
-          <span className="shrink-0 type-meta-strong text-muted-foreground">{words.developmentStatus(goal.status)}</span>
-        )}
+    <div className={cn("grid grid-cols-[7.5rem_minmax(0,1fr)] overflow-hidden rounded-inset bg-inlay lg:grid-cols-[9rem_minmax(0,1fr)]", goal.carriedToCycleName && "opacity-75")}>
+      <div className="relative min-h-52" style={{ background: `color-mix(in oklab, ${hue} 20%, var(--inlay))` }}>
+        <GrowthPlant status={goal.status} kind={index} hue={hue} />
       </div>
-
+      <div className="flex min-w-0 flex-col p-5">
+      <div className="flex items-start gap-3">
+        <p className="min-w-0 flex-1 type-section-title text-foreground">{goal.title}</p>
+        {editable ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label={t("moreFor", { title: goal.title })}>
+                <MoreHorizontal className="size-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onEdit}>
+                <Pencil className="size-4" aria-hidden /> {t("edit")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={goal.status} onValueChange={(value) => void setStatus(value as DevelopmentGoalStatus)}>
+                {STATUSES.map((status) => (
+                  <DropdownMenuRadioItem key={status} value={status}>{words.developmentStatus(status)}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
+                <Trash2 className="size-4" aria-hidden /> {t("remove")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+      {goal.competencyName || when ? (
+        <p className="mt-1 type-body text-foreground/80">
+          {goal.competencyName ? t.rich("builds", { name: goal.competencyName, b: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong> }) : null}
+          {goal.competencyName && when ? ", " : null}
+          {when && goal.competencyName && !goal.carriedToCycleName ? when.charAt(0).toLocaleLowerCase(format.locale) + when.slice(1) : when}
+        </p>
+      ) : null}
       {goal.actions.length > 0 ? (
-        <ul className="mt-4 space-y-1.5 border-t border-border/60 pt-4 ps-10">
-          {goal.actions.map((action, index) => (
-            <li key={index} className="flex gap-2.5 type-body text-foreground/85">
-              <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground/50" aria-hidden />
-              {action}
+        <ul className="my-4 grid gap-2 type-body text-foreground">
+          {goal.actions.map((action, step) => (
+            <li key={step} className="flex gap-2.5">
+              <span aria-hidden className="mt-[0.45em] size-2 shrink-0 rounded-full" style={{ background: hue }} />
+              <span className="min-w-0">{action}</span>
             </li>
           ))}
         </ul>
       ) : null}
+      <div className="mt-auto flex min-h-control-sm items-center justify-between gap-4 pt-2">
+        <span className="type-control-strong text-foreground">{words.developmentStatus(goal.status)}</span>
+        {editable && goal.status !== "Done" ? (
+          <Button writes size="sm" variant="outline" pending={mutations.update.isLoading} onClick={() => void setStatus(goal.status === "NotStarted" ? "InProgress" : "Done")}>
+            {goal.status === "NotStarted" ? t("start") : t("markDone")}
+          </Button>
+        ) : null}
+      </div>
 
+      </div>
       <AlertDialog open={removing} onOpenChange={(open) => { if (!mutations.remove.isLoading) setRemoving(open); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -231,27 +239,6 @@ function GoalCard({ goal, plan, cycleId, employeeId, onEdit }: {
   );
 }
 
-/** The goal's status by shape: an empty ring, a half-filled ring, a filled check. */
-function StatusMark({ status }: { status: DevelopmentGoalStatus }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-        status === "Done" && "border-success bg-success text-background",
-        status === "InProgress" && "border-primary bg-[linear-gradient(90deg,var(--primary)_50%,transparent_50%)]",
-        status === "NotStarted" && "border-muted-foreground/40"
-      )}
-    >
-      {status === "Done" ? (
-        <svg viewBox="0 0 12 12" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M2.5 6.5l2.2 2.2 4.8-5" />
-        </svg>
-      ) : null}
-    </span>
-  );
-}
-
 /** Open goals from the previous cycle, offered once: choose which to bring over, or dismiss the offer. */
 function CarryOverOffer({ plan, cycleId, employeeId }: { plan: DevelopmentPlanDto; cycleId: string; employeeId: string }) {
   const t = useTranslations("plan.CarryOverOffer");
@@ -263,7 +250,7 @@ function CarryOverOffer({ plan, cycleId, employeeId }: { plan: DevelopmentPlanDt
   const count = offer.goals.length;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-surface bg-card px-4 py-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-inset bg-inlay px-4 py-3">
       <div className="min-w-0 flex-1">
         <p className="type-label text-foreground">{t("openGoal", { count })}{count === 1 ? "" : t("s")} {t("from", { fromCycleName: offer.fromCycleName })}</p>
         <p className="truncate type-meta text-muted-foreground">{offer.goals.map((goal) => goal.title).join(", ")}</p>

@@ -137,3 +137,8 @@ test("a native date input warns and points to the DS date picker", () => {
   assert.match(found[0], /DatePicker/);
   assert.equal(warnings(`const a = <Input type="text" />;`).length, 0);
 });
+
+test("sonner itself warns and points to Fusion's one message", () => {
+  assert.match(warnings(`import { toast } from "sonner";`)[0], /@repo\/ds\/toast/);
+  assert.deepEqual(warnings(`import { toast } from "@repo/ds/toast";`), []);
+});

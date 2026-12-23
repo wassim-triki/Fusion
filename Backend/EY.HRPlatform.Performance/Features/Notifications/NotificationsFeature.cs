@@ -45,12 +45,17 @@ public static class NotificationFeed
             && ((employeeId != null && n.RecipientEmployeeId == employeeId) || (userId != null && n.RecipientUserId == userId)));
     }
 
-    public static FusionNotificationDto ToDto(PerformanceNotification n, string language, string? actorPhotoUrl)
+    public static FusionNotificationDto ToDto(PerformanceNotification n, string language, string? actorPhotoUrl,
+        FusionNotificationPraiseDto? praise = null)
     {
         var (title, context) = PerformanceNotificationRenderer.InApp(n, language);
         return new(n.Id.ToString(), "performance", n.Kind.ToString(), title, context, n.ActorName, actorPhotoUrl, Badge(n.Kind),
-            n.OccurredAt, n.Href, n.ReadAt);
+            n.OccurredAt, n.Href, n.ReadAt, praise);
     }
+
+    /// <summary>The kinds whose resource is a praise the reader may see and react to.</summary>
+    public static bool IsPraise(PerformanceNotificationKind kind)
+        => kind is PerformanceNotificationKind.PraiseReceived or PerformanceNotificationKind.PraiseForReport;
 
     public static string Badge(PerformanceNotificationKind kind) => kind switch
     {
@@ -62,7 +67,7 @@ public static class NotificationFeed
         PerformanceNotificationKind.PlanSubmitted or PerformanceNotificationKind.PlanReturned or PerformanceNotificationKind.PlanApproved
             or PerformanceNotificationKind.UpdateRequested or PerformanceNotificationKind.ObjectiveAtRisk
             or PerformanceNotificationKind.UpdateRequestAnswered or PerformanceNotificationKind.DevelopmentGoalAdded
-            or PerformanceNotificationKind.YearLaunched => "plan",
+            or PerformanceNotificationKind.YearLaunched or PerformanceNotificationKind.TeamGoalPublished => "plan",
         PerformanceNotificationKind.ReviewDueDateMoved or PerformanceNotificationKind.ReviewReminder
             or PerformanceNotificationKind.YearNudge or PerformanceNotificationKind.GoalUpdateReminder => "reminder",
         _ => "review",
@@ -93,8 +98,24 @@ public sealed class GetNotificationsHandler(PerformanceDbContext db, ICoreWorkfo
         var actorIds = rows.Take(limit).Where(n => n.ActorEmployeeId != null).Select(n => n.ActorEmployeeId!.Value).Distinct().ToList();
         var photos = (await workforce.ResolveAsync(now, actorIds, token))
             .Where(actor => actor.PhotoUrl != null).ToDictionary(actor => actor.EmployeeId, actor => actor.PhotoUrl);
+        // Praise notifications quote the praise and carry the reader's reactions; a deleted praise is no longer quoted.
+        var praiseIds = rows.Take(limit).Where(n => NotificationFeed.IsPraise(n.Kind)).Select(n => n.ResourceId).Distinct().ToList();
+        var praises = new Dictionary<Guid, FusionNotificationPraiseDto>();
+        if (praiseIds.Count > 0)
+        {
+            var standing = await db.Praise.AsNoTracking().Where(p => praiseIds.Contains(p.Id) && p.DeletedAt == null)
+                .Select(p => new { p.Id, p.Message }).ToListAsync(token);
+            var reader = query.Recipient.EmployeeId;
+            var mine = reader is null ? [] : await db.PraiseReactions.AsNoTracking()
+                .Where(r => praiseIds.Contains(r.PraiseId) && r.ReactorEmployeeId == reader)
+                .Select(r => new { r.PraiseId, r.Kind }).ToListAsync(token);
+            foreach (var praise in standing)
+                praises[praise.Id] = new(praise.Id.ToString(), praise.Message,
+                    mine.Where(r => r.PraiseId == praise.Id).Select(r => r.Kind.ToString()).ToList());
+        }
         var items = rows.Take(limit)
-            .Select(n => NotificationFeed.ToDto(n, query.Language, n.ActorEmployeeId is { } actor ? photos.GetValueOrDefault(actor) : null))
+            .Select(n => NotificationFeed.ToDto(n, query.Language, n.ActorEmployeeId is { } actor ? photos.GetValueOrDefault(actor) : null,
+                NotificationFeed.IsPraise(n.Kind) ? praises.GetValueOrDefault(n.ResourceId) : null))
             .ToList();
         var next = rows.Count > limit ? NotificationFeed.EncodeCursor(rows[limit - 1].OccurredAt) : null;
         return Result.Success(new FusionNotificationPageDto(items, unread, next));

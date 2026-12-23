@@ -315,6 +315,8 @@ export interface ReviewYearItemDto {
   kind: "objective" | "evidence" | "feedback" | "praise" | "one-on-one" | "private-note" | "peer" | string;
   at: string;
   who: string | null;
+  /** Who said it, for their face; null for what nobody in particular said. */
+  whoId?: string | null;
   title: string | null;
   body: string | null;
   path: string | null;

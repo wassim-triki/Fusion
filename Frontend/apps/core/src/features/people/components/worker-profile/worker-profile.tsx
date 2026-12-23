@@ -67,7 +67,7 @@ export function WorkerProfile({
   children,
 }: WorkerProfileProps) {
   const t = useTranslations("profile");
-  const photo = usePhoto(view.photoUrl);
+  const photo = usePhoto(view.photoUrl, "original");
   const parent = parentUnit(view.orgUnitPath);
   const unit = view.orgUnitName;
 

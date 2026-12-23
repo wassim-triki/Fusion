@@ -58,4 +58,8 @@ public class InviteDto
 
     /// <summary>How the invited address can accept: providers and whether a password is offered (B-191).</summary>
     public Features.SingleSignOn.SsoWaysIn? WaysIn { get; set; }
+
+    /// <summary>Who the person will work with, from Core HR (B-756 2.2); only on the anonymous validate read.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Infrastructure.Core.JoinerTeam? Team { get; set; }
 }

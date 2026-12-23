@@ -20,7 +20,7 @@ export { GoalLine, GoalMonths, STATUS_STROKE, paceOn, positionIn } from "./goal-
 export { PersonPerformanceTab } from "./person-performance-tab";
 export type { PersonPerformanceTabProps } from "./person-performance-tab";
 export { GOAL_HUES, useGoalFigure } from "./goal-figure";
-export { PlanChain, chainHues, planShares, teamGoalOf } from "./plan/plan-chain";
+export { CompanyGoal, PlanChain, TeamHead, chainHues, planShares, teamGoalOf } from "./plan/plan-chain";
 export type { TeamGoal } from "./plan/plan-chain";
 export { PlanPanel } from "./plan/plan-panel";
 export { RequestPanel, feedbackRequestId } from "./feedback/request-panel";

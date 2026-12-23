@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } fro
 import { useTranslations } from "next-intl";
 import type { OrgChartPersonDto, UnitStaffingDto } from "@repo/api";
 import { cn } from "@repo/ds";
+import { trackDrag } from "@repo/ds/chart";
 import { ChevronDown, ChevronRight, GripVertical } from "@repo/ds/icons";
 import { Monogram } from "@/features/people/components/workforce-ui";
 import type { OrganizationHierarchyModel } from "../model/hierarchy";
@@ -95,11 +96,7 @@ export function OrganizationOutline({
   function startDrag(event: ReactPointerEvent, kind: "unit" | "person", id: string) {
     if (event.button !== 0) return;
     event.preventDefault();
-    const start = { x: event.clientX, y: event.clientY };
-    let moving = false;
     const move = (e: PointerEvent) => {
-      if (!moving && Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 5) return;
-      moving = true;
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-row-id]");
       const over = el?.dataset.rowId ?? null;
       const overKind = el?.dataset.rowKind ?? "";
@@ -108,13 +105,11 @@ export function OrganizationOutline({
       if (ghost.current) ghost.current.style.transform = `translate(${e.clientX + 12}px, ${e.clientY - 18}px) rotate(-0.6deg)`;
       setDrag((current) => (current && current.over === next.over && current.ok === next.ok ? current : next));
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+    const end = (released: boolean) => {
       const dropped = live.current;
       live.current = null;
       setDrag(null);
-      if (!dropped?.ok || !dropped.over) return;
+      if (!released || !dropped?.ok || !dropped.over) return;
       if (dropped.kind === "unit") onMoveUnit(dropped.id, dropped.over);
       else {
         const overKind = model.byId.has(dropped.over) ? "unit" : "person";
@@ -122,8 +117,7 @@ export function OrganizationOutline({
         if (manager) onMovePerson(dropped.id, manager);
       }
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    trackDrag(event, { move, end });
   }
 
   const dropHint = (row: Row) => {

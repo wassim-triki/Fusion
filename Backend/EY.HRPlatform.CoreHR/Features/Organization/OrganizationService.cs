@@ -156,6 +156,7 @@ public sealed class OrganizationService(
                     state?.Name ?? change.OrgUnit.Name,
                     change.OrgUnit.Code,
                     change.EffectiveDate,
+                    change.CreatedAt,
                     change.Kind,
                     change.Summary,
                     change.IsCancelled,

@@ -19,16 +19,16 @@ import {
   type OneOnOneSuggestionDto,
 } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ds/components/ui/collapsible";
 import { DatePicker } from "@repo/ds/components/ui/date-picker";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ds/components/ui/dialog";
 import { Input } from "@repo/ds/components/ui/input";
 import { Label } from "@repo/ds/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds/components/ui/select";
+import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { AsyncButton, PageContainer, Said, StateWord, useBreadcrumbLabel, type BarTone } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { AvatarStack, GoalLine, GoalMonths, PersonInitials } from "@repo/performance-ui";
-import { CalendarCheck, Check, ChevronDown, Clock, EyeOff, History, PencilLine, Plus } from "@repo/ds/icons";
+import { CalendarCheck, Check, ChevronDown, EyeOff, History, PencilLine, Plus } from "@repo/ds/icons";
 import { useOneOnOne, useOneOnOneCommands } from "../../api/use-conversations";
 import { useLanding } from "@/lib/use-landing";
 import { ContentUnavailable } from "../content-unavailable";
@@ -43,6 +43,9 @@ import { CADENCES, TIME_SLOTS, localDate, localTime, toInstant, useAgendaText, u
 import { useRecentRecord } from "@repo/api/react";
 
 const BAR: Record<ObjectiveStatus, BarTone> = { OnTrack: "ok", AtRisk: "warn", OffTrack: "bad" };
+
+/** The cards around the agenda. */
+const CARD = "grid content-start rounded-surface bg-card p-surface";
 
 /** A topic on the agenda: an item already on it, or a suggestion from the year that a note puts there (D-66). */
 type Entry =
@@ -65,7 +68,8 @@ const RANK: Record<string, number> = { Objective: 0, Action: 1, UpdateRequest: 2
  */
 function arrange(meeting: OneOnOneMeetingDto, first: boolean) {
   const all: Entry[] = [
-    ...meeting.suggestions.map((s): Entry => ({ key: sourceKey(s.kind, s.sourceId), kind: "suggestion", suggestion: s })),
+    // Open tasks have their own card, so they aren't topics too.
+    ...meeting.suggestions.filter((s) => s.kind !== "Action").map((s): Entry => ({ key: sourceKey(s.kind, s.sourceId), kind: "suggestion", suggestion: s })),
     ...meeting.agenda.map((item): Entry => ({ key: keyOf(item), kind: "item", item })),
   ];
   const goals = new Set(all.filter((e) => kindOf(e) === "Objective").map(sourceOf));
@@ -81,10 +85,10 @@ function arrange(meeting: OneOnOneMeetingDto, first: boolean) {
 }
 
 /**
- * A 1:1 where the meeting is the page (D-66): the agenda leads with what needs talking about, a goal in trouble open
- * with its line, the person's own words and what others said about it; a note on a topic marks it talked about and the
- * rest carries to the next meeting (D-64); actions for either person in place; in both calendars (D-39). Beside it,
- * the report's other goals, a private note and the latest praise.
+ * A 1:1 where the meeting is the page (D-66): the agenda leads with what needs talking about, a goal in trouble open with
+ * its line, the person's own words and its next step, where what they agree becomes a task; a note on a topic marks it
+ * talked about and the rest carries to the next meeting (D-64). Under it, their last 1:1s as one thread, each with what is
+ * still open from it; beside it the report's other goals and a private note (B-832).
  */
 export function SeriesRecord({ seriesId }: { seriesId: string }) {
   const query = useOneOnOne(seriesId);
@@ -111,12 +115,12 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
 
   return (
     <PageContainer width="wide">
-      <div className="mx-auto grid max-w-[1120px] gap-5">
+      <div className="grid gap-5">
         <header className="flex flex-wrap items-end gap-4 pt-2">
-          <AvatarStack names={[me.displayName, other.displayName]} size="xl" className={series.ended ? "opacity-80" : undefined} />
+          <AvatarStack names={[me.displayName, other.displayName]} ids={[me.employeeId, other.employeeId]} size="xl" className={series.ended ? "opacity-80" : undefined} />
           <div className="grid min-w-0 gap-1">
             <h1 className="type-page-title text-foreground">{t("title", { name: firstName(other.displayName) })}</h1>
-            <p className="text-muted-foreground">
+            <p className="text-foreground">
               {series.ended
                 ? t(series.endReason === "PersonInactive" ? "endedLeft" : "endedLine", { day: series.endedAt ? fullDay(series.endedAt, locale) : "" })
                 : upcoming
@@ -125,33 +129,23 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
             </p>
           </div>
           {upcoming ? (
-            <div className="ms-auto grid justify-items-end gap-1.5">
+            <div className="ms-auto flex items-center gap-2">
               <CalendarLink trigger={
-                <button type="button" className="rounded-control hover:underline">
-                  <Mark tone="ok" icon={<CalendarCheck className="size-3.5" />}>{t("inBothCalendars")}</Mark>
-                </button>
+                <Button variant="ghost"><CalendarCheck className="size-4 text-success" data-icon="inline-start" />{t("inBothCalendars")}</Button>
               } />
-              {series.can.write ? (
-                <button type="button" className="type-body text-foreground underline-offset-4 hover:underline" onClick={() => setMoving(true)}>
-                  {t("moveIt")}
-                </button>
-              ) : null}
+              {series.can.write ? <Button variant="outline" onClick={() => setMoving(true)}>{t("moveIt")}</Button> : null}
             </div>
           ) : null}
         </header>
 
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="grid gap-[18px]">
-            {upcoming ? <Agenda series={series} meeting={upcoming} me={me} other={other} /> : null}
-            <PastMeetings meetings={series.past} />
-          </div>
-
-          <aside className="grid divide-y divide-border lg:sticky lg:top-20 [&>*]:py-5 [&>*:first-child]:pt-1">
+        {upcoming ? <Agenda series={series} meeting={upcoming} me={me} other={other} /> : null}
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
+          <LastTimes series={series} />
+          <div className="grid gap-5 lg:grid-rows-[auto_1fr] [&:only-child]:col-span-full">
             <GoalsBeside series={series} other={other} skip={onAgenda} />
             <AboutThem series={series} other={other} />
             {upcoming ? <PrivateNote series={series} meeting={upcoming} /> : null}
-            <Lately series={series} />
-          </aside>
+          </div>
         </div>
       </div>
       {moving && upcoming ? (
@@ -187,19 +181,14 @@ function MeetingWhen({ meeting, first, cadence }: { meeting: OneOnOneMeetingDto;
   return <>{t(first ? "whenFirst" : "when", { day, start: time(start), end: time(end), cadence: cadence.toLowerCase() })}</>;
 }
 
-/** A quiet label with its glyph. */
-function Mark({ icon, children, tone = "muted" }: { icon: ReactNode; children: ReactNode; tone?: "muted" | "ok" }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 type-meta-strong", tone === "ok" ? "text-success" : "text-muted-foreground")}>
-      <span aria-hidden className="shrink-0">{icon}</span>
-      {children}
-    </span>
-  );
-}
-
 // ── The agenda ─────────────────────────────────────────────────────────────────
 
-function Agenda({ series, meeting, me, other }: { series: OneOnOneSeriesDto; meeting: OneOnOneMeetingDto; me: OneOnOnePersonDto; other: OneOnOnePersonDto }) {
+function Agenda({ series, meeting, me, other }: {
+  series: OneOnOneSeriesDto;
+  meeting: OneOnOneMeetingDto;
+  me: OneOnOnePersonDto;
+  other: OneOnOnePersonDto;
+}) {
   const t = useTranslations("oneOnOnes.Meeting");
   const text = useAgendaText();
   const commands = useOneOnOneCommands(series.id);
@@ -210,12 +199,15 @@ function Agenda({ series, meeting, me, other }: { series: OneOnOneSeriesDto; mee
   const offered = starters.filter((s) => !raised.includes(s.key));
   // The first topic in trouble opens by itself: it's why the meeting is worth having.
   const lead = shown[0] && kindOf(shown[0]) === "Objective" ? shown[0].key : null;
-  const [open, setOpen] = useState<string | null>(lead);
+  // This meeting's tasks sit under the goal they were agreed for; one carried over stays with the 1:1 it's from.
+  const added = meeting.actions.filter((a) => !a.carriedOver);
+  const goalsShown = new Set(shown.filter((e) => kindOf(e) === "Objective").map(sourceOf));
+  const tasksOf = (entry: Entry) => (kindOf(entry) === "Objective" ? added.filter((a) => a.objectiveId === sourceOf(entry)) : []);
+  const loose = added.filter((a) => !a.objectiveId || !goalsShown.has(a.objectiveId));
+  // A notification about a task opens the goal it's under.
+  const [open, setOpen] = useState<string | null>(() => shown.find((e) => tasksOf(e).some((a) => window.location.hash === `#action-${a.id}`))?.key ?? lead);
   const [adding, setAdding] = useState(false);
   const writable = series.can.write && meeting.notesWritable;
-  // Tasks added under a topic show there, once; the rest list at the bottom.
-  const [placed, setPlaced] = useState<Record<string, OneOnOneActionDto[]>>({});
-  const skip = new Set<string | null>([...topics.filter((e) => kindOf(e) === "Action").map(sourceOf), ...Object.values(placed).flat().map((a) => a.id)]);
 
   return (
     <section className="grid rounded-surface bg-card px-6 pt-5 pb-4" aria-labelledby="agenda-title">
@@ -237,11 +229,16 @@ function Agenda({ series, meeting, me, other }: { series: OneOnOneSeriesDto; mee
             other={other}
             writable={writable}
             feedback={kindOf(entry) === "Objective" ? feedback(sourceOf(entry) ?? "") : []}
-            placed={placed[entry.key] ?? []}
-            onPlaced={(task) => setPlaced({ ...placed, [entry.key]: [...(placed[entry.key] ?? []), task] })}
+            tasks={tasksOf(entry)}
           />
         ))}
       </div>
+      {loose.length > 0 ? (
+        <div className="grid border-t border-border py-3">
+          <h3 className="type-label text-foreground">{t("newTasks")}</h3>
+          {loose.map((action) => <TaskRow key={action.id} action={action} series={series} />)}
+        </div>
+      ) : null}
       {series.can.write ? (
         <AddTopic
           adding={adding}
@@ -252,13 +249,11 @@ function Agenda({ series, meeting, me, other }: { series: OneOnOneSeriesDto; mee
           onPick={(key) => { setRaised([...raised, key]); setOpen(key); setAdding(false); }}
         />
       ) : null}
-
-      <Actions series={series} skip={skip} />
     </section>
   );
 }
 
-function Topic({ entry, open, onToggle, series, meeting, me, other, writable, feedback, placed, onPlaced }: {
+function Topic({ entry, open, onToggle, series, meeting, me, other, writable, feedback, tasks }: {
   entry: Entry;
   open: boolean;
   onToggle: () => void;
@@ -268,8 +263,8 @@ function Topic({ entry, open, onToggle, series, meeting, me, other, writable, fe
   other: OneOnOnePersonDto;
   writable: boolean;
   feedback: OneOnOneSuggestionDto[];
-  placed: OneOnOneActionDto[];
-  onPlaced: (task: OneOnOneActionDto) => void;
+  /** What was agreed for this goal at this meeting. */
+  tasks: OneOnOneActionDto[];
 }) {
   const t = useTranslations("oneOnOnes.Meeting");
   const locale = useLocale();
@@ -291,11 +286,13 @@ function Topic({ entry, open, onToggle, series, meeting, me, other, writable, fe
   };
   const nameOf = (id: string | null | undefined) =>
     id === series.manager.employeeId ? series.manager.displayName : id === series.report.employeeId ? series.report.displayName : null;
-  const late = suggestion?.kind === "Action" && suggestion.dueDate ? daysBetween(suggestion.dueDate, localDate(new Date())) : 0;
   const status = goal?.status ?? suggestion?.status ?? null;
   // The note is optional: a quiet button until one is written.
   const [noting, setNoting] = useState(false);
   const showNote = noting || Boolean(item?.note);
+  const [tasking, setTasking] = useState(false);
+  const steps = useSteps(goal);
+  const step = steps.find((s) => !s.isCompleted);
 
   return (
     <div className="border-t border-border first:border-t-0">
@@ -303,19 +300,14 @@ function Topic({ entry, open, onToggle, series, meeting, me, other, writable, fe
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="group grid w-full grid-cols-[36px_minmax(0,1fr)_auto_18px] items-center gap-3.5 py-3.5 text-start"
+        className={cn("group grid w-full items-center gap-3.5 py-3.5 text-start", goal ? "grid-cols-[minmax(0,1fr)_auto_18px]" : "grid-cols-[36px_minmax(0,1fr)_auto_18px]")}
       >
-        <TopicWell entry={entry} status={status} person={suggestion?.kind === "Action" ? suggestion.by : item && !item.sourceKind ? item.authorEmployeeId : null} name={nameOf} />
+        {goal ? null : <TopicWell entry={entry} status={status} person={item && !item.sourceKind ? item.authorEmployeeId : null} name={nameOf} />}
         <span className={cn("min-w-0 text-foreground", kind === "Objective" ? "type-narrative text-[1.1875rem] leading-snug" : "type-body")}>
           <TopicTitle entry={entry} series={series} me={me} />
         </span>
         <span className="flex items-center gap-3">
-          {kind === "Objective" && status ? <GoalState status={status} since={suggestion?.at} /> : null}
-          {late > 0 ? (
-            <span className="inline-flex items-center gap-1.5 type-meta-strong text-destructive">
-              <Clock className="size-3.5" aria-hidden />{t("daysLate", { count: late })}
-            </span>
-          ) : null}
+          {kind === "Objective" && status ? <GoalState status={status} since={null} /> : null}
           {item?.carriedFromAt && !item.discussed ? (
             <History className="size-4 text-muted-foreground" aria-label={t("carriedFrom", { day: dayMonth(item.carriedFromAt, locale) })} />
           ) : null}
@@ -329,52 +321,92 @@ function Topic({ entry, open, onToggle, series, meeting, me, other, writable, fe
       </button>
 
       {open ? (
-        <div className="grid animate-in gap-4 pb-5 ps-[50px] fade-in-0 slide-in-from-top-1">
-          {goal ? <GoalProgress goal={goal} /> : null}
-          <Voices
-            voices={[
-              ...(goal?.lastNote ? [{ id: series.report.employeeId, name: series.report.displayName, short: firstName(series.report.displayName), at: goal.lastNoteAt, text: goal.lastNote }] : []),
-              ...feedback.filter((f) => f.note).map((f) => ({ id: f.by, name: nameFrom(f.label), at: f.at, text: f.note! })),
-              ...(suggestion && (suggestion.kind === "Praise" || suggestion.kind === "Feedback") && suggestion.note
-                ? [{ id: suggestion.by, name: nameOf(suggestion.by) ?? nameFrom(suggestion.label), at: suggestion.at, text: suggestion.note }] : []),
-            ]}
-          />
-          {writable && meeting.state === "Upcoming" ? (
-            <div className="grid gap-1">
-              {/* The saved task once the server has it; until then the one just typed. */}
-              {placed.map((p) => <TaskRow key={p.id} action={meeting.actions.find((a) => a.id === p.id) ?? p} series={series} />)}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <ActionFrom series={series} me={me} other={other} onAdded={onPlaced} />
-                {suggestion?.kind === "Action" && series.can.write ? (
-                  <Button size="sm" variant="outline" onClick={() => commands.setActionDone.mutate({ actionId: suggestion.sourceId, done: true })}>
-                    <Check className="size-3.5" data-icon="inline-start" />{t("markItDone")}
-                  </Button>
-                ) : null}
-                {!showNote ? (
-                  <Button size="sm" variant="ghost" onClick={() => setNoting(true)}>
-                    <PencilLine className="size-3.5" data-icon="inline-start" />{t("addNote")}
-                  </Button>
-                ) : null}
+        <div className={cn("grid animate-in gap-5 pb-5 fade-in-0 slide-in-from-top-1", goal ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : "ps-[50px]")}>
+          <div className="grid content-start gap-4 empty:hidden">
+            {goal ? <GoalProgress goal={goal} /> : null}
+            <Voices
+              voices={[
+                ...(goal?.lastNote ? [{ id: series.report.employeeId, name: series.report.displayName, short: firstName(series.report.displayName), at: goal.lastNoteAt, text: goal.lastNote }] : []),
+                ...feedback.filter((f) => f.note).map((f) => ({ id: f.by, name: nameFrom(f.label), at: f.at, text: f.note! })),
+                ...(suggestion && (suggestion.kind === "Praise" || suggestion.kind === "Feedback") && suggestion.note
+                  ? [{ id: suggestion.by, name: nameOf(suggestion.by) ?? nameFrom(suggestion.label), at: suggestion.at, text: suggestion.note }] : []),
+              ]}
+            />
+            {showNote ? (
+              <div className="rounded-control bg-background px-3.5 py-1.5">
+                <NotesEditor
+                  id={`note-${meeting.id}-${entry.key}`}
+                  label={t("notesBoth")}
+                  text={item?.note ?? ""}
+                  revision={item?.noteRevision ?? 0}
+                  writable={writable}
+                  reading
+                  compact
+                  save={save}
+                  autoFocus={noting && !item?.note}
+                />
               </div>
-            </div>
-          ) : null}
-          {showNote ? (
-            <div className="rounded-control bg-background px-3.5 py-1.5">
-              <NotesEditor
-                id={`note-${meeting.id}-${entry.key}`}
-                label={t("notesBoth")}
-                text={item?.note ?? ""}
-                revision={item?.noteRevision ?? 0}
-                writable={writable}
-                reading
-                compact
-                save={save}
-                autoFocus={noting && !item?.note}
-              />
+            ) : null}
+          </div>
+          {goal || writable ? (
+            <div className={cn("grid content-start gap-3", goal && "gap-5 rounded-inset bg-inlay p-5")}>
+              {goal ? <Steps steps={steps} title={series.viewerRole === "Report" ? t("yourSteps") : t("theirSteps", { name: firstName(series.report.displayName) })} /> : null}
+              {tasks.length > 0 ? (
+                <div className={cn("grid gap-3.5", goal && steps.length > 0 && "border-t border-border pt-4")}>
+                  {goal && steps.length > 0 ? <h4 className="type-label text-foreground">{t("actions")}</h4> : null}
+                  {tasks.map((task) => <TaskRow key={task.id} action={task} series={series} narrow />)}
+                </div>
+              ) : null}
+              {writable && meeting.state === "Upcoming" ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <ActionFrom series={series} me={me} other={other} objectiveId={goal?.id ?? null} open={tasking} onOpen={setTasking} due={step?.dueDate} />
+                  {!showNote && !tasking ? (
+                    <Button size="sm" variant={goal ? "outline" : "ghost"} onClick={() => setNoting(true)}>
+                      <PencilLine className="size-3.5" data-icon="inline-start" />{t("addNote")}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** The steps the goal was split into in the plan, in order. */
+function useSteps(goal: OneOnOneGoalDto | undefined) {
+  const progress = useObjectiveProgress(goal?.cycleId ?? null, goal?.id ?? null).data;
+  return [...(progress?.milestones ?? [])].sort((a, b) => (a.dueDate ?? "9").localeCompare(b.dueDate ?? "9"));
+}
+
+/** The goal's steps: what's done, the next one in bold, and what comes after, each with its day. */
+function Steps({ steps, title }: { steps: ReturnType<typeof useSteps>; title: string }) {
+  const t = useTranslations("oneOnOnes.Meeting");
+  const locale = useLocale();
+  if (steps.length === 0) return <h3 className="type-label text-foreground">{t("actions")}</h3>;
+  const next = steps.find((step) => !step.isCompleted);
+  return (
+    <div className="grid gap-2.5">
+      <h3 className="type-section-title text-foreground">{title}</h3>
+      <ol className="grid gap-2.5">
+        {steps.map((step) => {
+          const late = !step.isCompleted && step.dueDate ? daysBetween(step.dueDate, localDate(new Date())) : 0;
+          return (
+            <li key={step.id} aria-current={step === next ? "step" : undefined} className="grid min-h-6 grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2.5">
+              <span aria-hidden className={cn("grid size-[18px] place-items-center rounded-full",
+                step.isCompleted ? "bg-success text-background" : step === next ? "border-2 border-primary" : "border-2 border-foreground/25")}>
+                {step.isCompleted ? <Check className="size-3" /> : null}
+              </span>
+              <span className={cn("text-foreground", step === next ? "type-label" : "type-body")}>{step.title}</span>
+              <span className={cn("tabular-nums", late > 0 ? "type-control-strong text-destructive" : step === next ? "type-label text-foreground" : "type-body text-foreground")}>
+                {step.isCompleted ? t("stepDone") : late > 0 ? t("daysLate", { count: late }) : step.dueDate ? dayMonth(step.dueDate, locale) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -425,13 +457,15 @@ function TopicTitle({ entry, series, me }: { entry: Entry; series: OneOnOneSerie
 }
 
 /** The goal's year as its line against the pace, and the figure beside it. */
-function GoalProgress({ goal }: { goal: OneOnOneGoalDto }) {
+export function GoalProgress({ goal }: { goal: OneOnOneGoalDto }) {
   const t = useTranslations("oneOnOnes.Meeting");
-  const progress = useObjectiveProgress(goal.cycleId, goal.id).data;
+  const query = useObjectiveProgress(goal.cycleId, goal.id);
+  const progress = query.data;
   const today = localDate(new Date());
   const updates = [...(progress?.history ?? [])].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
   // The figure is the line's last point, so the two never disagree.
   const percent = updates.at(-1)?.resultingProgress ?? goal.percent ?? 0;
+  if (query.isLoading) return <Skeleton className="h-24 rounded-control" />;
   return (
     <div className="flex items-end gap-6">
       <div className="min-w-0 flex-1">
@@ -447,7 +481,7 @@ function GoalProgress({ goal }: { goal: OneOnOneGoalDto }) {
       </div>
       <div className="grid justify-items-end gap-1 pb-6">
         <span className="type-metric-md tabular-nums text-foreground">{Math.round(percent)}%</span>
-        <span className="type-meta tabular-nums text-muted-foreground">{t("shouldBe", { pace: Math.round(goal.pace) })}</span>
+        <span className="type-body-secondary tabular-nums text-foreground">{t("shouldBe", { pace: Math.round(goal.pace) })}</span>
       </div>
     </div>
   );
@@ -463,8 +497,8 @@ function Voices({ voices }: { voices: { id: string | null; name: string | null; 
         <div key={i} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3">
           <PersonInitials name={v.name} id={v.id} size="sm" />
           <div className="grid min-w-0 gap-0.5">
-            <span className="type-meta text-muted-foreground">
-              <b className="type-meta-strong text-foreground">{v.short ?? v.name}</b>{v.at ? ` ${dayMonth(v.at, locale)}` : ""}
+            <span className="type-body-secondary text-foreground">
+              <b className="type-control-strong">{v.short ?? v.name}</b>{v.at ? ` ${dayMonth(v.at, locale)}` : ""}
             </span>
             <Said>{v.text}</Said>
           </div>
@@ -475,24 +509,34 @@ function Voices({ voices }: { voices: { id: string | null; name: string | null; 
 }
 
 /** "Add a task" under an open topic: written in place, for the other person unless switched to you, with an optional day. */
-function ActionFrom({ series, me, other, onAdded }: { series: OneOnOneSeriesDto; me: OneOnOnePersonDto; other: OneOnOnePersonDto; onAdded: (task: OneOnOneActionDto) => void }) {
+function ActionFrom({ series, me, other, objectiveId, open, onOpen: setOpen, due: stepDue }: {
+  series: OneOnOneSeriesDto;
+  me: OneOnOnePersonDto;
+  other: OneOnOnePersonDto;
+  objectiveId: string | null;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  /** The goal's next step's day, offered as the task's. */
+  due?: string | null;
+}) {
   const t = useTranslations("oneOnOnes.Meeting");
   const commands = useOneOnOneCommands(series.id);
-  const [open, setOpen] = useState(false);
   const [ownerId, setOwnerId] = useState(other.employeeId);
   const [text, setText] = useState("");
-  const [due, setDue] = useState("");
+  const [picked, setDue] = useState<string | null>(null);
+  const due = picked ?? (stepDue && stepDue >= localDate(new Date()) ? stepDue : "");
   const owner = ownerId === me.employeeId ? me : other;
-  const add = () => {
-    if (!text.trim()) return;
-    const id = newClientId();
-    commands.addAction.mutate({ id, text: text.trim(), ownerEmployeeId: owner.employeeId, dueDate: due || null });
-    const now = new Date().toISOString();
-    onAdded({ id, text: text.trim(), ownerEmployeeId: owner.employeeId, dueDate: due || null, done: false, doneAt: null,
-      createdInMeetingId: series.upcoming?.id ?? "", createdInMeetingAt: now, createdByEmployeeId: me.employeeId, carriedOver: false, overdue: false });
+  const saving = commands.addAction.isLoading;
+  const add = async () => {
+    if (!text.trim() || saving) return;
+    try {
+      await commands.addAction.mutateAsync({ id: newClientId(), text: text.trim(), ownerEmployeeId: owner.employeeId, dueDate: due || null, objectiveId });
+    } catch {
+      return; // The failure is already told; what was typed stays.
+    }
     setOpen(false);
     setText("");
-    setDue("");
+    setDue(null);
     setOwnerId(other.employeeId);
   };
   if (!open) {
@@ -503,17 +547,7 @@ function ActionFrom({ series, me, other, onAdded }: { series: OneOnOneSeriesDto;
     );
   }
   return (
-    <div className="flex w-full flex-wrap items-center gap-2">
-      <Select value={ownerId} onValueChange={setOwnerId}>
-        <SelectTrigger size="sm" aria-label={t("whose")} className="w-auto gap-1.5 ps-1.5 pe-2 type-control">
-          <PersonInitials name={owner.displayName} id={owner.employeeId} size="xs" className="size-5 text-[0.5625rem]" />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={other.employeeId}>{firstName(other.displayName)}</SelectItem>
-          <SelectItem value={me.employeeId}>{t("you")}</SelectItem>
-        </SelectContent>
-      </Select>
+    <div className="grid w-full max-w-md gap-2.5">
       <Input
         autoFocus
         aria-label={t("addTask")}
@@ -522,13 +556,28 @@ function ActionFrom({ series, me, other, onAdded }: { series: OneOnOneSeriesDto;
         maxLength={200}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") { event.preventDefault(); add(); }
+          if (event.key === "Enter") { event.preventDefault(); void add(); }
           if (event.key === "Escape") setOpen(false);
         }}
-        className="h-8 min-w-48 flex-1"
+        className="h-9 w-full bg-card"
       />
-      <DatePicker value={due} onChange={setDue} min={localDate(new Date())} placeholder={t("byWhen")} className="h-8 w-36" />
-      <Button size="sm" onClick={add} disabled={!text.trim()}>{t("add")}</Button>
+      <div className="flex items-center gap-2">
+        <Select value={ownerId} onValueChange={setOwnerId}>
+          <SelectTrigger size="sm" aria-label={t("whose")} className="h-9 w-auto gap-1.5 bg-card ps-1.5 pe-2 type-control">
+            <PersonInitials name={owner.displayName} id={owner.employeeId} size="xs" className="size-5 text-[0.5625rem]" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={other.employeeId}>{firstName(other.displayName)}</SelectItem>
+            <SelectItem value={me.employeeId}>{t("you")}</SelectItem>
+          </SelectContent>
+        </Select>
+        <DatePicker value={due} onChange={setDue} min={localDate(new Date())} placeholder={t("byWhen")} className="h-9 min-w-0 flex-1 bg-card" />
+      </div>
+      <div className="flex items-center gap-2">
+        <AsyncButton size="sm" onClick={() => void add()} pending={saving} disabled={!text.trim()}>{t("add")}</AsyncButton>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
+      </div>
     </div>
   );
 }
@@ -558,7 +607,7 @@ function AddTopic({ adding, onStart, onAdd, onClose, suggestions, onPick }: {
   if (!adding) {
     return (
       <button type="button" onClick={onStart}
-        className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3.5 border-t border-border py-3 text-start type-body text-muted-foreground hover:text-foreground">
+        className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3.5 border-t border-border py-3 text-start type-body text-foreground hover:underline">
         {well}{t("addTopic")}
       </button>
     );
@@ -602,102 +651,117 @@ function AddTopic({ adding, onStart, onAdd, onClose, suggestions, onPick }: {
   );
 }
 
-/** The tasks between the two, once each: a box to tick, whose it is, and when it's due. Late ones on the agenda stay there. */
-function Actions({ series, skip }: { series: OneOnOneSeriesDto; skip: Set<string | null> }) {
-  const t = useTranslations("oneOnOnes.Meeting");
-  const actions: OneOnOneActionDto[] = (series.upcoming?.actions ?? []).filter((a) => !skip.has(a.id));
-  if (actions.length === 0) return null;
-  return (
-    <div className="mt-1 grid border-t border-border pt-3">
-      <h3 className="mb-1 type-label text-foreground">{t("actions")}</h3>
-      {actions.map((action) => <TaskRow key={action.id} action={action} series={series} />)}
-    </div>
-  );
-}
-
-/** One task: tick it done, whose it is, what, and when it's due (red once late). */
-function TaskRow({ action, series }: { action: OneOnOneActionDto; series: OneOnOneSeriesDto }) {
+/** One task: tick it done (or untick a slip), whose it is, what, and when it's due (red once late). */
+function TaskRow({ action, series, narrow = false }: {
+  action: OneOnOneActionDto;
+  series: OneOnOneSeriesDto;
+  /** Beside a goal: the task on its own line, whose it is and the day under it, on the steps' columns. */
+  narrow?: boolean;
+}) {
   const t = useTranslations("oneOnOnes.Meeting");
   const locale = useLocale();
   const commands = useOneOnOneCommands(series.id);
   const nameOf = (id: string) => (id === series.manager.employeeId ? series.manager.displayName : series.report.displayName);
   const late = !action.done && action.dueDate ? daysBetween(action.dueDate, localDate(new Date())) : 0;
+  const box = (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={action.done}
+      disabled={!series.can.write || series.ended || commands.setActionDone.isLoading}
+      aria-label={action.text}
+      onClick={() => commands.setActionDone.mutate({ actionId: action.id, done: !action.done })}
+      className={cn("group/box grid size-[18px] place-items-center rounded-[5px] border-[1.5px] transition-colors", narrow && "mt-0.5",
+        action.done ? "border-success bg-success text-background" : "border-muted-foreground hover:border-success hover:text-success")}
+    >
+      <Check className={cn("size-3", !action.done && "opacity-0 group-hover/box:opacity-100")} aria-hidden />
+    </button>
+  );
+  const face = <PersonInitials name={nameOf(action.ownerEmployeeId)} id={action.ownerEmployeeId} size="xs" />;
+  const words = <span className={cn("type-body", narrow && "text-balance", action.done ? "text-muted-foreground line-through" : "text-foreground")}>{action.text}</span>;
+  const day = action.done ? null : late > 0 ? (
+    <span className="type-control-strong text-destructive">{t("daysLate", { count: late })}</span>
+  ) : action.dueDate ? (
+    <span className={cn("tabular-nums text-foreground", narrow ? "type-body" : "type-body-secondary")}>
+      {narrow ? dayMonth(action.dueDate, locale) : t("dueOn", { day: dayMonth(action.dueDate, locale) })}
+    </span>
+  ) : null;
+  if (narrow) {
+    return (
+      <div id={`action-${action.id}`} className="grid scroll-mt-24 animate-in grid-cols-[18px_minmax(0,1fr)] items-start gap-2.5 fade-in-0">
+        {box}
+        <div className="grid gap-2">
+          {words}
+          <div className="flex items-center gap-2">
+            {face}
+            <span className="type-body text-foreground">{firstName(nameOf(action.ownerEmployeeId))}</span>
+            <span className="ms-auto">{day}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div id={`action-${action.id}`} className="grid scroll-mt-24 animate-in grid-cols-[20px_24px_minmax(0,1fr)_auto] items-center gap-3 py-2 fade-in-0">
-      <button
-        type="button"
-        disabled={!series.can.write || action.done}
-        aria-label={t("markDone", { text: action.text })}
-        onClick={() => commands.setActionDone.mutate({ actionId: action.id, done: true })}
-        className={cn("group/box grid size-[18px] place-items-center rounded-[5px] border-[1.5px] transition-colors",
-          action.done ? "border-success bg-success text-background" : "border-muted-foreground hover:border-success hover:text-success")}
-      >
-        <Check className={cn("size-3", !action.done && "opacity-0 group-hover/box:opacity-100")} aria-hidden />
-      </button>
-      <PersonInitials name={nameOf(action.ownerEmployeeId)} id={action.ownerEmployeeId} size="xs" />
-      <span className={cn("type-body", action.done ? "text-muted-foreground line-through" : "text-foreground")}>{action.text}</span>
-      {action.done ? null : late > 0 ? (
-        <span className="inline-flex items-center gap-1.5 type-meta-strong text-destructive"><Clock className="size-3.5" aria-hidden />{t("daysLate", { count: late })}</span>
-      ) : action.dueDate ? (
-        <span className="inline-flex items-center gap-1.5 type-meta text-muted-foreground"><Clock className="size-3.5" aria-hidden />{dayMonth(action.dueDate, locale)}</span>
-      ) : null}
+    <div id={`action-${action.id}`} className="grid scroll-mt-24 animate-in grid-cols-[18px_24px_minmax(0,1fr)_auto] items-center gap-3 py-2 fade-in-0">
+      {box}{face}{words}{day}
     </div>
   );
 }
 
 // ── Past meetings ──────────────────────────────────────────────────────────────
 
-/** Meetings before this one, newest first: one line each, opening to what was noted. */
-function PastMeetings({ meetings }: { meetings: OneOnOneMeetingDto[] }) {
+/**
+ * Their last 1:1s as one thread, newest first: what was talked about, what was written down, and under each the tasks
+ * agreed there that are still open. Meetings with nothing to show wait behind "Show all".
+ */
+function LastTimes({ series }: { series: OneOnOneSeriesDto }) {
   const t = useTranslations("oneOnOnes.Meeting");
   const locale = useLocale();
   const text = useAgendaText();
   const [all, setAll] = useState(false);
+  const meetings = series.past;
   if (meetings.length === 0) return null;
-  const shown = all ? meetings : meetings.slice(0, 3);
+  const noted = (meeting: OneOnOneMeetingDto) => meeting.agenda.filter((item) => item.discussed);
+  const carried = (series.upcoming?.actions ?? []).filter((a) => a.carriedOver);
+  // One ticked today stays in place, so a slip can be unticked.
+  const doneToday = (a: OneOnOneActionDto) => a.doneAt !== null && localDate(new Date(a.doneAt)) === localDate(new Date());
+  const open = (meeting: OneOnOneMeetingDto) => [
+    ...carried.filter((a) => a.createdInMeetingId === meeting.id && !a.done),
+    ...meeting.actions.filter((a) => a.createdInMeetingId === meeting.id && a.done && doneToday(a)),
+  ];
+  const told = meetings.filter((m) => noted(m).length > 0);
+  const shown = all ? meetings : meetings.filter((m) => open(m).length > 0 || (told.includes(m) && told.indexOf(m) < 4));
   return (
-    <section className="grid rounded-surface bg-card px-6 pt-5 pb-4" aria-labelledby="past-title">
-      <div className="mb-1 flex items-baseline justify-between">
-        <h2 id="past-title" className="type-section-title text-foreground">{t("pastMeetings")}</h2>
-        <span className="type-meta tabular-nums text-muted-foreground">{meetings.length}</span>
+    <section className={cn(CARD, "gap-3")} aria-labelledby="past-title">
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="past-title" className="type-section-title text-foreground">{t("lastTimes")}</h2>
+        {!all && meetings.length > shown.length ? (
+          <Button size="sm" variant="ghost" className="-me-3" onClick={() => setAll(true)}>{t("showAll", { count: meetings.length })}</Button>
+        ) : null}
       </div>
-      <div className="grid">
-      {shown.map((meeting) => {
-        const noted = meeting.agenda.filter((item) => item.discussed);
-        const actions = meeting.actions.filter((a) => a.createdInMeetingId === meeting.id).length;
-        return (
-          <Collapsible key={meeting.id} className="border-t border-border first:border-t-0">
-            <CollapsibleTrigger
-              disabled={noted.length === 0}
-              className="group grid w-full grid-cols-[4.5rem_minmax(0,1fr)_auto_16px] items-center gap-3.5 py-3 text-start disabled:cursor-default"
-            >
-              <span className="type-control-strong tabular-nums text-foreground">{dayMonth(meeting.scheduledAt, locale)}</span>
-              <span className={cn("min-w-0 truncate type-body", noted.length ? "text-foreground" : "text-muted-foreground")}>
-                {meeting.state === "NotHeld" ? t("notHeld") : noted.length === 0 ? t("nothingNoted") : noted.map((item) => text(item)).join(", ")}
-              </span>
-              <span className="flex items-center gap-3 type-meta tabular-nums text-muted-foreground">
-                {noted.length > 0 ? <span className="inline-flex items-center gap-1" title={t("notesCount", { count: noted.length })}><PencilLine className="size-3.5" aria-hidden />{noted.length}</span> : null}
-                {actions > 0 ? <span className="inline-flex items-center gap-1" title={t("actionsCount", { count: actions })}><Check className="size-3.5" aria-hidden />{actions}</span> : null}
-              </span>
-              {noted.length > 0 ? <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=closed]:-rotate-90" aria-hidden /> : <span />}
-            </CollapsibleTrigger>
-            <CollapsibleContent className="grid gap-3 pb-4 ps-[5.375rem]">
-              {noted.map((item) => (
-                <div key={item.id} className="grid gap-1">
-                  <span className="type-label text-foreground">{text(item)}</span>
-                  <Said className="type-body">{item.note}</Said>
+      <ol className="grid">
+        {shown.map((meeting) => (
+          <li key={meeting.id} className="grid gap-x-6 gap-y-1 border-t border-border py-4 first:border-t-0 first:pt-1 last:pb-0 sm:grid-cols-[4.5rem_minmax(0,1fr)]">
+            <span className="type-label tabular-nums text-foreground sm:pt-0.5">{dayMonth(meeting.scheduledAt, locale)}</span>
+            <div className="grid gap-3">
+              {noted(meeting).length === 0 && open(meeting).length === 0 ? (
+                <span className="type-body text-foreground">{t(meeting.state === "NotHeld" ? "notHeld" : "nothingNoted")}</span>
+              ) : null}
+              {noted(meeting).map((item) => (
+                <div key={item.id} className="grid gap-0.5">
+                  <span className="type-narrative text-foreground">{text(item)}</span>
+                  {item.note ? <span className="type-body text-foreground">{item.note}</span> : null}
                 </div>
               ))}
-            </CollapsibleContent>
-          </Collapsible>
-        );
-      })}
-      </div>
-      {meetings.length > 3 && !all ? (
-        <button type="button" onClick={() => setAll(true)} className="justify-self-start pt-1.5 type-control-strong text-foreground hover:underline">
-          {t("showMore", { count: meetings.length - 3 })}
-        </button>
-      ) : null}
+              {open(meeting).length > 0 ? (
+                <div className="grid rounded-inset bg-inlay px-4 py-1.5">
+                  {open(meeting).map((action) => <TaskRow key={action.id} action={action} series={series} />)}
+                </div>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -708,7 +772,6 @@ function PastMeetings({ meetings }: { meetings: OneOnOneMeetingDto[] }) {
 function GoalsBeside({ series, other, skip }: { series: OneOnOneSeriesDto; other: OneOnOnePersonDto; skip: Set<string | null> }) {
   const t = useTranslations("oneOnOnes.Meeting");
   const locale = useLocale();
-  const record = useObjectiveRecord();
   const context = series.context;
   const mine = series.viewerRole === "Report";
   const all = context?.goals ?? [];
@@ -717,28 +780,41 @@ function GoalsBeside({ series, other, skip }: { series: OneOnOneSeriesDto; other
   const others = goals.length < all.length;
   const title = mine ? t(others ? "yourOtherGoals" : "yourGoals") : t(others ? "theirOtherGoals" : "theirGoals", { name: firstName(other.displayName) });
   return (
-    <div className="grid gap-4">
+    <section className={cn(CARD, "gap-5")}>
       <h2 className="type-section-title text-foreground">{title}</h2>
       {goals.length === 0 ? (
         <span className="type-body text-muted-foreground">
           {context?.planDue ? t("noPlanDue", { day: dayMonth(context.planDue, locale) }) : t("noPlan")}
         </span>
       ) : (
-        goals.map((goal) => (
-          <button key={goal.id} type="button" className="group grid gap-1.5 text-start"
-            onClick={() => record.open({ cycleId: goal.cycleId, objectiveId: goal.id })}>
-            <span className="type-narrative text-foreground group-hover:underline">{goal.title}</span>
-            {context?.planApproved ? (
-              <span className="flex items-center gap-2.5">
-                {goal.status ? <GoalState status={goal.status} /> : <StateWord tone="muted">{t("noUpdate")}</StateWord>}
-                <PaceBar value={goal.percent ?? 0} pace={goal.pace} tone={goal.status ? BAR[goal.status] : "muted"} label={goal.title} />
-                <span className="type-meta-strong tabular-nums text-foreground">{Math.round(goal.percent ?? 0)}%</span>
-              </span>
-            ) : null}
-          </button>
-        ))
+        goals.map((goal) => <GoalBeside key={goal.id} goal={goal} running={context?.planApproved ?? false} />)
       )}
-    </div>
+    </section>
+  );
+}
+
+function GoalBeside({ goal, running }: { goal: OneOnOneGoalDto; running: boolean }) {
+  const t = useTranslations("oneOnOnes.Meeting");
+  const record = useObjectiveRecord();
+  const progress = useObjectiveProgress(goal.cycleId, goal.id);
+  // The goal's own percentage only exists when it's measured in percent; every other measure is worked out from its updates.
+  const percent = progress.data?.derivedProgress ?? goal.percent;
+  return (
+    <button type="button" className="group grid gap-2 text-start" onClick={() => record.open({ cycleId: goal.cycleId, objectiveId: goal.id })}>
+      <span className="flex items-baseline justify-between gap-4">
+        <span className="type-body text-foreground group-hover:underline">{goal.title}</span>
+        {running && percent != null ? <span className="type-label tabular-nums text-foreground">{Math.round(percent)}%</span> : null}
+      </span>
+      {running ? (
+        <>
+          <span className="flex h-3 items-center">
+            {percent != null ? <PaceBar value={percent} pace={goal.pace} tone={goal.status ? BAR[goal.status] : "muted"} label={goal.title} />
+              : progress.isLoading ? <Skeleton className="h-1.5 flex-1" /> : null}
+          </span>
+          {goal.status ? <GoalState status={goal.status} /> : <StateWord tone="muted">{t("noUpdate")}</StateWord>}
+        </>
+      ) : null}
+    </button>
   );
 }
 
@@ -754,17 +830,17 @@ function AboutThem({ series, other }: { series: OneOnOneSeriesDto; other: OneOnO
     [t("unit"), context?.unit ?? null],
   ];
   return (
-    <div className="grid gap-3">
+    <section className={cn(CARD, "gap-3")}>
       <h2 className="type-section-title text-foreground">{t("about", { name: firstName(other.displayName) })}</h2>
       <dl className="grid gap-2">
         {props.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-3 type-body">
-            <dt className="text-muted-foreground">{k}</dt>
+            <dt className="text-foreground">{k}</dt>
             <dd className="text-end font-medium text-foreground">{v}</dd>
           </div>
         ))}
       </dl>
-    </div>
+    </section>
   );
 }
 
@@ -772,11 +848,11 @@ function PrivateNote({ series, meeting }: { series: OneOnOneSeriesDto; meeting: 
   const t = useTranslations("oneOnOnes.Meeting");
   const commands = useOneOnOneCommands(series.id);
   return (
-    <div className="grid gap-2.5">
-      <h2 className="flex items-center gap-2 type-subsection-title text-foreground">
-        <EyeOff className="size-4 text-muted-foreground" aria-hidden />{t("onlyYou")}
+    <section className={cn(CARD, "gap-3")}>
+      <h2 className="flex items-center gap-2 type-section-title text-foreground">
+        <EyeOff className="size-4" aria-hidden />{t("onlyYou")}
       </h2>
-      <div className="rounded-control bg-card px-3.5 py-1.5">
+      <div className="rounded-control bg-inlay px-3.5 py-1.5">
         <NotesEditor
           id={`private-${meeting.id}`}
           label={t("privateNotes")}
@@ -791,29 +867,7 @@ function PrivateNote({ series, meeting }: { series: OneOnOneSeriesDto; meeting: 
           }}
         />
       </div>
-    </div>
-  );
-}
-
-/** The latest praise, once there's history. */
-function Lately({ series }: { series: OneOnOneSeriesDto }) {
-  const t = useTranslations("oneOnOnes.Meeting");
-  const locale = useLocale();
-  const praise = series.context?.latestPraise ?? null;
-  if (!praise || series.first) return null;
-  return (
-    <div className="grid gap-3">
-      <h2 className="type-subsection-title text-foreground">{t("lately")}</h2>
-      <Link href={appHref(`/performance/feedback?tab=praise&praise=${praise.id}`)} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3">
-        <PersonInitials name={praise.authorName} id={praise.authorEmployeeId} size="sm" />
-        <span className="grid gap-0.5">
-          <span className="type-meta text-muted-foreground">
-            <b className="type-meta-strong text-foreground">{firstName(praise.authorName)}</b> {dayMonth(praise.at, locale)}
-          </span>
-          <Said>{praise.message}</Said>
-        </span>
-      </Link>
-    </div>
+    </section>
   );
 }
 

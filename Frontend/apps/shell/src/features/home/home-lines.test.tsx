@@ -7,12 +7,18 @@ import { UNDO_MS } from "./home-row";
 import { ManagerLines } from "./home-lines";
 
 const m = vi.hoisted(() => ({ put: vi.fn(), post: vi.fn(), invalidate: vi.fn() }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("@repo/ds/toast", () => ({ toast: { success: vi.fn(), dismiss: vi.fn() } }));
 vi.mock("@tanstack/react-query", async (original) => ({ ...(await original<object>()), useQueryClient: () => ({ invalidateQueries: m.invalidate }) }));
 vi.mock("@repo/api/query", () => ({ usePhoto: () => null }));
 vi.mock("@repo/api", async (original) => ({
   ...(await original<object>()),
   createPlatformApiClient: () => ({ post: m.post, put: m.put }),
+}));
+vi.mock("@repo/performance-ui", async (original) => ({
+  ...(await original<object>()),
+  PlanPanel: ({ planId, onDecided, onClose }: { planId: string; onDecided: (kind: "approved") => void; onClose: () => void }) => (
+    <><button onClick={() => onDecided("approved")}>Approve {planId}</button><button onClick={onClose}>Close</button></>
+  ),
 }));
 vi.mock("./your-year", () => ({
   useMyYear: () => ({
@@ -71,6 +77,28 @@ describe("A manager's Needs you lines (D-177)", () => {
       await vi.advanceTimersByTimeAsync(UNDO_MS);
     });
     expect(m.post).toHaveBeenCalledWith("/performance/one-on-ones/s1/actions/a1/done", {});
+  });
+
+  it("groups the plans to approve, each opening its own plan, and says it was approved before it leaves", () => {
+    const plan = (name: string, waitingSince: string): FusionWorkItem => ({
+      id: `performance:plan-decision:${name}`, module: "performance", kind: "plan-decision", title: `${name}'s plan waits on you`, waitingSince,
+      href: `/performance/cycles/c1/plans/${name}`, subject: { displayName: name }, lines: [{ text: "A goal", share: 60 }, { text: "Another", share: 40 }],
+    });
+    render(
+      <IntlTestProvider locale="en" messages={shellMessages.en}>
+        <ManagerLines items={[plan("Yasmine", "2026-12-22T09:00:00Z"), plan("Nour", "2026-12-17T09:00:00Z"), owed]} />
+      </IntlTestProvider>
+    );
+    expect(screen.getByRole("heading", { name: "2 plans to approve" })).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((card) => card.textContent)).toEqual([expect.stringContaining("Nour"), expect.stringContaining("Yasmine")]);
+    fireEvent.click(screen.getAllByRole("listitem")[1]!.querySelector("button")!);
+    fireEvent.click(screen.getByRole("button", { name: "Approve Yasmine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("button", { name: "Approve Yasmine" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Approved");
+    expect(m.invalidate).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(m.invalidate).toHaveBeenCalled();
   });
 
   it("lists the reviews to write, the first as the primary action, and nudges a late self-review in place", async () => {

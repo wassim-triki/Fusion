@@ -220,6 +220,12 @@ public sealed class WorkforceChangeReader(CoreHRDbContext dbContext)
             return [];
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var people = changes.Select(item => item.EmployeeId).Distinct().ToList();
+        var changeIds = changes.Select(item => (Guid?)item.Id).ToList();
+        var approvals = await dbContext.WorkforceChangeRequests.AsNoTracking()
+            .Where(request => request.Status == WorkforceChangeRequestStatus.Approved
+                && request.AppliedChangeId != null && changeIds.Contains(request.AppliedChangeId))
+            .Select(request => new { request.AppliedChangeId, request.DecidedAt })
+            .ToDictionaryAsync(request => request.AppliedChangeId!.Value, request => request.DecidedAt, cancellationToken);
         var employees = await dbContext.Employees.AsNoTracking()
             .Where(item => people.Contains(item.Id))
             .ToDictionaryAsync(item => item.Id, cancellationToken);
@@ -237,6 +243,7 @@ public sealed class WorkforceChangeReader(CoreHRDbContext dbContext)
         {
             var details = WorkforceChangeService.ReadDetails(change);
             var status = change.StatusOn(today);
+            var approvedAt = approvals.GetValueOrDefault(change.Id);
             var person = employees.TryGetValue(change.EmployeeId, out var employee)
                 ? WorkforceChangeService.Ref(employee)
                 : new ChangePersonRef(change.EmployeeId, "", "");
@@ -247,14 +254,14 @@ public sealed class WorkforceChangeReader(CoreHRDbContext dbContext)
                 return new WorkforceChangeDto(
                     change.Id, change.Kind, change.EffectiveDate, status, standing && change.EffectiveDate >= today, standing,
                     person, ChangeSupport.ActorName(change.CreatedBy), change.CreatedAt, change.Note, details,
-                    change.LastDay, LeaveReader.Back(change.LastDay, week), change.ThroughAssistant);
+                    change.LastDay, LeaveReader.Back(change.LastDay, week), change.ThroughAssistant, approvedAt);
             }
             var lastDayInEffect = change.Kind == WorkforceChangeKind.EndEmployment ? change.EffectiveDate.AddDays(-1) : change.EffectiveDate;
             var canCancel = !change.IsCancelled && lastDayInEffect >= today && latest.Contains(change.Id);
             return new WorkforceChangeDto(
                 change.Id, change.Kind, change.EffectiveDate, status, canCancel, canCancel && !details.IsHire,
                 person, ChangeSupport.ActorName(change.CreatedBy), change.CreatedAt, change.Note, details,
-                ThroughAssistant: change.ThroughAssistant);
+                ThroughAssistant: change.ThroughAssistant, ApprovedAt: approvedAt);
         }).ToList();
     }
 

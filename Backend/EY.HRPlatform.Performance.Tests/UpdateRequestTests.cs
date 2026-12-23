@@ -96,6 +96,19 @@ public sealed class UpdateRequestTests
     }
 
     [Fact]
+    public async Task An_update_that_answers_the_request_and_goes_at_risk_tells_the_reviewer_once()
+    {
+        var w = await ArrangeAsync();
+        await using var db = w.Store.NewContext();
+        Assert.True((await Request(w, db, w.Lina, w.ObjectiveId)).IsSuccess);
+        Assert.True((await new SubmitProgressHandler(db, w.Workforce, w.Store.Tenant, new TestPerformanceAudit(db), new TestEvidenceStore(Guid.NewGuid()), new PerformanceNotifications(db))
+            .Handle(new SubmitProgressCommand(w.CycleId, w.ObjectiveId, new SubmitProgressRequest(20m, null, null, EY.HRPlatform.Performance.Domain.Progress.ObjectiveStatus.AtRisk, "Blocked", false, null),
+                new ProgressActorContext(w.Nour, IsAdmin: false, CanReviewReports: false)), default)).IsSuccess);
+        Assert.Equal(UpdateRequestState.Satisfied, (await db.UpdateRequests.SingleAsync()).State);
+        Assert.Equal(PerformanceNotificationKind.ObjectiveAtRisk, (await db.Notifications.SingleAsync(n => n.RecipientEmployeeId == w.Lina)).Kind);
+    }
+
+    [Fact]
     public async Task The_owner_and_reviewer_see_requests_others_do_not()
     {
         var w = await ArrangeAsync();

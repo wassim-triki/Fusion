@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { OrgChartDto, OrgChartPersonDto } from "@repo/api";
 import {
-  G,
   buildTree,
   chainOf,
-  isMore,
   layoutChart,
   litLine,
   moreId,
@@ -39,44 +37,60 @@ describe("org chart model", () => {
     expect([...litLine(tree, "Mariam")]).toEqual(["Sami", "Amira", "Mariam"]);
   });
 
-  it("opens around you: the chain as pills above your manager's card, the team on the spine", () => {
-    const layout = layoutChart(tree, { view: "focus", focus: "Aicha", folded: new Set(), unfolded: new Set() });
+  const open = { folded: new Set<string>(), unfolded: new Set<string>() };
+
+  it("opens around someone with their manager, the chain above and a tray for their team", () => {
+    const layout = layoutChart(tree, { ...open, view: "focus", focus: "Aicha" });
     expect(layout.root).toBe("Mariam");
+    expect(layout.nodes.get("Mariam")?.kind).toBe("focus");
     expect(layout.nodes.get("Sami")?.kind).toBe("chain");
     expect(layout.nodes.get("Amira")?.kind).toBe("chain");
-    const mariam = layout.nodes.get("Mariam")!;
-    const aicha = layout.nodes.get("Aicha")!;
-    const aymen = layout.nodes.get("Aymen")!;
-    expect(mariam.kind).toBe("lead");
-    // Two people sit in two columns either side of the spine, on one row.
-    expect(aicha.y).toBe(aymen.y);
-    expect(aymen.x - (aicha.x + aicha.w)).toBe(G.SP);
+    expect(layout.trays.map(({ id, ids }) => ({ id, ids }))).toEqual([{ id: "Mariam", ids: ["Aicha", "Aymen"] }]);
+    expect(layout.nodes.get("Aicha")?.kind).toBe("pc");
     expect(layout.nodes.has("Nour")).toBe(false);
   });
 
-  it("folds sub-teams around a leader until the viewer opens them", () => {
-    const folded = layoutChart(tree, { view: "focus", focus: "Sami", folded: new Set(), unfolded: new Set() });
-    expect([...folded.folded]).toEqual(["Amira"]);
-    expect(folded.nodes.has("Mariam")).toBe(false);
-    const open = layoutChart(tree, { view: "focus", focus: "Sami", folded: new Set(), unfolded: new Set(["Amira"]) });
-    expect(open.nodes.has("Mariam")).toBe(true);
-    expect(open.nodes.get("Sami")?.top).toBe(true);
+  it("folds the focus root and hides its tray", () => {
+    const layout = layoutChart(tree, { ...open, view: "focus", focus: "Aicha", folded: new Set(["Mariam"]) });
+    expect(layout.nodes.get("Mariam")?.kind).toBe("focus");
+    expect(layout.folded.has("Mariam")).toBe(true);
+    expect(layout.trays).toHaveLength(0);
+    expect(layout.nodes.has("Aicha")).toBe(false);
   });
 
-  it("lays out the whole company with every edge", () => {
-    const layout = layoutChart(tree, { view: "company", focus: null, folded: new Set(), unfolded: new Set() });
-    expect(layout.nodes.size).toBe(6);
-    expect(layout.edges.map((e) => `${e.from}>${e.to}:${e.type}`).sort()).toEqual([
-      "Amira>Mariam:tree", "Mariam>Aicha:fish", "Mariam>Aymen:fish", "Sami>Amira:tree", "Sami>Nour:down",
+  it("shows the whole company as manager cards with faces and reporting edges", () => {
+    const layout = layoutChart(tree, { ...open, view: "company", focus: null });
+    expect([...layout.nodes].map(([id, node]) => [id, node.kind])).toEqual([
+      ["Sami", "ov"], ["Amira", "ov"], ["Mariam", "ov"],
+    ]);
+    expect([...layout.faces].map(([id, face]) => [id, face.of])).toEqual([
+      ["Nour", "Sami"], ["Aicha", "Mariam"], ["Aymen", "Mariam"],
+    ]);
+    expect(layout.edges.map(({ from, to }) => [from, to])).toEqual([
+      ["Sami", ["Amira"]], ["Amira", ["Mariam"]],
     ]);
   });
 
-  it("counts people outside a manager's slice under the visible person they hang from", () => {
-    const sliced = buildTree({ ...chart, scope: "DirectReports", people: chart.people.filter((p) => p.employeeKey !== "Nour"), folded: [{ parentKey: "Sami", count: 1, loadable: false }] });
-    expect(sliced.kids.get("Sami")).toEqual(["Amira", moreId("Sami")]);
-    const layout = layoutChart(sliced, { view: "company", focus: null, folded: new Set(), unfolded: new Set() });
-    expect(layout.nodes.get(moreId("Sami"))?.kind).toBe("more");
-    expect(isMore(moreId("Sami"))).toBe(true);
+  it("puts the person a link names first in their team", () => {
+    const layout = layoutChart(tree, { ...open, view: "focus", focus: "Aymen", first: "Aymen" });
+    expect(layout.trays.find(({ id }) => id === "Mariam")?.ids).toEqual(["Aymen", "Aicha"]);
+    expect(layout.nodes.get("Aymen")!.y).toBeLessThan(layout.nodes.get("Aicha")!.y);
+  });
+
+  it("counts unloaded people in the manager's +N face", () => {
+    const sliced = buildTree({
+      ...chart,
+      people: chart.people.filter((person) => person.employeeKey !== "Aymen"),
+      folded: [{ parentKey: "Mariam", count: 2, loadable: true }],
+    });
+    const layout = layoutChart(sliced, { ...open, view: "company", focus: null });
+    expect(layout.faces.get(moreId("Mariam"))).toMatchObject({ of: "Mariam", rest: 2 });
+  });
+
+  it("flags a move waiting for approval without moving the person", () => {
+    const pending = buildTree(chart, [], [{ employeeKey: "Nour", date: "2026-11-05", managerKey: "Mariam", by: "Amira" }]);
+    expect(pending.flags.get("Nour")).toEqual({ kind: "move", date: "2026-11-05", managerKey: "Mariam", waiting: { by: "Amira" } });
+    expect(pending.people.get("Nour")?.managerKey).toBe("Sami");
   });
 
   it("finds people by name, title or unit, names first", () => {

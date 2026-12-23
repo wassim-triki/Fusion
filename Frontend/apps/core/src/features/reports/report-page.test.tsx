@@ -34,6 +34,7 @@ vi.mock("@repo/api", async (original) => ({
   createCoreReportsApi: () => ({ share: state.share, save: state.save }),
 }));
 vi.mock("@repo/api/query", () => ({
+  usePhotoByKey: () => null,
   useApiQuery: (key: string[], _fetch: unknown, options?: { enabled?: boolean }) => ({
     data:
       options?.enabled === false ? undefined
@@ -105,7 +106,7 @@ describe("Reports", () => {
     expect(screen.getByRole("link", { name: /How many people leave\?.*6\.9%.*down from 8\.4%/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /How long do people stay\?.*5\.5 years.*36 people for 8 or more/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Which roles are open\?.*1 of them in Sfax/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Who left in 2025.*Managers sees it.*18/ })).toHaveAttribute("href", "/insights/reports/s1");
+    expect(screen.getByRole("link", { name: /Who left in 2025.*Visible to Managers.*18/ })).toHaveAttribute("href", "/insights/reports/s1");
   });
 
   it("lets a See viewer read the answer and export, with no save or sharing", () => {

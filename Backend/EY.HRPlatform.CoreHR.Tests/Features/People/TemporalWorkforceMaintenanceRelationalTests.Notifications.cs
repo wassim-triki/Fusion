@@ -76,8 +76,8 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             var feed = Feed(db, ctx.Tenant.TenantId);
             var initial = await feed.PreferencesAsync(ctx.KarimId, leadsPeople: false, default);
             var group = Assert.Single(initial.Groups);
-            Assert.Equal((CoreNotificationPreference.TeamAndJobChanges, true, 0u, 2), (group.Key, group.Email, initial.Version, group.Items.Count));
-            Assert.Equal(3, (await feed.PreferencesAsync(ctx.AminaId, leadsPeople: true, default)).Groups[0].Items.Count);
+            Assert.Equal((CoreNotificationPreference.TeamAndJobChanges, true, 0u, 3), (group.Key, group.Email, initial.Version, group.Items.Count));
+            Assert.Equal(4, (await feed.PreferencesAsync(ctx.AminaId, leadsPeople: true, default)).Groups[0].Items.Count);
 
             var off = await feed.UpdatePreferencesAsync(ctx.KarimId, false,
                 new UpdateNotificationPreferencesRequest(0, [CoreNotificationPreference.TeamAndJobChanges]), default);

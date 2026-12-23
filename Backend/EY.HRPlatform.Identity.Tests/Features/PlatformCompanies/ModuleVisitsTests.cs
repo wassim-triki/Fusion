@@ -11,7 +11,6 @@ using EY.HRPlatform.Identity.Tests.TestHelpers;
 using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace EY.HRPlatform.Identity.Tests.Features.PlatformCompanies;
 
@@ -22,8 +21,6 @@ namespace EY.HRPlatform.Identity.Tests.Features.PlatformCompanies;
 public sealed class ModuleVisitsTests
 {
     private const string Path = "/api/identity/module-visits";
-    private const string TestSecret = "integration-test-secret-please-change";
-
     private sealed record Member(Guid TenantId, Guid UserId, Guid MembershipId);
 
     private static async Task<Member> AddCompanyAsync(IdentityApiFactory factory, string name, params TenantModule[] modules)
@@ -49,8 +46,7 @@ public sealed class ModuleVisitsTests
     {
         var token = new JwtSecurityToken("EY.HRPlatform.Identity", "EY.HRPlatform", claims,
             expires: DateTime.UtcNow.AddMinutes(5),
-            signingCredentials: new SigningCredentials(
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestSecret)), SecurityAlgorithms.HmacSha256));
+            signingCredentials: TestAccessTokens.SigningKey.Credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 

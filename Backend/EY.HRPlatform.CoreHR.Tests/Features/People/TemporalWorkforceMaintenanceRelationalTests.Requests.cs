@@ -60,6 +60,14 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             var change = await db.WorkforceChanges.AsNoTracking().SingleAsync(item => item.Id == approved.Value.AppliedChangeId);
             Assert.Equal(("u-amina|Amina Mansour", DateOnly.FromDateTime(date)), (change.CreatedBy, change.EffectiveDate));
             Assert.Equal("Promotion", WorkforceChangeService.ReadDetails(change).Reason);
+            Assert.NotNull(approved.Value.DecidedAt);
+            var upcoming = new UpcomingWorkforceChangesQueryHandler(db, new WorkforceChangeReader(db));
+            var planned = Assert.Single((await upcoming.Handle(new UpcomingWorkforceChangesQuery(null), default)).Value);
+            Assert.Equal((change.Id, "Amina Mansour"), (planned.Id, planned.CreatedBy));
+            // PostgreSQL keeps microseconds; the in-memory decision time has ticks.
+            Assert.Equal(approved.Value.DecidedAt!.Value, planned.ApprovedAt!.Value, TimeSpan.FromMilliseconds(1));
+            var otherUpcoming = new UpcomingWorkforceChangesQueryHandler(other.Db, new WorkforceChangeReader(other.Db));
+            Assert.Empty((await otherUpcoming.Handle(new UpcomingWorkforceChangesQuery(null), default)).Value);
 
             // Applied on its date: today unchanged, the date shows the new job.
             Assert.Equal("Consultant Senior", (await ProfileAsync(db, ctx, ctx.KarimKey)).Work!.JobTitle);
@@ -108,6 +116,28 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             Assert.Equal((WorkforceChangeRequestStatus.Declined, "Next cycle, after the review."), (declined.Value.Status, declined.Value.DeclineReason));
             Assert.True(await db.Notifications.AnyAsync(item => item.Kind == CoreNotificationKind.ChangeDeclined && item.RecipientEmployeeId == ctx.AminaId));
             Assert.Null(declined.Value.AppliedChangeId);
+        });
+
+    [RelationalDatabaseFact]
+    public Task The_manager_who_asked_hears_approved_once_not_their_own_change_and_still_hears_it_cancelled()
+        => WithDatabaseAsync(async (db, ctx, _) =>
+        {
+            var requests = Requests(db, ctx);
+            await requests.UpdateSettingsAsync([ChangeApprovalTypes.Manager], "test", null, default);
+            var body = new ProposeChangeRequest(new JobChangeRequest(Today.AddDays(30), ManagerEmployeeId: ctx.YoussefId));
+            var request = (await requests.ProposeAsync(ctx.KarimKey, body, AminaProposes(ctx), default)).Value.Request!;
+            var changeId = (await requests.ApproveAsync(request.Id, Hr, default)).Value.AppliedChangeId!.Value;
+
+            Assert.Equal(CoreNotificationKind.ChangeApproved,
+                (await db.Notifications.AsNoTracking().SingleAsync(item => item.RecipientEmployeeId == ctx.AminaId)).Kind);
+            var told = await db.Notifications.AsNoTracking().Where(item => item.ChangeId == changeId).ToListAsync();
+            Assert.Equal(new[] { ctx.KarimId, ctx.YoussefId }.Order(), told.Select(item => item.RecipientEmployeeId).Order());
+            Assert.All(told, item => Assert.Equal(("Amina Mansour", (Guid?)ctx.AminaId), (item.ActorName, item.ActorEmployeeId)));
+
+            db.ChangeTracker.Clear();
+            Assert.True((await CancelAsync(db, ctx, changeId)).IsSuccess);
+            var cancelled = await db.Notifications.AsNoTracking().Where(item => item.Kind == CoreNotificationKind.ChangeCancelled).ToListAsync();
+            Assert.Equal(new[] { ctx.AminaId, ctx.KarimId, ctx.YoussefId }.Order(), cancelled.Select(item => item.RecipientEmployeeId).Order());
         });
 
     [RelationalDatabaseFact]

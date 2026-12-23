@@ -49,13 +49,6 @@
       "reload": "Recharger",
       "breadcrumb": "Fil d’Ariane",
       "notificationModes": {
-        "required": "Obligatoire",
-        "on": "Activé",
-        "off": "Désactivé",
-        "requiredHint": "Toujours envoyé ; personne ne peut le désactiver",
-        "onHint": "Envoyé, sauf si la personne le désactive",
-        "offHint": "Non envoyé, sauf si la personne l'active",
-        "emailFor": "E-mail pour {group}",
         "groups": {
           "team-and-job-changes": {
             "name": "Équipe et changements de poste",
@@ -82,12 +75,7 @@
             "summary": "Une échéance proche ou dépassée"
           }
         },
-        "consequence": "Les choix de chacun sont conservés ; un e-mail obligatoire ne peut pas être désactivé.",
-        "notSaved": "Les paramètres de notification n'ont pas été enregistrés. Réessayez.",
-        "group": "Groupe",
-        "requiredShort": "Toujours envoyé",
-        "onShort": "Désactivable",
-        "offShort": "Activable"
+        "notSaved": "Les paramètres de notification n'ont pas été enregistrés. Réessayez."
       },
       "saving": "Enregistrement…",
       "retry": "Réessayer",
@@ -127,26 +115,70 @@
       "title": "Notifications",
       "trigger": "{count, plural, =0 {Notifications} one {Notifications, # non lue} other {Notifications, # non lues}}",
       "markAllRead": "Tout marquer comme lu",
-      "filterByModule": "Filtrer par module",
       "all": "Toutes",
-      "empty": "Aucune notification pour l’instant",
+      "empty": "Rien de nouveau",
       "unread": "Non lue",
-      "moduleFailed": "Impossible de charger les notifications {module}",
+      "moduleFailed": "Les notifications de {module} n'ont pas pu être chargées",
       "stamp": {
         "now": "maintenant",
         "minutes": "{count} min",
         "hours": "{count} h",
         "yesterday": "Hier"
       },
-      "today": "Aujourd’hui",
-      "yesterday": "Hier",
-      "earlier": "Plus tôt",
       "settings": "Paramètres de notification",
       "popup": {
         "open": "Ouvrir",
         "show": "Afficher",
         "dismiss": "Fermer",
-        "many": "{count, plural, one {# nouvelle notification} other {# nouvelles notifications}}"
+        "many": "{count, plural, one {# nouvelle} other {# nouvelles}}",
+        "from": "de {names}"
+      },
+      "show": "Afficher",
+      "waiting": "En attente de vous",
+      "upToDate": "Vous êtes à jour",
+      "seeAll": "Tout voir",
+      "retry": "Réessayer",
+      "teamPraise": "{count, plural, one {# éloge pour votre équipe} other {# éloges pour votre équipe}}",
+      "day": {
+        "today": "Aujourd'hui",
+        "week": "Cette semaine",
+        "earlier": "Plus tôt"
+      },
+      "lands": {
+        "plan": "Plans",
+        "feedback": "Demandes",
+        "praise": "Éloges",
+        "meeting": "Tête-à-tête",
+        "team": "Équipe"
+      },
+      "reactions": {
+        "label": "Réagir",
+        "Applause": "Bravo",
+        "Celebrate": "Fête",
+        "Insightful": "Éclairant",
+        "ThankYou": "Merci"
+      },
+      "answer": {
+        "approve": "Approuver",
+        "open": "Ouvrir",
+        "done": "Fait"
+      },
+      "samples": {
+        "plans-and-goals": "Votre manager a approuvé votre plan",
+        "reviews-and-calibration": "Votre auto-évaluation est ouverte jusqu'à vendredi",
+        "one-on-ones": "Une tâche vous a été confiée en tête-à-tête",
+        "feedback-and-praise": "Un collègue vous a félicité",
+        "deadline-reminders": "Mettez à jour l'avancement de vos objectifs d'ici vendredi",
+        "team-and-job-changes": "Une nouvelle personne rejoint votre équipe lundi"
+      },
+      "choice": {
+        "fusionOnly": "Fusion seulement",
+        "fusionAndEmail": "Fusion et e-mail",
+        "peopleChoose": "E-mail, au choix de chacun",
+        "alwaysEmail": "Toujours par e-mail",
+        "alwaysEmailed": "Toujours par e-mail",
+        "emailFor": "E-mail pour {group}",
+        "turnedOff": "{count, plural, one {# a coupé l'e-mail} other {# ont coupé l'e-mail}}"
       }
     },
     "work": {
@@ -287,6 +319,11 @@
       "clearFilters": "Effacer les filtres",
       "searched": "Aucun résultat pour « {query} »."
     },
+    "toast": {
+      "close": "Fermer",
+      "retry": "Réessayer",
+      "messages": "Messages"
+    },
     "tour": {
       "count": "{step} sur {total}",
       "close": "Fermer la visite",
@@ -294,7 +331,9 @@
       "back": "Retour",
       "nextTo": "Suivant : {step}",
       "finish": "Terminer la visite",
-      "skip": "Passer"
+      "skip": "Passer",
+      "next": "Suivant",
+      "done": "Terminé"
     },
     "logo": {
       "placeLogo": "Placer le logo",
@@ -320,7 +359,7 @@
       "zoom": {
         "in": "Zoom avant",
         "out": "Zoom arrière",
-        "fit": "Ajuster à l'écran"
+        "fit": "Tout afficher"
       }
     }
   }

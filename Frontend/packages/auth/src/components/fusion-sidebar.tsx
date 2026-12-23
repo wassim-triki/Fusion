@@ -63,7 +63,7 @@ export function FusionSidebar({
       sectionCounts={navigation.sectionCounts}
       recent={navigation.recent}
       showSettings={offered}
-      foot={(collapsed) => <SidebarFoot collapsed={collapsed} setup={!inSettings} />}
+      foot={(collapsed) => <SidebarFoot collapsed={collapsed} />}
     />
   );
 }

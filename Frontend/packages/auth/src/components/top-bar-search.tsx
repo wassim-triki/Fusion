@@ -14,6 +14,7 @@ import { onOpenTopBarSearch } from "@repo/ds/shell";
 import { useAuth } from "../auth-context";
 import { useViewAs } from "../view-as";
 import { canAskFusion, openAskFusion, readsAsQuestion } from "./ask-fusion-model";
+import { AROUND_SPOTS } from "../tours/tour-model";
 import {
   GO_TO,
   ICON_HUE,
@@ -164,10 +165,12 @@ export function TopBarSearch() {
     () => (typed ? buildResults(settled, scope, core, performance, pages, rights, verbWords, text) : null),
     [typed, settled, scope, core, performance, pages, rights, verbWords, text],
   );
+  // Nothing found yet, but the answers aren't in: not "nothing matches", and Enter on a name mustn't become a question.
+  const waiting = Boolean(results && !results.groups.length) && (search.core.isFetching || search.performance.isFetching);
   const groups = useMemo<SearchGroup[]>(() => {
     if (results) {
-      if (!canAsk) return results.groups;
       const question = settled.trim();
+      if (!canAsk || (waiting && !readsAsQuestion(question))) return results.groups;
       const ask: SearchGroup = { id: "ask", items: [{ kind: "ask", key: "ask", question, href: "" }] };
       return readsAsQuestion(question) ? [ask, ...results.groups] : [...results.groups, ask];
     }
@@ -178,7 +181,7 @@ export function TopBarSearch() {
     const go = pages.filter((page) => GO_TO.includes(page.id)).map((page) => pageItem(page, text));
     if (go.length) before.push({ id: "goTo", items: go });
     return before;
-  }, [results, canAsk, settled, core, serverQuery, recent, pages, text]);
+  }, [results, waiting, canAsk, settled, core, serverQuery, recent, pages, text]);
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
   const current = flat[Math.min(active, flat.length - 1)];
   const currentActions = current?.kind === "person" && groups.find((g) => g.items.includes(current))?.id !== "yourPeople"
@@ -289,7 +292,7 @@ export function TopBarSearch() {
   const named = act >= 0 ? currentActions[act] : pointed !== null ? currentActions[pointed] : undefined;
   const counts = results?.counts;
   const scopes: SearchScope[] = counts ? (["all", "people", "teams", "performance", "pages"] as const).filter((s) => s === "all" || counts[s] > 0) : [];
-  const loading = (search.core.isLoading || search.performance.isLoading) && flat.length === 0;
+  const loading = waiting || (search.core.isLoading || search.performance.isLoading) && flat.length === 0;
   let index = 0;
 
   const relationChip = (person: CoreSearchPersonDto) =>
@@ -456,7 +459,7 @@ export function TopBarSearch() {
   );
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} data-tour={AROUND_SPOTS.search} className="relative">
       <label
         className={cn(
           "flex h-8 cursor-text items-center gap-2 rounded-control border bg-card px-2.5 text-sm text-muted-foreground transition-[width,border-color] duration-[var(--duration-normal)] ease-emphasized",
@@ -511,14 +514,14 @@ export function TopBarSearch() {
 
           <div ref={listRef} id={listId} role="listbox" aria-label={t("label")} className="max-h-[32.5rem] overflow-auto px-1 pb-1.5 pt-1">
             {!groups.some((group) => group.id !== "ask") ? (
-              loading ? (
-                <div className="px-5 py-9 text-center text-sm text-muted-foreground">{t("searching")}</div>
-              ) : typed ? (
+              loading || typed ? (
                 <>
-                  <div className="px-5 pb-10 pt-9 text-center text-sm text-muted-foreground">
-                    {t.rich("nothing", { q: settled.trim(), b: (chunks) => <b className="font-medium text-foreground">{chunks}</b> })}
-                    <div className="mt-1 text-[0.78125rem]">{t("nothingHint")}</div>
-                  </div>
+                  {loading ? <div className="px-5 py-9 text-center text-sm text-muted-foreground">{t("searching")}</div> : (
+                    <div className="px-5 pb-10 pt-9 text-center text-sm text-muted-foreground">
+                      {t.rich("nothing", { q: settled.trim(), b: (chunks) => <b className="font-medium text-foreground">{chunks}</b> })}
+                      <div className="mt-1 text-[0.78125rem]">{t("nothingHint")}</div>
+                    </div>
+                  )}
                   {/* Nothing by that name: Ask Fusion may still know (B-147). */}
                   {groups.flatMap((group) => group.items).map((item) => (item.kind === "ask" ? <div key={item.key} className="border-t border-border pt-1.5">{askRow(item)}</div> : null))}
                 </>

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@repo/ds/components/ui/alert-dialog";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useLocale, useTranslations } from "next-intl";
 import { YEAR_NOT_UPDATED, type CyclePhase, type FusionWorkItem, type ObjectiveStatus, type YearCompanyGoalDto, type YearDto, type YearGoalStatesDto, type YearPersonDto, type YearReleaseDto, type YearReviewerDto, type YearStanding, type YearStepDto } from "@repo/api";
 import { useFusionWork, useTenantSummary } from "@repo/api/query";
@@ -24,15 +24,16 @@ import { NoYear } from "./no-year";
 import { YearPicker } from "./year-picker";
 import { FlowSection, StepFlow, type FlowColumn, type FlowTone } from "./step-flow";
 import { em, NextCard, type NextColumn } from "./year-next";
+import { ExportResults } from "../reviews/export-results";
 import { YearPeoplePanel, type PeopleOpen } from "./year-people";
 import { ReleaseMoment, useReleaseRun } from "./year-release";
 import { ReviewersToSettle } from "./year-reviewers";
 import { ManagersBehind, RoundSeen } from "./year-round";
-import { calibrationHref, roundHref } from "@/lib/performance-routes";
+import { calibrationHref, roundHref, withCycle } from "@/lib/performance-routes";
 import { buildShellUrl } from "@/lib/shell-url";
 import { DraftRoundButton } from "../reviews/draft-round-button";
 import { MoveDueDates } from "../reviews/move-due-dates";
-import { useReviewRound } from "../../api/use-reviews";
+import { useReviewRound, useReviewRounds } from "../../api/use-reviews";
 
 const PERFORMANCE: ["performance"] = ["performance"];
 
@@ -131,7 +132,7 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
           </div>
           {/* A round coming up opens from its own card ("Open it today"), not from the header. */}
           <div className="ms-auto flex items-center gap-2.5">
-            {year.review && year.phase === "Review" ? <RoundActions roundId={year.review.roundId} /> : null}
+            {year.scope === "Company" ? <RoundActions cycleId={year.cycleId} yearName={year.name} /> : null}
             {move && !moving && !settling && !(move.kind === "launchRound" && move.canMove && move.opensOn) ? (
               <Button variant="outline" onClick={() => void openPreview()}>
                 <FastForward aria-hidden className="size-4" />
@@ -165,16 +166,27 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
   );
 }
 
-/** The running round's two doors from the Year page (D-183): its due dates, and its own page. */
-function RoundActions({ roundId }: { roundId: string }) {
+/**
+ * What HR does with the year's reviews from the Year page (D-183, B-838): sets them up before they open, moves their due
+ * dates and exports the results so far while they run, and opens the final results once they're closed.
+ */
+function RoundActions({ cycleId, yearName }: { cycleId: string; yearName: string }) {
   const t = useTranslations("year.YearPage");
-  const round = useReviewRound(roundId, true);
-  return (
-    <>
-      {round.data ? <MoveDueDates round={round.data} /> : null}
-      <Button asChild variant="outline"><Link href={roundHref(roundId)}>{t("theRound")}</Link></Button>
-    </>
-  );
+  const rounds = useReviewRounds(cycleId).data ?? [];
+  const running = rounds.find((r) => r.state === "Active");
+  const round = useReviewRound(running?.id ?? null);
+  if (running)
+    return (
+      <>
+        {round.data ? <MoveDueDates round={round.data} /> : null}
+        <ExportResults roundId={running.id} name={yearName} />
+      </>
+    );
+  const waiting = rounds.find((r) => r.state === "Draft");
+  const shown = waiting ?? rounds.filter((r) => r.state === "Closed").at(-1);
+  return shown ? (
+    <Button asChild variant="outline"><Link href={withCycle(roundHref(shown.id), cycleId)}>{waiting ? t("setUpReviews") : t("finalResults")}</Link></Button>
+  ) : null;
 }
 
 /// ── The next step, hanging from today (D-105, D-106) ──────────────────────────────────────────────

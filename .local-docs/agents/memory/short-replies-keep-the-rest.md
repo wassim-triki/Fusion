@@ -14,3 +14,10 @@ Don't hand the user everything in the conversation. Store what's worth keeping (
 Repeat 2026-12-15 (rehearsal): "shorten your answer ... unless you really need me to know something, or there's ambiguity or guessing on your side. Then just simplify it." Default to a few lines: the decision or result, the one next thing. Detail only for real ambiguity or a guess the user must know about.
 
 Repeat 2026-12-17 (after long change reports on the company page): "always keep it brief when you talk to me, and return to me after change." After a change: a few lines on what changed and where to look, then back to them.
+
+**Orchestrator chat (user, 2026-12-22: "always keep your feedback to me as orchestrator brief"):** two or three lines: what the user does next, what waits on them, nothing else. No tour of every chat unless asked.
+
+**Every chat, when several run (user, 2026-12-22: "stop bombarding me with fucking text, give me the important info"):** three short lines at most, only what they must do or decide; say nothing when nothing needs them. Test counts, file names and progress go to the board or the orchestrator.
+
+**Said again 2026-12-22 (voice call), after several earlier times:** "You don't need to read me a book every time." / "keep it short always, and remember that because I told you this before."
+**How to apply on a call or as orchestrator:** one to three sentences, the outcome first; no lists of findings or of what was passed on. Details only when asked.

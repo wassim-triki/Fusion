@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, cn } from "@repo/ds";
+import { Button } from "@repo/ds";
 import { MessageSquare } from "@repo/ds/icons";
 import { RequestPanel, feedbackRequestId } from "@repo/performance-ui";
 
@@ -22,8 +22,7 @@ export function AnswerFeedbackButton({
     <>
       <Button
         size="sm"
-        variant={quiet ? "secondary" : "default"}
-        className={cn(quiet && "bg-inlay")}
+        variant={quiet ? "outline" : "default"}
         onClick={() => setOpen(true)}
       >
         <MessageSquare data-icon="inline-start" aria-hidden />

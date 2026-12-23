@@ -1,6 +1,5 @@
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { ApiError } from "@repo/api";
-import { showStatus } from "@repo/ds/components/ui/status-pill";
 import enCommon from "../../../../messages/en/common.json";
 import frCommon from "../../../../messages/fr/common.json";
 import arCommon from "../../../../messages/ar/common.json";
@@ -29,6 +28,8 @@ export function performanceFailure(error: unknown, fallback?: string) {
     refresh: kind === "Stale" || kind === "InvalidState" || kind === "Forbidden",
     message: kind === "Stale" ? w.stale
       : kind === "Forbidden" ? w.unavailable
+      // The server broke: its own words ("Internal Server Error") tell nobody anything.
+      : error instanceof ApiError && error.status >= 500 ? fallback ?? w.generic
       : english && error instanceof Error && error.message ? error.message : fallback ?? w.generic,
   };
 }
@@ -39,8 +40,8 @@ export function reportPerformanceFailure(error: unknown, fallback?: string) {
   if (error instanceof Error && reported.has(error)) return;
   if (error instanceof Error) reported.add(error);
   const failure = performanceFailure(error, fallback);
-  // Someone else changed it first: nothing broke, so a quiet pill says so while the page catches up (B-456).
-  if (failure.kind === "Stale") showStatus(failure.message, { tone: "notice" });
+  // Someone else changed it first: nothing broke, so it reads as a notice while the page catches up (B-456).
+  if (failure.kind === "Stale") toast.warning(failure.message);
   else toast.error(failure.message);
 }
 

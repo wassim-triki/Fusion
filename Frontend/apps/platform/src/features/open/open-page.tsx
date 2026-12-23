@@ -3,14 +3,11 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import {
   AlertTriangle,
   Check,
-  Crosshair,
   Lock,
-  Trash2,
-  Upload,
 } from "@repo/ds/icons";
 import { cn } from "@repo/ds/lib/utils";
 import { Button } from "@repo/ds/components/ui/button";
@@ -18,8 +15,6 @@ import { AsyncButton } from "@repo/ds/shell";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { Input } from "@repo/ds/components/ui/input";
 import { Switch } from "@repo/ds/components/ui/switch";
-import { BrandColorPicker } from "@repo/ds/brand";
-import { LOGO_TYPES, LogoDialog, type LogoSource } from "@repo/ds/image";
 import { MODULES } from "@/features/companies/model";
 import { useCompanies } from "@/features/companies/queries";
 import { companyHref } from "@/features/companies/routes";
@@ -33,7 +28,6 @@ import {
   freeVariant,
   isTaken,
   nameFromEmail,
-  NO_COLOUR,
   slugOf,
   splitName,
   validate,
@@ -41,15 +35,13 @@ import {
   type OpenErrors,
 } from "./model";
 import { MODULE_ICONS } from "./module-icons";
-import { BrandMark, OpenPreview, type PreviewView } from "./preview";
+import { OpenPreview, type PreviewView } from "./preview";
 
 /** Tunisia, where every company starts (the explorer's foot line); the company changes it later. */
 const TIME_ZONE = "Africa/Tunis";
 
 const EMPTY: OpenDraft = {
   name: "",
-  colour: NO_COLOUR,
-  logo: null,
   modules: DEFAULT_ON,
   admin: "",
   email: "",
@@ -60,12 +52,12 @@ const FIELD_OF: Record<string, keyof OpenErrors> = {
   "provisioning.name_invalid": "name",
   "provisioning.duplicate_name": "name",
   "provisioning.administrator_email_invalid": "email",
-  "provisioning.logo_invalid": "logo",
 };
 
 /**
  * Opening a company (B-562, explorer `B-556-platform-explorer.html`, "open"): decide on the left, see their first
- * day, sign-in and invitation on the right; after Open, the company's page.
+ * day, sign-in and invitation on the right; after Open, the company's page. Logo and colour are the company's own to
+ * set, its administrator's first step, so everything here is still in Fusion's look.
  */
 export function OpenPage() {
   const [draft, setDraft] = useState<OpenDraft>(EMPTY);
@@ -84,14 +76,10 @@ function OpenForm({
   onOpened: (tenantId: string) => void;
 }) {
   const t = useTranslations("provisioning");
-  const [view, setView] = useState<PreviewView>("day");
+  const [view, setView] = useState<PreviewView>("insights");
   const [touched, setTouched] = useState<Partial<Record<keyof OpenErrors, true>>>({});
   const [refused, setRefused] = useState<OpenErrors>({});
-  const [placing, setPlacing] = useState<LogoSource | null>(null);
-  const [logoColors, setLogoColors] = useState<string[]>([]);
-  const [colourPicked, setColourPicked] = useState(false);
   const [adminTyped, setAdminTyped] = useState(false);
-  const tLogo = useTranslations("ds.logo");
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const companies = useCompanies();
   const catalogue = useProvisionableModules();
@@ -109,11 +97,11 @@ function OpenForm({
     const field = FIELD_OF[failureCode(error) ?? ""];
     if (field) {
       setRefused({
-        [field]: field === "name" ? "taken" : field === "logo" ? "logoInvalid" : "emailInvalid",
+        [field]: field === "name" ? "taken" : "emailInvalid",
       });
       return;
     }
-    toast.error(t("failed", { name }), { description: t("failedDescription") });
+    toast.error(t("failed", { name }));
   });
 
   const offered = MODULES.filter((module) =>
@@ -125,19 +113,12 @@ function OpenForm({
   function set<K extends keyof OpenDraft>(key: K, value: OpenDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
     setRefused((current) => {
-      const field = key === "colour" ? null : (key as keyof OpenErrors);
-      if (!field || !current[field]) return current;
+      const field = key as keyof OpenErrors;
+      if (!current[field]) return current;
       const next = { ...current };
       delete next[field];
       return next;
     });
-  }
-
-  function removeLogo() {
-    set("logo", null);
-    setLogoColors([]);
-    // A colour the logo chose goes with it; one the person picked stays.
-    if (!colourPicked) set("colour", NO_COLOUR);
   }
 
   function submit() {
@@ -153,8 +134,6 @@ function OpenForm({
       administratorEmail: draft.email.trim(),
       administratorFirstName: firstName,
       administratorLastName: last || undefined,
-      brandColor: draft.colour === NO_COLOUR ? undefined : draft.colour,
-      logoPng: draft.logo ?? undefined,
     };
     // One key per distinct request: an honest retry reuses it, an edited one gets a new one.
     const signature = JSON.stringify(input);
@@ -223,78 +202,6 @@ function OpenForm({
             ) : null}
             {/* A name the list already knows is said on the address line; a refusal Identity found is said here. */}
             {errors.name && !(errors.name === "taken" && taken) ? problem("name") : null}
-          </Group>
-
-          <Group>
-            <span className="type-control-strong">{t("brand")}</span>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <div className="flex items-center gap-4">
-              <BrandMark
-                name={name || "?"}
-                colour={draft.colour}
-                logo={draft.logo}
-                size={64}
-                className="rounded-control"
-              />
-              <div className="grid gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" size="sm" variant="outline" asChild>
-                    <label className="cursor-pointer">
-                      <Upload data-icon="inline-start" />
-                      {draft.logo ? t("changeLogo") : t("addLogo")}
-                      <input
-                        type="file"
-                        accept={LOGO_TYPES}
-                        hidden
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) setPlacing({ file });
-                          event.target.value = "";
-                        }}
-                      />
-                    </label>
-                  </Button>
-                  {draft.logo ? (
-                    <>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="outline"
-                        onClick={() => setPlacing({ src: draft.logo! })}
-                        aria-label={t("placeLogo")}
-                        title={t("placeLogo")}
-                      >
-                        <Crosshair />
-                      </Button>
-                      <Button type="button" size="icon-sm" variant="ghost" onClick={removeLogo} aria-label={t("removeLogo")} title={t("removeLogo")}>
-                        <Trash2 />
-                      </Button>
-                    </>
-                  ) : null}
-                </div>
-                <p className="type-meta text-muted-foreground">{tLogo("logoHint")}</p>
-              </div>
-            </div>
-            <BrandColorPicker
-              value={draft.colour === NO_COLOUR ? null : draft.colour}
-              logoColors={draft.logo ? logoColors : []}
-              onPick={(colour) => {
-                setColourPicked(true);
-                set("colour", colour ?? NO_COLOUR);
-              }}
-            />
-            </div>
-            {problem("logo")}
-            <LogoDialog
-              source={placing}
-              onClose={() => setPlacing(null)}
-              onUse={(logo) => {
-                set("logo", logo.dataUrl);
-                setLogoColors(logo.colors);
-                // The logo's main colour, until the person picks one themselves.
-                if (!colourPicked && logo.colors[0]) set("colour", logo.colors[0]);
-              }}
-            />
           </Group>
 
           <Group>
@@ -429,13 +336,6 @@ export function OpenSkeleton() {
           <Group>
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-[52px] rounded-control" />
-          </Group>
-          <Group>
-            <Skeleton className="h-4 w-32" />
-            <div className="flex items-center gap-4">
-              <Skeleton className="size-16 rounded-control" />
-              <Skeleton className="h-9 w-56 rounded-control" />
-            </div>
           </Group>
           <Group>
             <Skeleton className="h-4 w-24" />

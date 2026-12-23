@@ -25,6 +25,8 @@ public enum CoreNotificationKind
     ChangeDeclined = 8,
     /// <summary>To a manager: someone on their team goes on leave, or their leave changes or ends early.</summary>
     TeamLeave = 9,
+    /// <summary>To the person: leave was recorded for them, or theirs changes or ends early.</summary>
+    YourLeave = 10,
 }
 
 /// <summary>

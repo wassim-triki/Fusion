@@ -2,6 +2,7 @@ import {
   cleanup,
   fireEvent,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NotificationPreferences } from "@repo/api";
@@ -162,24 +163,16 @@ const PREFERENCES: NotificationPreferences = {
 };
 
 describe("Notifications", () => {
-  it("shows where email goes, a switch per group and what the company requires", () => {
+  it("shows where email goes and each topic's choice, and saves the whole set turned off when one changes", () => {
     mocks.preferences = PREFERENCES;
     render(<Notifications />);
     expect(screen.getByText("aicha.bouazizi@example.test")).toBeTruthy();
-    expect(
-      screen
-        .getByRole("switch", { name: "Email for Plans and goals" })
-        .getAttribute("aria-checked")
-    ).toBe("true");
-    expect(
-      screen
-        .getByRole("switch", { name: "Email for 1:1s" })
-        .getAttribute("aria-checked")
-    ).toBe("false");
-    expect(
-      screen.queryByRole("switch", { name: "Email for Deadline reminders" })
-    ).not.toBeTruthy();
-    expect(screen.getAllByText("Required").length).toBeGreaterThan(0);
+    const plans = within(screen.getByRole("radiogroup", { name: "Email for Plans and goals" }));
+    expect(plans.getByRole("radio", { name: "Fusion and email" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("radiogroup", { name: "Email for Deadline reminders" })).not.toBeTruthy();
+    expect(screen.getAllByText("Always emailed").length).toBeGreaterThan(0);
+    fireEvent.click(plans.getByRole("radio", { name: "Fusion only" }));
+    expect(mocks.mutate).toHaveBeenCalledWith({ expectedVersion: 4, emailOff: ["plans-and-goals", "one-on-ones"] }, expect.anything());
   });
 
   it("turns pop-ups and their sound on and off on the account", () => {
@@ -189,17 +182,5 @@ describe("Notifications", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Sound" }));
     expect(mocks.saveAlerts).toHaveBeenCalledWith({ sound: false });
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
-  });
-
-  it("saves the whole set of groups turned off when one switch changes", () => {
-    mocks.preferences = PREFERENCES;
-    render(<Notifications />);
-    fireEvent.click(
-      screen.getByRole("switch", { name: "Email for Plans and goals" })
-    );
-    expect(mocks.mutate).toHaveBeenCalledWith(
-      { expectedVersion: 4, emailOff: ["plans-and-goals", "one-on-ones"] },
-      expect.anything()
-    );
   });
 });

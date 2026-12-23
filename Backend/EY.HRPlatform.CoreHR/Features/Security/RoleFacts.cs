@@ -9,13 +9,13 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace EY.HRPlatform.CoreHR.Features.Security;
 
-/// <summary>What a role's rule can look at for one person today (B-177): their unit and every unit above it, job, place, team size.</summary>
-public sealed record RoleFactDto(Guid EmployeeId, IReadOnlyList<Guid> UnitChain, Guid? JobId, Guid? PlaceId, int DirectReports);
+/// <summary>What a role's rule can look at for one person today (B-177): their unit and every unit above it, job, place, team size; the name says who.</summary>
+public sealed record RoleFactDto(Guid EmployeeId, string Name, IReadOnlyList<Guid> UnitChain, Guid? JobId, Guid? PlaceId, int DirectReports);
 
 public sealed record RoleTargetsRequest(IReadOnlyList<Guid> Ids);
 
-/// <summary>Of the ids asked about, the tenant's departments (units of the Department type), units, jobs and places.</summary>
-public sealed record RoleTargetsDto(IReadOnlyList<Guid> Departments, IReadOnlyList<Guid> Units, IReadOnlyList<Guid> Jobs, IReadOnlyList<Guid> Places);
+/// <summary>Of the ids asked about, the tenant's units, jobs and places.</summary>
+public sealed record RoleTargetsDto(IReadOnlyList<Guid> Units, IReadOnlyList<Guid> Jobs, IReadOnlyList<Guid> Places);
 
 public interface IRoleFactsService
 {
@@ -52,6 +52,11 @@ public sealed class RoleFactsService(CoreHRDbContext dbContext) : IRoleFactsServ
 
         var parents = await ParentsAsync(day, cancellationToken);
 
+        var names = await dbContext.Employees.AsNoTracking()
+            .Where(employee => activeSet.Contains(employee.Id))
+            .Select(employee => new { employee.Id, Name = ((employee.PreferredName ?? employee.FirstName) + " " + employee.LastName).Trim() })
+            .ToDictionaryAsync(employee => employee.Id, employee => employee.Name, cancellationToken);
+
         var reports = (await dbContext.ManagerRelationships.AsNoTracking()
                 .Where(relationship => relationship.Type == ReportingRelationshipType.PrimaryManager
                     && relationship.EffectiveFrom <= at
@@ -67,6 +72,7 @@ public sealed class RoleFactsService(CoreHRDbContext dbContext) : IRoleFactsServ
             var assignment = assignments.GetValueOrDefault(employeeId);
             return new RoleFactDto(
                 employeeId,
+                names.GetValueOrDefault(employeeId) ?? string.Empty,
                 assignment is null ? [] : Chain(assignment.OrgUnitId, parents),
                 assignment?.JobId,
                 assignment?.PlaceId,
@@ -82,14 +88,13 @@ public sealed class RoleFactsService(CoreHRDbContext dbContext) : IRoleFactsServ
             .Where(state => asked.Contains(state.OrgUnitId)
                 && state.EffectiveFrom <= day
                 && (state.EffectiveTo == null || day < state.EffectiveTo))
-            .Select(state => new { state.OrgUnitId, state.OrganizationalUnitTypeId })
+            .Select(state => state.OrgUnitId)
             .ToListAsync(cancellationToken);
         var jobs = await dbContext.Jobs.AsNoTracking().Where(job => asked.Contains(job.Id)).Select(job => job.Id).ToListAsync(cancellationToken);
         var places = await dbContext.Places.AsNoTracking().Where(place => asked.Contains(place.Id)).Select(place => place.Id).ToListAsync(cancellationToken);
 
         return new RoleTargetsDto(
-            units.Where(unit => unit.OrganizationalUnitTypeId == OrganizationalUnitTypeCatalog.DepartmentId).Select(unit => unit.OrgUnitId).Distinct().ToList(),
-            units.Select(unit => unit.OrgUnitId).Distinct().ToList(),
+            units.Distinct().ToList(),
             jobs,
             places);
     }

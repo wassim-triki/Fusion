@@ -24,7 +24,8 @@ import {
   cn,
 } from "@repo/ds";
 import { AlertTriangle, ArrowRight, CalendarClock, Check, ChevronsUpDown, Plus, Search, Trash2, UploadCloud, X } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { formatDate } from "@repo/ds/lib/dates";
+import { toast } from "@repo/ds/toast";
 import {
   translateOrganizationError,
   type OrganizationalUnitTypeDto,
@@ -339,17 +340,7 @@ export function RootEstablishment({
         code: code.trim(),
         effectiveDate,
       });
-      toast.success(
-        effectiveDate === today
-          ? t("root.created")
-          : t("root.scheduled"),
-        {
-          description:
-            effectiveDate === today
-              ? t("root.createdDescription")
-              : t("root.scheduledDescription", { date: effectiveDate }),
-        }
-      );
+      toast.success(effectiveDate === today ? t("root.created") : t("root.scheduled", { date: formatDate(effectiveDate) }));
       onCreated(created.id, effectiveDate);
     } catch {
       /* mutation owns the error state */
@@ -435,7 +426,7 @@ export function RootEstablishment({
           today={today}
         />
         <FormError error={mutations.createRoot.error} />
-        <Button writes
+        <Button pending={mutations.createRoot.isLoading} writes
           type="submit"
           className="w-full"
           disabled={
@@ -653,7 +644,7 @@ export function UnitFormPanel({
           <Button type="button" variant="outline" onClick={onClose}>
             {t("unitForm.cancel")}
           </Button>
-          <Button writes
+          <Button pending={mutation.isLoading} writes
             form="organization-unit-form"
             type="submit"
             disabled={
@@ -731,7 +722,7 @@ export function CreateTypeDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("types.cancel")}
           </Button>
-          <Button writes
+          <Button pending={mutations.createType.isLoading} writes
             form="create-unit-type"
             type="submit"
             disabled={!name.trim() || mutations.createType.isLoading}
@@ -828,7 +819,7 @@ export function ManageTypesPanel({
                     </div>
                     {editing === type.id ? (
                       <>
-                        <Button writes
+                        <Button pending={mutations.renameType.isLoading} writes
                           size="sm"
                           disabled={
                             mutations.renameType.isLoading || !name.trim()
@@ -869,7 +860,7 @@ export function ManageTypesPanel({
                         >
                           {t("types.rename")}
                         </Button>
-                        <Button writes
+                        <Button pending={mutations.deleteType.isLoading} writes
                           size="icon-sm"
                           variant="ghost"
                           disabled={mutations.deleteType.isLoading}
@@ -1060,7 +1051,7 @@ export function MoveReviewDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("move.cancel")}
           </Button>
-          <Button writes
+          <Button pending={mutations.moveUnit.isLoading} writes
             onClick={() => void submit()}
             disabled={resolving || invalid || mutations.moveUnit.isLoading}
           >
@@ -1173,7 +1164,7 @@ export function InactivateDialog({
             {blocked ? t("inactivate.close") : t("inactivate.cancel")}
           </Button>
           {!blocked ? (
-            <Button writes
+            <Button pending={mutations.inactivateUnit.isLoading} writes
               variant="destructive"
               onClick={() => void submit()}
               disabled={!dateModel || mutations.inactivateUnit.isLoading}
@@ -1397,7 +1388,7 @@ export function CorrectionPanel({
           <Button variant="outline" onClick={onClose}>
             {t("correction.cancel")}
           </Button>
-          <Button writes
+          <Button pending={saving} writes
             form="correct-state"
             type="submit"
             disabled={

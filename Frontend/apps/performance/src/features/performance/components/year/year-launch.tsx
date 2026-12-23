@@ -10,8 +10,8 @@ import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
 import { Rocket, UserMinus, UserPlus } from "@repo/ds/icons";
 import { usePhotos } from "@repo/api/query";
 import { divisionsOf, isGap, isIn, ruledOutBy, useRuleLabel, type Units, type WhoIsIn } from "./year-whos-in";
-import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 import { dayMonth } from "./year-words";
+import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 
 /** A company goal written while setting up the year; `key` keeps a card's identity while it is edited. */
 export type GoalRow = SetupCompanyGoalInput & { key: number };
@@ -263,8 +263,8 @@ function HoldToLaunch({ disabled, launched, pending, label, title, people, onLau
   const shown = launched || pending ? 1 : progress;
 
   return (
-    <div className="mt-3.5 flex items-center gap-6" data-tour={YEAR_SETUP_SPOTS.launch}>
-      <button type="button" disabled={disabled} aria-label={label} title={t("holdTip")}
+    <div className="mt-3.5 flex items-center gap-6">
+      <button type="button" data-tour={YEAR_SETUP_SPOTS.launch} disabled={disabled} aria-label={label} title={t("holdTip")}
         onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
         onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); start(); } }}
         onKeyUp={(e) => { if (e.key === "Enter" || e.key === " ") stop(); }}

@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useLocale, useTranslations } from "next-intl";
 import type { PerformanceReviewDto, ReviewItemAssessmentDto, ReviewYearItemDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Button, buttonVariants } from "@repo/ds/components/ui/button";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
+import { Spinner } from "@repo/ds/components/ui/spinner";
 import { Textarea } from "@repo/ds/components/ui/textarea";
-import { Check, ChevronDown, Info, Measurement, Sparkles, X } from "@repo/ds/icons";
-import { AsyncButton, KindMark, Said, Section, StateWord, type Kind } from "@repo/ds/shell";
+import { Check, ChevronDown, Info, Pencil, Sparkles, X } from "@repo/ds/icons";
+import { AsyncButton, KIND_ICON, KIND_TEXT, Said, Section, StateWord, type Kind } from "@repo/ds/shell";
 import { PersonInitials } from "@repo/performance-ui";
 import { useReviewActions, useReviewsApi, useReviewYear, useReviewYearPicks } from "../../api/use-review-work";
 import { useWorkspaceContext } from "../../api/use-workspace";
 import { reportPerformanceFailure } from "../../api/performance-failure";
-import { dayMonth } from "../year/year-words";
+import { dayMonth, firstName } from "../year/year-words";
 import { GradeChange, gradeOf, names, useMeasureWords, useReviewDraftForm } from "./review-form";
 import { ProgressRing } from "./review-parts";
 
@@ -58,14 +59,19 @@ export function SelfReview({ record }: { record: PerformanceReviewDto }) {
     ? { ...d, words: { ...d.words, [entry.id]: next } }
     : { ...d, answers: { ...d.answers, [entry.id]: next } });
 
-  const [open, setOpen] = useState<string | null>(() => (readOnly ? null : entries.find((entry) => !written(entry))?.id ?? null));
+  // Every row starts closed: the page is read first, then its reader picks where to write.
+  const [open, setOpen] = useState<string | null>(null);
   const [bring, setBring] = useState<string | null>(null);
   useEffect(() => {
     if (!bring) return;
-    const el = document.getElementById(bring);
-    const box = el?.getBoundingClientRect();
-    if (el && box && (box.top < 80 || box.top > window.innerHeight - 160)) el.scrollIntoView({ block: "start", behavior: "smooth" });
-    setBring(null);
+    // Once the rows have finished opening and closing, so it lands where the row stays.
+    const timer = setTimeout(() => {
+      const el = document.getElementById(bring);
+      const box = el?.getBoundingClientRect();
+      if (el && box && (box.top < 80 || box.top > window.innerHeight - 160)) el.scrollIntoView({ block: "start", behavior: "smooth" });
+      setBring(null);
+    }, REVEAL);
+    return () => clearTimeout(timer);
   }, [bring]);
   const openEntry = (id: string | null) => { setOpen(id); if (id) setBring(`entry-${id}`); };
 
@@ -93,7 +99,6 @@ export function SelfReview({ record }: { record: PerformanceReviewDto }) {
     .catch((error) => reportPerformanceFailure(error, t("couldntTakeBack")));
 
   const yearItems = useMemo(() => year.data ?? [], [year.data]);
-  const byKey = useMemo(() => new Map(yearItems.map((item) => [item.key, item])), [yearItems]);
   const sentAt = record.selfAssessment?.submittedAt ?? null;
   const due = record.schedule?.selfAssessmentDue ?? record.dueDate;
   const left = due ? Math.round((new Date(`${due.slice(0, 10)}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000) : null;
@@ -108,7 +113,7 @@ export function SelfReview({ record }: { record: PerformanceReviewDto }) {
     <EntryRow key={entry.id} entry={entry} words={words(entry)} open={open === entry.id} readOnly={readOnly}
       onToggle={() => setOpen(open === entry.id ? null : entry.id)}>
       <Desk record={record} entry={entry} words={words(entry)} onWords={(next) => setWords(entry, next)}
-        beside={besideOf(entry, picks.data, picks.isLoading, yearItems, byKey)} rest={yearItems} loading={year.isLoading || picks.isLoading}
+        about={aboutOf(entry, picks.data, yearItems)} rest={yearItems} loading={year.isLoading || (entry.kind === "Question" && picks.isLoading)}
         grade={entry.goal ? form.draft.grades[entry.id] ?? null : null}
         onGrade={(grade) => form.change((d) => ({ ...d, grades: { ...d.grades, [entry.id]: grade } }))}
         last={!entries.some((other) => other.id !== entry.id && !written(other))} ready={ready} onNext={() => next(entry.id)} />
@@ -138,7 +143,7 @@ export function SelfReview({ record }: { record: PerformanceReviewDto }) {
       {goalEntries.length ? <Section title={t("yourGoals")}>{goalEntries.map(renderEntry)}</Section> : null}
       {questionEntries.length ? <Section title={t("inYourWords")}>{questionEntries.map(renderEntry)}</Section> : null}
       {competencies.length ? (
-        <Section id="how-you-worked" title={t("howYouWorked")}>
+        <Section id="how-you-worked" title={t(readOnly ? "howYouWorked" : "rateSkills")}>
           <Ratings record={record} items={competencies} readOnly={readOnly} value={(id) => form.draft.ratings[id] ?? null}
             onPick={(id, value) => form.change((d) => ({ ...d, ratings: { ...d.ratings, [id]: value } }))} />
         </Section>
@@ -149,7 +154,7 @@ export function SelfReview({ record }: { record: PerformanceReviewDto }) {
       </Section>
 
       {readOnly ? null : (
-        <div role="status" className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-surface bg-popover px-6 py-4 shadow-overlay">
+        <div role="status" data-bottom-bar className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-surface bg-popover px-6 py-4 shadow-overlay max-2xl:pe-14">
           <p className="type-section-title text-foreground">
             {ready ? t("readyFor", { name: reviewer })
               : unanswered.length && ratingsLeft ? t("leftBoth", { questions: unanswered.length, ratings: ratingsLeft })
@@ -167,13 +172,36 @@ export function SelfReview({ record }: { record: PerformanceReviewDto }) {
   );
 }
 
-/** What sits beside an entry: the server's picks, else (no AI, nothing matched) the latest things people said. */
-export function besideOf(entry: Entry, picks: { kind: string; id: string; keys: string[] }[] | undefined, loading: boolean,
-  items: readonly ReviewYearItemDto[], byKey: Map<string, ReviewYearItemDto>): ReviewYearItemDto[] {
-  if (loading) return [];
-  const picked = (picks?.find((pick) => pick.id === entry.id)?.keys ?? []).map((key) => byKey.get(key)).filter((item): item is ReviewYearItemDto => Boolean(item));
-  if (picked.length || entry.kind === "Goal") return picked.slice(0, BESIDE);
-  return items.filter((item) => item.kind === "praise" || item.kind === "feedback").slice(0, BESIDE);
+type Picks = { kind: string; id: string; keys: string[] }[] | undefined;
+
+/**
+ * What the year holds about an entry. A goal's is known at once: what people said about it, then its own update. A
+ * question's is the server's picks, which can take a moment.
+ */
+export function aboutOf(entry: Entry, picks: Picks, items: readonly ReviewYearItemDto[]): ReviewYearItemDto[] {
+  if (entry.kind === "Goal") {
+    const said = items.filter((item) => (item.kind === "feedback" || item.kind === "praise") && item.title === entry.title);
+    const own = items.filter((item) => item.key === `objective:${entry.id.replaceAll("-", "")}` && item.body);
+    return [...said, ...own].slice(0, BESIDE);
+  }
+  const keys = picks?.find((pick) => pick.id === entry.id)?.keys ?? [];
+  return keys.map((key) => items.find((item) => item.key === key)).filter((item): item is ReviewYearItemDto => Boolean(item)).slice(0, BESIDE);
+}
+
+/** The pair of cards beside an entry: what's about it, then what people said lately and the 1:1s for the places left. */
+function pairOf(about: readonly ReviewYearItemDto[], items: readonly ReviewYearItemDto[]): ReviewYearItemDto[] {
+  const said = items.filter((item) => item.kind === "praise" || item.kind === "feedback");
+  const talked = items.filter((item) => item.kind === "one-on-one");
+  return once([...about, ...said, ...talked]).slice(0, BESIDE);
+}
+
+/** The same words said twice in the year show once, where they come first. */
+function once(items: readonly ReviewYearItemDto[]): ReviewYearItemDto[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const words = item.body?.trim() || item.key;
+    return seen.has(words) ? false : (seen.add(words), true);
+  });
 }
 
 /** One goal or question: its title, her words under it once written, Write or Edit; open, the desk under it. */
@@ -187,53 +215,69 @@ export function EntryRow({ entry, words, open, readOnly, onToggle, children }: {
 }) {
   const t = useTranslations("reviews.Self");
   const goal = entry.goal;
-  const share = goal ? Math.round(gradeOf(goal, "self") * 100) : null;
+  const grade = goal ? gradeOf(goal, "self") : 0;
   const said = words.text.trim();
-  const risky = goal?.status === "AtRisk" || goal?.status === "OffTrack";
+  const title = readOnly ? entry.title : (
+    // The whole row opens it; the button is the title so its name is what she reads.
+    <button type="button" aria-expanded={open} onClick={onToggle}
+      className="text-start outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-ring">
+      {entry.title}
+    </button>
+  );
   return (
     <article id={`entry-${entry.id}`} className="scroll-mt-24 border-t border-border first:border-t-0">
       <div className={cn("relative grid items-center gap-x-5 py-4", goal ? "grid-cols-[56px_minmax(0,1fr)_auto]" : "grid-cols-[24px_minmax(0,1fr)_auto]")}>
-        {goal ? <ProgressRing value={share} size={56} tone={risky ? "warning" : "success"} /> : (
+        {goal ? <GoalRing goal={goal} grade={grade} /> : (
           <span aria-hidden className={cn("grid size-6 place-items-center rounded-full", said ? "bg-success text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]")}>
             {said ? <Check className="size-3.5" /> : null}
           </span>
         )}
         <div className="grid min-w-0 gap-2.5">
-          <h3 className="type-subsection-title text-foreground">
-            {readOnly ? entry.title : (
-              // The whole row opens it; the button is the title so its name is what she reads.
-              <button type="button" aria-expanded={open} onClick={onToggle}
-                className="text-start outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-ring hover:underline hover:underline-offset-4">
-                {entry.title}
-              </button>
-            )}
-          </h3>
-          {goal && !open ? <GoalChips goal={goal} /> : null}
-          {said && !open ? <WordsBlock text={said} clamp /> : null}
+          {goal ? <GoalGlance goal={goal} grade={grade} title={title} />
+            : <h3 className="type-subsection-title text-foreground">{title}</h3>}
           {readOnly && !said && entry.kind === "Question" ? <p className="type-body text-muted-foreground">{t("leftEmpty")}</p> : null}
         </div>
-        {readOnly || open ? <span /> : (
-          <span aria-hidden className={cn(buttonVariants({ variant: "outline" }), "pointer-events-none")}>{said ? t("edit") : t("write")}</span>
+        {readOnly ? <span /> : (
+          <span aria-hidden className={cn(buttonVariants({ variant: open ? "ghost" : "outline" }), "pointer-events-none min-w-[82px]")}>
+            {open ? null : <Pencil data-icon="inline-start" aria-hidden />}{open ? t("close") : said ? t("edit") : t("write")}
+          </span>
         )}
+        {said && !open ? <div className="col-span-2 col-start-2 mt-2.5"><WordsBlock text={said} clamp /></div> : null}
       </div>
-      {open && !readOnly ? children : null}
+      <Reveal open={open && !readOnly}>{children}</Reveal>
     </article>
   );
 }
 
-/** A goal at a glance: its state, how far its measure got, and its weight in the plan. */
-export function GoalChips({ goal }: { goal: ReviewItemAssessmentDto }) {
+/** How far the goal got: a ring, or a full mark once it's all there. */
+export function GoalRing({ goal, grade }: { goal: ReviewItemAssessmentDto; grade: number }) {
+  const t = useTranslations("reviews.ProgressRing");
+  const share = Math.round(grade * 100);
+  if (share >= 100)
+    return (
+      <span role="img" aria-label={t("progress", { share })} className="grid size-14 shrink-0 place-items-center rounded-full bg-success text-white dark:text-black">
+        <Check aria-hidden className="size-7" />
+      </span>
+    );
+  return <ProgressRing value={share} size={56} tone={goal.status === "AtRisk" || goal.status === "OffTrack" ? "warning" : "success"} />;
+}
+
+/** A goal at a glance: its title and how far its measure got (when the ring doesn't say it already), then its state and its weight in the plan, lined up down the list. */
+export function GoalGlance({ goal, grade, title }: { goal: ReviewItemAssessmentDto; grade: number; title: ReactNode }) {
   const t = useTranslations("reviews.Form");
   const tStatus = useTranslations("reviews.Form.status");
   const measure = useMeasureWords();
-  const tone = goal.status === "OnTrack" ? "ok" : goal.status === "AtRisk" ? "warn" : goal.status === "OffTrack" ? "bad" : "muted";
+  const done = grade >= 1;
+  const tone = done || goal.status === "OnTrack" ? "ok" : goal.status === "AtRisk" ? "warn" : goal.status === "OffTrack" ? "bad" : "muted";
+  const counted = goal.measurement?.method === "WeightedMilestones" || goal.measurement?.method === "NumericTarget";
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {goal.status ? <StateWord tone={tone}>{tStatus(goal.status)}</StateWord> : null}
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-inlay px-2.5 py-1 type-meta text-foreground">
-        <Measurement aria-hidden className="size-3.5 text-muted-foreground" />{measure(goal)}
-      </span>
-      {goal.weight ? <span className="rounded-full bg-inlay px-2.5 py-1 type-meta text-foreground">{t("weight", { weight: goal.weight })}</span> : null}
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="grid min-w-56 flex-1 gap-1">
+        <h3 className="font-editorial text-[18px] leading-snug text-foreground">{title}</h3>
+        {counted ? <p className="type-body text-foreground">{measure(goal)}</p> : null}
+      </div>
+      <span className="flex w-24 items-center">{done ? <span className="text-[13px] font-semibold text-success">{t("done")}</span> : goal.status ? <StateWord tone={tone}>{tStatus(goal.status)}</StateWord> : null}</span>
+      <span className="w-28 type-label tabular-nums text-foreground">{goal.weight ? t("weight", { weight: goal.weight }) : null}</span>
     </div>
   );
 }
@@ -241,7 +285,7 @@ export function GoalChips({ goal }: { goal: ReviewItemAssessmentDto }) {
 /** Someone's words under a goal or a question: on a soft inlay, in the serif, with their face when it isn't the reader's own. */
 export function WordsBlock({ text, person, clamp }: { text: string; person?: { name: string; id: string }; clamp?: boolean }) {
   return (
-    <div className="flex max-w-[78ch] items-start gap-3 rounded-control bg-inlay px-4 py-3">
+    <div className="flex items-start gap-3 rounded-control bg-inlay px-4 py-3">
       {person ? <PersonInitials name={person.name} id={person.id} size="xs" className="mt-0.5 size-6 shrink-0" /> : null}
       <Said className={cn("min-w-0", clamp && "line-clamp-4")}>{text}</Said>
     </div>
@@ -249,12 +293,13 @@ export function WordsBlock({ text, person, clamp }: { text: string; person?: { n
 }
 
 /** The open entry: her words on the left, what her year says about it on the right, ticked to draft from. */
-export function Desk({ record, entry, words, onWords, beside, rest, loading, grade, onGrade, last, ready, onNext, fromLabel }: {
+export function Desk({ record, entry, words, onWords, about, rest, loading, grade, onGrade, last, ready, onNext, theirs = false }: {
   record: PerformanceReviewDto;
   entry: Entry;
   words: Words;
   onWords: (next: Words) => void;
-  beside: ReviewYearItemDto[];
+  /** What the year holds about this entry; a draft with nothing ticked is written from these. */
+  about: ReviewYearItemDto[];
   rest: readonly ReviewYearItemDto[];
   loading: boolean;
   grade: { grade: number; reason: string } | null;
@@ -262,13 +307,12 @@ export function Desk({ record, entry, words, onWords, beside, rest, loading, gra
   last: boolean;
   ready: boolean;
   onNext: () => void;
-  /** "From your year" / "From Yasmine's year". */
-  fromLabel?: string;
+  /** The manager writing about someone else. */
+  theirs?: boolean;
 }) {
   const t = useTranslations("reviews.Self");
   const reviews = useReviewsApi();
   const context = useWorkspaceContext();
-  const measure = useMeasureWords();
   const ai = context.data?.capabilities.aiReviewDrafts === true;
   const [ticked, setTicked] = useState<string[]>([]);
   const [more, setMore] = useState(false);
@@ -279,16 +323,19 @@ export function Desk({ record, entry, words, onWords, beside, rest, loading, gra
 
   const drafted = words.citations.length > 0;
   const empty = !words.text.trim();
+  const beside = loading ? [] : pairOf(about, rest);
   const shown = new Set(beside.map((item) => item.key));
-  const others = rest.filter((item) => !shown.has(item.key) && item.kind !== "evidence");
+  const others = once([...beside, ...rest]).filter((item) => !shown.has(item.key) && item.kind !== "evidence");
+  // One list: the cards about this come first, and the rest follow them when asked for.
+  const cards = more ? [...beside, ...others] : beside;
   const toggle = (key: string) => setTicked((keys) => keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]);
 
   const draft = async () => {
     setDrafting(true);
     setMissed(null);
     try {
-      const from = ticked.length ? ticked : beside.map((item) => item.key);
-      const result = await reviews.draft(record.id, entry.kind, entry.id, from.length ? from : undefined);
+      const keys = ticked.length ? ticked : about.map((item) => item.key);
+      const result = await reviews.draft(record.id, entry.kind, entry.id, keys.length ? keys : undefined);
       if (result.outcome === "Abstained" || result.sentences.length === 0) { setMissed("abstained"); return; }
       const citations = result.sentences.map((s) => ({ text: s.text.trim(), key: s.sources[0]?.key ?? "" })).filter((c) => c.key);
       onWords({ text: citations.map((c) => c.text).join(" "), citations });
@@ -304,101 +351,120 @@ export function Desk({ record, entry, words, onWords, beside, rest, loading, gra
         : ticked.length === 2 ? t("draftFromBoth") : t("draftFromThese", { count: ticked.length });
 
   return (
-    <div className="grid gap-6 pb-7 duration-200 animate-in fade-in-0 slide-in-from-top-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:ps-[76px]">
-      <div className="grid content-start gap-3">
-        {entry.goal ? (
-          <GoalFacts goal={entry.goal} measure={measure(entry.goal)} grade={grade} onGrade={onGrade} />
-        ) : null}
+    <div className={cn("grid gap-5 pb-7", entry.goal ? "lg:ps-[76px]" : "lg:ps-11")}>
+      <div className="grid gap-3" aria-label={t("pick")} role="group">
+        <div className="flex min-h-8 items-center justify-between gap-4">
+          <h4 className="type-label font-semibold text-foreground">{t("pick")}</h4>
+          {!loading && others.length ? (
+            <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)}
+              className="inline-flex items-center gap-1.5 rounded-control type-control-strong text-primary-ink outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {more ? t("less") : t("more", { count: others.length })}
+              <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200", more && "rotate-180")} />
+            </button>
+          ) : null}
+        </div>
+        {loading ? (
+          <div className="grid gap-3 sm:grid-cols-2"><Skeleton className="h-28 rounded-inset" /><Skeleton className="h-28 rounded-inset" /></div>
+        ) : cards.length ? (
+          // Many cards scroll together in their own height, so the place to write stays in view.
+          <div className={cn("-m-1 p-1 transition-[height] duration-300 ease-out [interpolate-size:allow-keywords]", cards.length > 6 ? "h-[420px] overflow-y-auto" : "h-auto overflow-hidden")}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {cards.map((item) => <YearPick key={item.key} item={item} selfId={record.subjectEmployeeId} selfName={record.subjectDisplayName} theirs={theirs} on={ticked.includes(item.key)} onToggle={() => toggle(item.key)} />)}
+            </div>
+          </div>
+        ) : <p className="type-body text-foreground">{t("nothingAbout")}</p>}
+      </div>
+
+      {/* One place to write: the words, then what can be done with them along its foot. */}
+      <div className="grid rounded-surface border border-input bg-field transition-colors focus-within:border-foreground/40">
         {drafting ? (
-          <div role="status" aria-label={t("drafting")} className="grid min-h-[236px] content-start gap-3 rounded-surface bg-inlay px-5 py-5">
-            <span className="inline-flex items-center gap-1.5 type-meta-strong text-[var(--identity-4)]"><Sparkles aria-hidden className="size-3.5" />{t("drafting")}</span>
+          <div role="status" aria-label={t("drafting")} className="grid min-h-36 content-start gap-3 px-5 py-5">
             <Skeleton className="h-4 w-11/12" /><Skeleton className="h-4 w-10/12" /><Skeleton className="h-4 w-6/12" />
           </div>
         ) : (
-          <Textarea ref={field} aria-label={entry.title} placeholder={t("placeholder")} value={words.text}
-            className="min-h-[236px] resize-none rounded-surface px-5 py-4 type-body [field-sizing:content]"
+          <Textarea ref={field} aria-label={entry.title} placeholder={entry.goal ? t("placeholderGoal") : t("placeholder")} value={words.text} voice="narrative"
+            className={cn("min-h-36 resize-none border-0 bg-transparent px-5 py-4 focus-visible:ring-0", drafted && "duration-500 animate-in fade-in-0")}
             onChange={(event) => onWords({ text: event.target.value, citations: [] })} />
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            {ai && (empty || drafted) ? (
-              <Button variant="outline" disabled={drafting} onClick={() => void draft()}>
-                <Sparkles aria-hidden className="size-4 text-[var(--identity-4)]" />{missed === "failed" ? t("tryAgain") : draftLabel}
-              </Button>
-            ) : null}
-            {missed ? <span role="status" className="type-body text-muted-foreground">{missed === "failed" ? t("couldntDraft") : t("tooLittle")}</span> : null}
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+          {ai && (empty || drafted) ? (
+            <Button variant="ai" disabled={drafting} onClick={() => void draft()}>
+              {drafting ? <Spinner data-icon="inline-start" aria-hidden /> : <Sparkles data-icon="inline-start" aria-hidden />}{drafting ? t("drafting") : missed === "failed" ? t("tryAgain") : draftLabel}
+            </Button>
+          ) : null}
+          {missed ? <span role="status" className="type-body text-foreground">{missed === "failed" ? t("couldntDraft") : t("tooLittle")}</span> : null}
+          <div className="ms-auto flex items-center gap-2">
+            {entry.goal ? <GradeChange item={entry.goal} value={grade} onChange={onGrade} /> : null}
+            <Button variant={ready || empty ? "outline" : "default"} onClick={onNext}>{last ? t("done") : t("next")}</Button>
           </div>
-          <Button variant={ready ? "outline" : "default"} onClick={onNext}>{last ? t("done") : t("next")}</Button>
         </div>
       </div>
-
-      <div className="grid content-start gap-1.5" aria-label={fromLabel ?? t("fromYourYear")} role="group">
-        <h4 className="px-3 type-label text-foreground">{fromLabel ?? t("fromYourYear")}</h4>
-        {loading ? (
-          <div className="grid gap-2 px-3 pt-1"><Skeleton className="h-20 w-full rounded-surface" /><Skeleton className="h-20 w-full rounded-surface" /></div>
-        ) : (
-          <>
-            {beside.map((item) => <YearPick key={item.key} item={item} on={ticked.includes(item.key)} onToggle={() => toggle(item.key)} />)}
-            {beside.length === 0 && !more ? <p className="px-3 py-2 type-body text-muted-foreground">{t("nothingAbout")}</p> : null}
-            {more ? (
-              <div className="grid max-h-[420px] gap-1.5 overflow-y-auto">
-                {others.map((item) => <YearPick key={item.key} item={item} on={ticked.includes(item.key)} onToggle={() => toggle(item.key)} />)}
-              </div>
-            ) : null}
-            {others.length ? (
-              <button type="button" onClick={() => setMore((m) => !m)}
-                className="inline-flex items-center gap-1.5 justify-self-start rounded-control px-3 py-2 type-control-strong text-primary-ink hover:bg-inlay">
-                {more ? t("less") : t("more", { count: others.length })}
-                <ChevronDown aria-hidden className={cn("size-4 transition-transform", more && "rotate-180")} />
-              </button>
-            ) : null}
-          </>
-        )}
-      </div>
     </div>
   );
 }
 
-/** The goal's facts inside the open goal: its measure, its state, and the grade changed by hand with a reason (D-38). */
-function GoalFacts({ goal, measure, grade, onGrade }: {
-  goal: ReviewItemAssessmentDto;
-  measure: string;
-  grade: { grade: number; reason: string } | null;
-  onGrade: (next: { grade: number; reason: string } | null) => void;
-}) {
-  const tStatus = useTranslations("reviews.Form.status");
-  const tone = goal.status === "OnTrack" ? "ok" : goal.status === "AtRisk" ? "warn" : goal.status === "OffTrack" ? "bad" : "muted";
+/** How long a row takes to open or close, in ms. */
+export const REVEAL = 260;
+
+/** Opens its content downwards and closes it back up, keeping it on screen until it's closed. */
+function Reveal({ open, children }: { open: boolean; children: ReactNode }) {
+  const [there, setThere] = useState(open);
+  const [wide, setWide] = useState(open);
+  const last = useRef(children);
+  if (open) last.current = children;
+  useEffect(() => {
+    if (open) {
+      setThere(true);
+      // The closed height has to be painted once for the opening to move from it.
+      let second = 0;
+      const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setWide(true)); });
+      return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+    }
+    setWide(false);
+    const timer = setTimeout(() => setThere(false), REVEAL);
+    return () => clearTimeout(timer);
+  }, [open]);
+  if (!open && !there) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span className="type-body text-foreground">{measure}</span>
-      {goal.status ? <StateWord tone={tone}>{tStatus(goal.status)}</StateWord> : null}
-      <GradeChange item={goal} value={grade} onChange={onGrade} className="ms-auto" />
+    <div inert={!open} style={{ transitionDuration: `${REVEAL}ms` }}
+      className={cn("grid transition-[grid-template-rows,opacity] ease-out", wide && open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+      {/* The clip leaves room for the focus rings at its edges. */}
+      <div className="-mx-1 min-h-0 overflow-hidden px-1">{open ? children : last.current}</div>
     </div>
   );
 }
 
-/** One thing from her year as a pick: its kind's mark, who and when, the words, and a tick. */
-function YearPick({ item, on, onToggle }: { item: ReviewYearItemDto; on: boolean; onToggle: () => void }) {
+/** One thing from her year as a card to pick: who said it and when, their words, and a tick. */
+function YearPick({ item, selfId, selfName, theirs, on, onToggle }: { item: ReviewYearItemDto; selfId: string; selfName: string; /** Read by the manager: the updates are the other person's. */ theirs: boolean; on: boolean; onToggle: () => void }) {
   const t = useTranslations("reviews.Self.from");
   const locale = useLocale();
   const day = dayMonth(item.at, locale);
-  const head = item.kind === "praise" || item.kind === "feedback" || item.kind === "peer" ? t("person", { who: item.who ?? "", day })
-    : item.kind === "objective" ? t("you", { day })
-      : item.kind === "one-on-one" ? t("oneOnOne", { day })
-        : item.kind === "private-note" ? t("note", { day }) : t("file", { day });
-  const words = item.body?.trim() || item.title;
+  const mine = item.kind === "objective" || item.kind === "evidence";
+  // What it is and whose, in words: nobody should have to guess what a card holds.
+  const who = item.who ?? "";
+  const head = item.kind === "feedback" ? t("feedback", { who, day })
+    : item.kind === "praise" ? t("praise", { who, day })
+      : item.kind === "peer" ? t("peer", { who, day })
+        : item.kind === "objective" ? (theirs ? t("theirUpdate", { who: firstName(selfName), day }) : t("yourUpdate", { day }))
+          : item.kind === "one-on-one" ? t("oneOnOne", { day })
+            : item.kind === "private-note" ? t("note", { day }) : t("file", { day });
+  const said = item.body?.trim();
+  const Icon = KIND_ICON[YEAR_KIND[item.kind] ?? "goal"];
   return (
     // eslint-disable-next-line no-restricted-syntax -- each thing from her year is its own toggle, ticked to draft from
     <button type="button" aria-pressed={on} onClick={onToggle}
-      className={cn("grid grid-cols-[30px_minmax(0,1fr)_22px] items-start gap-x-3 gap-y-1 rounded-surface px-3 py-3 text-start transition-colors",
-        on ? "bg-primary-tint" : "hover:bg-inlay")}>
-      <KindMark kind={YEAR_KIND[item.kind] ?? "goal"} />
-      <span className="type-label leading-[30px] text-foreground">{head}</span>
-      <span aria-hidden className={cn("mt-1 grid size-[22px] place-items-center rounded-detail",
-        on ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]")}>
-        {on ? <Check className="size-3.5" /> : null}
+      className={cn("grid content-start gap-2.5 rounded-inset bg-inlay p-4 text-start outline-none transition-shadow duration-150 focus-visible:ring-2 focus-visible:ring-ring",
+        on && "shadow-[inset_0_0_0_2px_var(--primary)]")}>
+      <span className="flex items-center gap-2.5">
+        {item.who || mine ? <PersonInitials name={item.who ?? selfName} id={item.who ? item.whoId : selfId} size="sm" className="shrink-0" />
+          : <Icon aria-hidden className={cn("m-1.5 size-5 shrink-0", KIND_TEXT[YEAR_KIND[item.kind] ?? "goal"])} />}
+        <span className="min-w-0 flex-1 truncate type-label text-foreground">{head}</span>
+        <span aria-hidden className={cn("grid size-[22px] shrink-0 place-items-center rounded-full transition-colors duration-150",
+          on ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--input)]")}>
+          {on ? <Check className="size-3.5" /> : null}
+        </span>
       </span>
-      {words ? <Said as="span" className="col-start-2 col-end-4 line-clamp-4">{words}</Said> : null}
+      {said ? <Said as="span" className="line-clamp-3">{said}</Said> : item.title ? <span className="type-body text-foreground">{item.title}</span> : null}
     </button>
   );
 }
@@ -469,17 +535,16 @@ export function Ratings({ record, items, readOnly, value, onPick, theirs }: {
   );
 }
 
-/** Her year overall: the scale's levels as one row of large choices, the picked level's meaning under it. */
+/** Her year overall: the scale's levels as one row of large choices; a level's meaning shows on hover. */
 export function Overall({ record, readOnly, value, onPick, theirs }: { record: PerformanceReviewDto; readOnly: boolean; value: number | null; onPick: (value: number) => void; theirs?: number | null }) {
   const t = useTranslations("reviews.Self");
-  const meaning = record.ratingScale.find((level) => level.value === value)?.description;
   return (
     <div className="grid gap-3">
       {/* eslint-disable-next-line no-restricted-syntax -- the rating scale keeps its own picker (DESIGN: choices whose options carry meaning) */}
       <div role="radiogroup" aria-label={t("yourYearOverall")} className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))]">
         {record.ratingScale.map((level) => (
           // eslint-disable-next-line no-restricted-syntax -- the rating scale keeps its own picker (DESIGN: choices whose options carry meaning)
-          <button key={level.value} type="button" role="radio" aria-checked={value === level.value} disabled={readOnly} onClick={() => onPick(level.value)}
+          <button key={level.value} type="button" role="radio" aria-checked={value === level.value} disabled={readOnly} title={level.description ?? undefined} onClick={() => onPick(level.value)}
             className={cn("relative min-h-16 rounded-control px-2 py-2 text-center type-control-strong transition-colors disabled:cursor-default",
               value === level.value ? "bg-primary text-primary-foreground" : "bg-inlay text-foreground enabled:hover:shadow-[inset_0_0_0_1.5px_var(--border)]")}>
             {level.label}
@@ -487,7 +552,6 @@ export function Overall({ record, readOnly, value, onPick, theirs }: { record: P
           </button>
         ))}
       </div>
-      {meaning ? <p className="type-body text-muted-foreground first-letter:uppercase">{meaning}</p> : null}
     </div>
   );
 }

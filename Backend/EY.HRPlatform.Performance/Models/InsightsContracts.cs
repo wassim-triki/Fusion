@@ -67,9 +67,9 @@ public sealed record InsightsEndDto(string? StrongLabel, IReadOnlyList<InsightsR
     public IReadOnlyList<InsightsRatedDto> Rated { get; init; } = [];
 }
 
-/// <summary>A released result: the level, who reviewed (the manager in the year), the department, time at the company, and the manager's own rating when calibration changed it.</summary>
+/// <summary>A released result: the level, who reviewed (the manager in the year), the department, time at the company, the manager's own rating when calibration changed it, and whether HR checked the rating in calibration and kept it.</summary>
 public sealed record InsightsRatedDto(Guid EmployeeId, string Name, int Level, Guid? ManagerId, string? ManagerName, string Department, string? Bucket,
-    int? CalibratedFrom);
+    int? CalibratedFrom, bool KeptInCalibration);
 
 /// <summary>A team's goal under a company goal: who owns it, which team, and how its owner says it is going (null: no update yet).</summary>
 public sealed record InsightsTeamDto(Guid OwnerId, string? OwnerName, string Name, ObjectiveStatus? Status);

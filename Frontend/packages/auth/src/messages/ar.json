@@ -1,7 +1,13 @@
 {
   "auth": {
     "invitation": {
-      "loading": "جارٍ تحميل الدعوة"
+      "loading": "جارٍ تحميل الدعوة",
+      "team": {
+        "manager": "مديرك",
+        "beside": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}} في فريق {name}",
+        "besideNoName": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}} في فريقك",
+        "reports": "{count, plural, one {شخص واحد يتبعك} two {شخصان يتبعانك} few {# أشخاص يتبعونك} many {# شخصًا يتبعونك} other {# شخص يتبعونك}}"
+      }
     },
     "signIn": {
       "title": "تسجيل الدخول",
@@ -359,21 +365,20 @@
       "next": "التالي: {step}",
       "hide": "إخفاء الإعداد",
       "done": "تم",
-      "allDone": "اكتمل كل شيء",
       "steps": {
-        "company": "شعارك ولونك",
+        "company": "علامتك",
         "organization": "مؤسستك وموظفوك",
         "invite": "ادعُ موظفيك",
-        "roles": "من يفعل ماذا",
-        "performance": "سنتك الأولى"
+        "roles": "الأدوار"
       },
       "actions": {
         "company": "اجعلها لك",
         "organization": "أدخلهم",
         "invite": "ادعُ الموظفين",
-        "roles": "اختر الأدوار",
-        "performance": "أعدّ السنة"
-      }
+        "roles": "اختر الأدوار"
+      },
+      "ready": "{company} جاهزة",
+      "home": "العودة إلى الرئيسية"
     },
     "assistant": {
       "title": "Ask Fusion",
@@ -585,10 +590,11 @@
         "insights": "التحليلات",
         "settings": "الإعدادات",
         "goals": "الأهداف",
+        "yearSetup": "إعداد السنة",
         "oneOnOnes": "اللقاءات الفردية",
         "feedback": "الملاحظات",
         "reviews": "التقييمات",
-        "performanceTeam": "سنة فريقك"
+        "around": "جولة في Fusion"
       }
     },
     "help": {
@@ -604,7 +610,73 @@
       "none": "لا توجد جولات لصفحاتك بعد.",
       "startOver": "ابدأ جولاتي من جديد",
       "startedOver": "تبدأ جولاتك من جديد",
-      "offerTours": "اقتراح الجولات في الصفحات الجديدة"
+      "offerTours": "اقتراح الجولات في الصفحات الجديدة",
+      "fusion": "Fusion"
+    },
+    "brandStudio": {
+      "notSaved": "لم تُحفظ هويتك. حاول مرة أخرى.",
+      "leave": "المغادرة دون حفظ؟ ستُفقد تغييرات الهوية.",
+      "logo": "الشعار",
+      "upload": "رفع",
+      "replace": "استبدال",
+      "remove": "إزالة",
+      "name": "اسم الشركة",
+      "nameTooShort": "حرفان على الأقل",
+      "welcomeLine": "جملة الترحيب",
+      "welcomeLinePlaceholder": "سعداء برؤيتك.",
+      "color": "اللون",
+      "language": "اللغة الافتراضية",
+      "previewInsights": "التحليلات",
+      "previewSignIn": "تسجيل الدخول",
+      "previewEmail": "بريد الدعوة",
+      "save": "حفظ التغييرات",
+      "saving": "جارٍ الحفظ…",
+      "discard": "تجاهل",
+      "unsaved": "تغييرات غير محفوظة",
+      "placeIt": "ضعه",
+      "previewWelcome": "الترحيب",
+      "customize": "خصّصها",
+      "message": "رسالة الترحيب",
+      "messagePlaceholder": "أول ما يقرؤه كل شخص جديد: ما فائدة Fusion هنا، ومن أين يبدأ.",
+      "sidebar": "الشريط الجانبي",
+      "sidebarGraphite": "رمادي",
+      "sidebarTinted": "ملوّن قليلًا",
+      "sidebarFilled": "لونك",
+      "cover": "الغلاف",
+      "coverNone": "غلاف Fusion",
+      "coverBand": "لون",
+      "coverPhoto": "صورة",
+      "patternDots": "نقاط",
+      "patternLines": "خطوط",
+      "patternWaves": "أمواج",
+      "layoutBeside": "بجانبه",
+      "layoutBehind": "فوقه",
+      "coverUpload": "رفع صورة",
+      "coverReplace": "استبدال",
+      "coverHint": "JPEG أو PNG",
+      "coverNeeded": "ارفع صورة أو اختر غلافًا آخر",
+      "coverNotRead": "هذا الملف ليس صورة JPEG أو PNG",
+      "signInHeadline": "عنوان تسجيل الدخول",
+      "joinHeading": "عنوان صفحة الدعوة",
+      "sender": "اسم المرسل",
+      "emailHeader": "أعلى البريد",
+      "headerLeft": "الشعار على الجانب",
+      "headerCenter": "في الوسط",
+      "headerBand": "شريط ملوّن",
+      "invitationSubject": "الموضوع",
+      "invitationHeading": "العنوان",
+      "invitationIntro": "الرسالة",
+      "invitationButton": "الزر",
+      "footer": "التذييل",
+      "resetWording": "كلمات Fusion",
+      "screens": "الشاشات",
+      "done": "تم",
+      "coverForm": "النموذج",
+      "tokenFirst": "الاسم الأول",
+      "tokenCompany": "الشركة",
+      "footerPlaceholder": "عنوانك أو جهة للمساعدة",
+      "signInPage": "تسجيل الدخول",
+      "joinPage": "الانضمام"
     }
   }
 }

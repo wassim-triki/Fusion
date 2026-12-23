@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using EY.HRPlatform.CoreHR.Domain.Entities;
+using EY.HRPlatform.CoreHR.Features.People;
 using EY.HRPlatform.CoreHR.Features.TenantSettings.Dtos;
 using EY.HRPlatform.CoreHR.Features.TenantSettings.Services;
 using EY.HRPlatform.CoreHR.Infrastructure.Persistence;
@@ -19,7 +20,33 @@ public sealed class CoreNotificationDefaultsService(CoreHRDbContext db, ITenantC
     public const string Summary = "Your manager, your job, your team";
 
     public async Task<NotificationDefaultsDto> GetAsync(CancellationToken cancellationToken)
-        => ToDto(await db.NotificationDefaults.AsNoTracking().FirstOrDefaultAsync(cancellationToken));
+        => await WithTurnedOffAsync(ToDto(await db.NotificationDefaults.AsNoTracking().FirstOrDefaultAsync(cancellationToken)), cancellationToken);
+
+    /// <summary>Adds, per group, how many people turned its email off and the first few of them (B-808).</summary>
+    private async Task<NotificationDefaultsDto> WithTurnedOffAsync(NotificationDefaultsDto dto, CancellationToken cancellationToken)
+    {
+        var choices = await db.NotificationPreferences.AsNoTracking().Where(p => p.EmailOff.Count > 0)
+            .Select(p => new { p.RecipientEmployeeId, p.EmailOff }).ToListAsync(cancellationToken);
+        if (choices.Count == 0) return dto;
+        const int shown = 4;
+        var ids = dto.Groups.SelectMany(group => choices.Where(c => c.EmailOff.Contains(group.Key)).Take(shown).Select(c => c.RecipientEmployeeId))
+            .Distinct().ToList();
+        var people = (await db.Employees.AsNoTracking().Where(e => ids.Contains(e.Id))
+                .Select(e => new { e.Id, e.DisplayName, e.StableEmployeeKey, e.PhotoKey }).ToListAsync(cancellationToken))
+            .ToDictionary(e => e.Id, e => new NotificationPersonDto(e.DisplayName, EmployeePhotos.UrlFor(e.StableEmployeeKey, e.PhotoKey)));
+        return dto with
+        {
+            Groups = dto.Groups.Select(group =>
+            {
+                var off = choices.Where(c => c.EmailOff.Contains(group.Key)).ToList();
+                return group with
+                {
+                    TurnedOff = off.Count,
+                    TurnedOffPeople = off.Where(c => people.ContainsKey(c.RecipientEmployeeId)).Take(shown).Select(c => people[c.RecipientEmployeeId]).ToList(),
+                };
+            }).ToList(),
+        };
+    }
 
     public async Task<(NotificationDefaultsDto? Value, PreferencesRefusal Refusal)> UpdateAsync(UpdateNotificationDefaultsRequest request,
         ClaimsPrincipal actor, CancellationToken cancellationToken)
@@ -62,7 +89,7 @@ public sealed class CoreNotificationDefaultsService(CoreHRDbContext db, ITenantC
             // Another save won the race (version or the one-row-per-tenant index).
             return (null, PreferencesRefusal.Changed);
         }
-        return (ToDto(defaults), PreferencesRefusal.None);
+        return (await WithTurnedOffAsync(ToDto(defaults), cancellationToken), PreferencesRefusal.None);
     }
 
     private static NotificationDefaultsDto ToDto(CoreNotificationDefaults? defaults)

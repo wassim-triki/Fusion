@@ -10,8 +10,7 @@ namespace EY.HRPlatform.SharedKernel.Ai;
 /// JSON schema of the only answer the module accepts. What the input and answer mean stays with the module.
 /// </summary>
 public sealed record GroqStructuredRequest(
-    string ApiKey,
-    string Model,
+    AiProviderOptions Provider,
     string Instructions,
     object Input,
     string SchemaName,
@@ -46,9 +45,9 @@ public sealed record AiStructuredResult(
 }
 
 /// <summary>
-/// Groq chat-completions transport shared by every module: strict <c>json_schema</c> output, provider
+/// Chat-completions transport shared by every module, for any OpenAI-style provider (Gemini, Groq): strict <c>json_schema</c> output, provider
 /// status mapped to <see cref="AiFailureCategory"/>, Retry-After honoured. Exactly one call; retries,
-/// budgets and timeouts belong to the caller. Never logs or returns prompt, input or response text.
+/// budgets and timeouts belong to <see cref="AiProviders"/>. Never logs or returns prompt, input or response text.
 /// </summary>
 public static class GroqStructuredTransport
 {
@@ -65,7 +64,7 @@ public static class GroqStructuredTransport
         messages ??= AiSafeMessages.Default;
         var body = new Dictionary<string, object?>
         {
-            ["model"] = request.Model,
+            ["model"] = request.Provider.Model,
             ["messages"] = new object[]
             {
                 new { role = "system", content = request.Instructions },
@@ -88,11 +87,11 @@ public static class GroqStructuredTransport
         };
         if (request.ReasoningEffort is not null) body["reasoning_effort"] = request.ReasoningEffort;
 
-        using var message = new HttpRequestMessage(HttpMethod.Post, "chat/completions")
+        using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(AiEndpoints.BaseAddress(request.Provider.Endpoint), "chat/completions"))
         {
             Content = JsonContent.Create(body),
         };
-        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.ApiKey.Trim());
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.Provider.ApiKey!.Trim());
         using var response = await httpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
             throw FailureFor(response, messages);

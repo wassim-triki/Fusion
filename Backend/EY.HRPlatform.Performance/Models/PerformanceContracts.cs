@@ -695,6 +695,7 @@ public sealed record GoalsOverviewDto(
 public sealed record AlignedPlanObjectiveDto(
     Guid ObjectiveId,
     string Title,
+    Guid OwnerId,
     string? OwnerName,
     PlanLifecycleState PlanState,
     decimal? Progress);

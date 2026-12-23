@@ -65,9 +65,6 @@
   },
   "Workspace": {
     "reviews": "Reviews",
-    "noReviewYetIn": "No review yet in",
-    "thisCycle": "this year",
-    "reviewsYouWrite": "Reviews you write",
     "yourTeam": "Your team"
   },
   "OwnReviewCard": {
@@ -89,7 +86,8 @@
     "questions": "Questions",
     "peersAsked": "Peers asked",
     "yourReview": "Your review",
-    "nobodyAsked": "{reviewerName} can add colleagues"
+    "nobodyAsked": "{reviewerName} can add colleagues",
+    "hasWrittenYourReview": "{reviewerName} has written your review"
   },
   "SectionTile": {
     "of": "of {total}"
@@ -118,77 +116,28 @@
     "writeReview": "Write review",
     "openSReview": "Open {subjectDisplayName}'s review",
     "selfIn": "In {day}",
-    "selfNotIn": "Not in, due {day}",
     "selfDue": "Due {day}",
     "peers": "{answered} of {total}",
     "peersDeclined": "{answered} of {total}, {declined} declined",
-    "onceItsIn": "Once it's in",
     "writingSaved": "Writing, saved {day}",
     "sent": "Sent, {label}",
     "sentChanged": "Sent, {label}, now {final}",
     "sentPlain": "Sent",
     "continue": "Continue",
-    "nudge": "Nudge",
-    "nudged": "Reminded today",
-    "couldntNudge": "The nudge couldn't be sent.",
     "open": "Open"
   },
   "SessionLead": {
-    "toLookAt": "{count, plural, one {# review to look at} other {# reviews to look at}}",
-    "lookAtThem": "Look at them"
-  },
-  "RunningRoundCard": {
-    "launched": "Launched",
-    "selfAndPeersClose": "Self and peers close",
-    "selfAssessmentsClose": "Self-reviews close",
-    "managerReviewsClose": "Manager reviews close",
-    "calibration": "Calibration",
-    "whenManagerReviewsAreIn": "When manager reviews are in",
-    "cycleEnds": "Year ends",
-    "runningLaunched": "Running · launched {dayLabel}",
-    "person": "person",
-    "people": "people",
-    "calibrationOn": "· calibration on",
-    "openRound": "Open round",
-    "selfAssessments": "Self-reviews",
-    "stillOpen": "{open} still open",
-    "peerInput": "Peer input",
-    "managerReviews": "Manager reviews",
-    "readyToWrite": "{readyToWrite} ready to write",
-    "released": "Released",
-    "roundTimeline": "Round timeline",
-    "runningRound": "Running round",
-    "declined": "{count} declined",
-    "afterCalibration": "After calibration",
-    "afterManagerReviews": "After manager reviews"
-  },
-  "FirstRoundCard": {
-    "eyebrow": "Your next step",
-    "headline": "Set up <em>{year}</em>'s review round",
-    "inYear": "In the year",
-    "approved": "Approved plans",
-    "yearEnds": "Year ends"
-  },
-  "RoundList": {
-    "rounds": "{value} rounds",
-    "person": "person",
-    "people": "people",
-    "components": "· {components} components",
-    "releasedAcknowledged": "{released} released, {acknowledged} acknowledged",
-    "selfAssessments": "Self-reviews {round}%",
-    "managerReviews": "Manager reviews",
-    "running": "Running",
-    "draft": "Draft",
-    "closed": "Closed {formatDate}"
+    "toLookAt": "{count, plural, one {# rating to check} other {# ratings to check}}",
+    "lookAtThem": "Check them"
   },
   "OwnCompact": {
     "yourOwnReview": "Your own review",
-    "reviewsYou": "{reviewerName} reviews you",
-    "selfAssessmentDue": "Self-review due {selfAssessmentDue}",
     "released": "Released",
-    "withYourReviewer": "With your reviewer",
     "start": "Start",
-    "open": "Open"
+    "open": "Open",
+    "yourSelfReview": "Your self-review",
+    "forReviewer": "For {name}, due {day}",
+    "isWriting": "{name} is writing it"
   },
   "AskedOfYou": {
     "askedOfYou": "Asked of you",
@@ -210,21 +159,14 @@
   },
   "RoundPage": {
     "loadingTheRound": "Loading the round",
-    "reviews": "Reviews",
     "describe": {
       "draft": "{cycle} · saved as you go",
-      "active": "{count, plural, one {Launched {day} for # person, {period}} other {Launched {day} for # people, {period}}}",
       "released": "{period} · released {day}"
-    },
-    "exportResults": "Export results"
+    }
   },
   "RoundBadge": {
-    "running": "Running",
     "draft": "Draft",
     "closed": "Closed"
-  },
-  "RunningActions": {
-    "calibration": "Calibration"
   },
   "MoveDueDates": {
     "dueDatesMovedEveryoneAffected": "Due dates moved. Everyone affected was told.",
@@ -242,23 +184,6 @@
       "peerInput": "Peer input",
       "managerAssessment": "Manager assessment"
     }
-  },
-  "RoundRunning": {
-    "roundActivity": "Round activity",
-    "configurationFrozenAtLaunch": "Configuration, frozen at launch"
-  },
-  "Activity": {
-    "noActivityYet": "No activity yet."
-  },
-  "FrozenConfiguration": {
-    "frozenConfiguration": "Frozen configuration",
-    "objectiveRatings": "Goal ratings",
-    "questions": "{length} questions",
-    "self": "Self",
-    "peers": "Peers",
-    "competencies": "{count, plural, one {# competency} other {# competencies}}",
-    "potential": "Potential",
-    "calibration": "Calibration"
   },
   "RoundClosed": {
     "released": "Released",
@@ -422,7 +347,6 @@
     }
   },
   "headline": {
-    "running": "{count, plural, one {{cycle} · # round running} other {{cycle} · # rounds running}}",
     "selfDue": "{round} · your self-review is due {day}"
   },
   "steps": {
@@ -471,6 +395,9 @@
   "Form": {
     "milestonesDone": "{done} of {count} milestones done",
     "valueOfTarget": "{value} of {target} {unit}",
+    "fromTo": "From {from} to {value} {unit}",
+    "fromToAiming": "From {from} to {value} {unit}, aiming for {target}",
+    "stillAt": "Still at {value} {unit}, aiming for {target}",
     "percent": "{value}% done",
     "couldntSave": "Your changes couldn't be saved.",
     "done": "Done",
@@ -517,6 +444,7 @@
     "weight": "{weight}% of the plan"
   },
   "Review": {
+    "peersIn": "{answered} of {count, plural, one {# colleague} other {# colleagues}} answered",
     "recent": "{name}'s review",
     "loading": "Loading the review",
     "unavailable": "This review isn't available",
@@ -532,8 +460,8 @@
     "draftedFromYourYear": "AI draft from your year",
     "draftedFromTheirYear": "AI draft from {name}'s year",
     "draftsWhenSelfIsIn": "AI drafts this when {name}'s self-review is in",
-    "howYouWorked": "How you worked",
-    "howTheyWorked": "How {name} worked",
+    "howYouWorked": "Your skills",
+    "howTheyWorked": "{name}'s skills",
     "yourYearOverall": "Your year overall",
     "overall": "Overall",
     "lastYearFrom": "Last year, from {name}: {label}",
@@ -584,7 +512,7 @@
     "expectedAt": "What {level} asks",
     "nextLevelAsks": "The next level, {level}",
     "goalsFrom": "Each grade is the share of the goal's target reached",
-    "inYourWords": "In your words",
+    "inYourWords": "Questions about your year",
     "wordsOnGoal": "Your words on {goal}",
     "questionsFrom": "Asked by HR in {round}",
     "competenciesFromJob": "Set by HR for {job}",
@@ -604,7 +532,7 @@
     "dueSaved": "Due {day}{saved, select, saved {, saved just now} saving {, saving} other {}}",
     "sendToCalibration": "Send to calibration",
     "look": {
-      "label": "Calibration will look at this one:",
+      "label": "HR will check this rating: ",
       "ratesHigh": "you rate higher than most managers, {manager} against {everyone}",
       "ratesLow": "you rate lower than most managers, {manager} against {everyone}",
       "moved": "{name} moved two levels or more since {cycle}, when the result was {label}",
@@ -614,7 +542,6 @@
   },
   "Letter": {
     "from": "From {name}, released {day}",
-    "title": "Your {round}",
     "couldntDownload": "The copy couldn't be downloaded.",
     "download": "Download",
     "overallFrom": "Overall, from {name}",
@@ -622,19 +549,17 @@
     "yourGoals": "Your goals",
     "youSaid": "You said",
     "gradeChanged": "{name} changed the grade: {reason}",
-    "howYouWorked": "How you worked",
-    "you": "You",
+    "howYouWorked": "Your skills",
     "fromYourPeers": "From your peers",
-    "onAgenda": "On your 1:1 agenda for {day}",
-    "talkItOver": "Talk it over in our 1:1",
+    "onAgenda": "Your review is on the agenda",
+    "talkItOver": "Talk about this review",
     "couldntTalk": "No 1:1 with {name} is planned yet.",
     "seesWhenRead": "{name} sees when you've read it",
-    "acknowledged": "Acknowledged; {name} told",
     "couldntAcknowledge": "It couldn't be acknowledged.",
     "acknowledge": "Acknowledge",
-    "acknowledgedOn": "Acknowledged {day}",
+    "acknowledgedOn": "{name} knows you read it on {day}",
     "editComment": "Edit your comment",
-    "addComment": "Add a comment for {name}",
+    "addComment": "Add a comment",
     "commentFor": "A comment for {name}",
     "cancel": "Cancel",
     "commentSent": "{name} can read your comment",
@@ -645,7 +570,31 @@
     "youSaidLevel": "You said {level}",
     "allAnswers": "All {count} answers",
     "fewerAnswers": "Fewer answers",
-    "yourWords": "What you wrote"
+    "yourWords": "What you wrote",
+    "yourYear": "Your year",
+    "you": "You",
+    "saidOn": "{name}, {day}",
+    "goalsAgreed": "{count, plural, one {One goal} other {# goals}} for the year, agreed.",
+    "bothAgree": "You and {name} agree",
+    "playYear": "Play my year",
+    "stop": "Stop",
+    "earlier": "Earlier",
+    "later": "Later",
+    "youSaidSame": "You said the same",
+    "youSaidLess": "You said {level}. {name} sees more in you.",
+    "milestonesSince": "All {count} milestones done since {month}",
+    "reachedIn": "Reached in {month}",
+    "upFrom": "Up from {value}% in {month}",
+    "whatsNext": "What's next for you",
+    "reviewerSeesYou": "Where {name} sees you grow",
+    "youAskedFor": "You asked for it",
+    "makeGoal": "Make it a goal",
+    "goalAdded": "Added to your growth goals",
+    "agendaAdded": "It's on the agenda of your next 1:1 with {name}",
+    "readSent": "{name} knows you've read it",
+    "inGrowthGoals": "In your growth goals",
+    "couldntAddGoal": "The goal couldn't be added.",
+    "nextOneOnOne": "Your next 1:1 with {name}"
   },
   "Handover": {
     "openingOnHome": "Opening on Home"
@@ -658,14 +607,26 @@
   "RoundDue": {
     "roundDue": "{round}, due {day}"
   },
-  "WriteHeadline": {
-    "label": "Reviews to write",
-    "ready": "<em>{count}</em> ready to write",
-    "sent": "{count} sent",
-    "waiting": "{count, plural, one {# waiting on a self-review} other {# waiting on self-reviews}}",
-    "nothing": "No reviews to write",
-    "write": "Write {name}'s",
-    "continue": "Continue {name}'s"
+  "NextReview": {
+    "title": "{name}'s review",
+    "selfIn": "The self-review is in",
+    "ready": "Ready to write",
+    "started": "You've started it",
+    "write": "Write",
+    "continue": "Continue",
+    "allSent": "All your reviews are sent",
+    "nothingYet": "Nothing to write yet"
+  },
+  "WaitingFor": {
+    "title": "Waiting for {count, plural, one {# self-review} other {# self-reviews}}",
+    "due": "Due {day}",
+    "wasDue": "It was due {day}",
+    "remindAll": "Remind all {count}",
+    "remindOne": "Remind {name}",
+    "isReminded": "Reminded",
+    "remindedOne": "{name} is reminded",
+    "remindedAll": "{count, plural, one {# person is} other {# people are}} reminded",
+    "couldntRemind": "Couldn't send the reminder"
   },
   "Self": {
     "title": "Your self-review",
@@ -680,8 +641,9 @@
     "saved": "Saved",
     "notSaved": "Not saved",
     "yourGoals": "Your goals",
-    "inYourWords": "In your words",
-    "howYouWorked": "How you worked",
+    "inYourWords": "Questions about your year",
+    "rateSkills": "Rate your skills",
+    "howYouWorked": "Your skills",
     "yourYearOverall": "Your year overall",
     "lastYear": "Last year {name} gave you {label}",
     "readyFor": "Ready for {name}",
@@ -699,6 +661,8 @@
     "write": "Write",
     "drafting": "Drafting from your year",
     "placeholder": "Your words",
+    "placeholderGoal": "How did it go?",
+    "close": "Close",
     "draftAgain": "Draft again",
     "draftForMe": "Draft it for me",
     "draftFromThisOne": "Draft from this one",
@@ -710,19 +674,28 @@
     "tooLittle": "Too little in your year to draft this one",
     "done": "Done",
     "next": "Next",
-    "fromYourYear": "From your year",
-    "nothingAbout": "Nothing in your year is about this yet",
-    "less": "Fewer",
-    "more": "More from your year ({count})",
+    "pick": "Pick what to mention",
+    "nothingAbout": "No feedback or updates about this yet",
+    "less": "Show fewer",
+    "more": "Show {count} more",
     "whatItAsks": "What {skill} asks",
     "expectedAt": "Expected at {level}:",
     "from": {
-      "person": "{who}, {day}",
-      "you": "You, {day}",
-      "oneOnOne": "1:1, {day}",
-      "note": "Your note, {day}",
+      "feedback": "Feedback from {who}, {day}",
+      "praise": "Praise from {who}, {day}",
+      "peer": "Peer input from {who}, {day}",
+      "yourUpdate": "Your update, {day}",
+      "theirUpdate": "{who}'s update, {day}",
+      "oneOnOne": "1:1 notes, {day}",
+      "note": "Your private note, {day}",
       "file": "A file, {day}"
     }
+  },
+  "NotOpenYet": {
+    "title": "Reviews haven't opened yet",
+    "yearEnds": "{year} ends on {day}",
+    "seeGoals": "See your goals",
+    "nothingForYou": "You have no reviews to write"
   },
   "SelfStart": {
     "title": "Your self-review",
@@ -737,15 +710,16 @@
   "Manager": {
     "goals": "Goals",
     "forTheYear": "{grade} for the year",
-    "inTheirWords": "In {name}'s words",
+    "inTheirWords": "{name}'s answers",
     "notInYet": "{name}'s self-review isn't in yet",
     "remind": "Remind {name}",
     "reminded": "{name} is reminded",
     "couldntRemind": "Couldn't send the reminder",
-    "yourWords": "Your words",
-    "theirWords": "{name}'s words",
-    "fromTheirYear": "From {name}'s year",
-    "howTheyWorked": "How {name} worked",
+    "yourWords": "Questions about {name}",
+    "theirWords": "{name}'s answers",
+    "theirPick": "{name}'s own pick",
+    "rateSkills": "Rate {name}'s skills",
+    "howTheyWorked": "{name}'s skills",
     "overall": "{name}'s year overall",
     "lastYear": "Last year: {label}",
     "potential": "{name}'s potential",
@@ -757,5 +731,10 @@
     "submitted": "{name}'s review is submitted",
     "couldntSend": "Couldn't send the review",
     "sentOn": "Sent on {day}"
+  },
+  "ExportResults": {
+    "label": "Export results",
+    "fileName": "results",
+    "failed": "The results couldn't be exported."
   }
 }

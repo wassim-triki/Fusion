@@ -17,7 +17,10 @@ public sealed class CoreChangeNotifications(CoreHRDbContext db, IHttpContextAcce
     /// <summary>Cancellations staged in this unit of work, so an edit's new change can take their place.</summary>
     private readonly List<CoreNotification> cancellations = [];
 
-    public async Task StageAsync(WorkforceChange change, WorkforceChangeDetails details, CancellationToken cancellationToken)
+    /// <summary><paramref name="proposedBy"/> is the manager whose request was approved: they hear "approved" instead, and the
+    /// change shows their face, since it is recorded in their name.</summary>
+    public async Task StageAsync(WorkforceChange change, WorkforceChangeDetails details, CancellationToken cancellationToken,
+        Guid? proposedBy = null)
     {
         var employee = db.Employees.Local.FirstOrDefault(item => item.Id == change.EmployeeId)
             ?? await db.Employees.FirstOrDefaultAsync(item => item.Id == change.EmployeeId, cancellationToken);
@@ -31,9 +34,9 @@ public sealed class CoreChangeNotifications(CoreHRDbContext db, IHttpContextAcce
         var today = DateOnly.FromDateTime(now);
         foreach (var moment in moments)
         {
-            if (moment.RecipientEmployeeId == actorEmployeeId) continue;
+            if (moment.RecipientEmployeeId == actorEmployeeId || moment.RecipientEmployeeId == proposedBy) continue;
             var notification = CoreNotification.For(change.TenantId, moment.RecipientEmployeeId, moment.Kind, change.Id,
-                CoreChangeMoments.Words(moment, CoreMomentTense.Recorded, today, actorName, actorEmployeeId), now);
+                CoreChangeMoments.Words(moment, CoreMomentTense.Recorded, today, actorName, proposedBy ?? actorEmployeeId), now);
             if (db.Notifications.Local.Any(item => item.DedupeKey == notification.DedupeKey)) continue;
             db.Notifications.Add(notification);
         }
@@ -50,7 +53,7 @@ public sealed class CoreChangeNotifications(CoreHRDbContext db, IHttpContextAcce
     }
 
     /// <summary>
-    /// Tells the person's manager today that they go on leave, or that their leave changed or ends early
+    /// Tells the person and their manager today that they go on leave, or that their leave changed or ends early
     /// (<paramref name="occasion"/>), with its type. Neither whoever set it nor <paramref name="proposedBy"/> (a manager whose
     /// request was approved) hears it.
     /// </summary>
@@ -58,23 +61,51 @@ public sealed class CoreChangeNotifications(CoreHRDbContext db, IHttpContextAcce
     {
         var now = DateTime.UtcNow;
         var today = DateOnly.FromDateTime(now);
+        var actorEmployeeId = http?.HttpContext?.User.GetEmployeeId();
+        foreach (var moment in await LeaveMomentsAsync(change, occasion, today, cancellationToken))
+        {
+            if (moment.RecipientEmployeeId == actorEmployeeId || moment.RecipientEmployeeId == proposedBy) continue;
+            db.Notifications.Add(CoreNotification.For(change.TenantId, moment.RecipientEmployeeId, moment.Kind, change.Id,
+                CoreChangeMoments.Words(moment, CoreMomentTense.Recorded, today, ChangeSupport.ActorName(change.UpdatedBy ?? change.CreatedBy), proposedBy ?? actorEmployeeId),
+                now, occasion is null ? null : now.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+    }
+
+    private async Task<IReadOnlyList<CoreChangeMoment>> LeaveMomentsAsync(WorkforceChange change, string? occasion, DateOnly today, CancellationToken cancellationToken)
+    {
         var at = WorkforceChangeService.At(today);
         var managerId = await db.ManagerRelationships.AsNoTracking()
             .Where(line => line.SubjectEmployeeId == change.EmployeeId && line.Type == ReportingRelationshipType.PrimaryManager
                 && line.EffectiveFrom <= at && (line.EffectiveTo == null || at < line.EffectiveTo))
             .Select(line => (Guid?)line.ManagerEmployeeId)
             .FirstOrDefaultAsync(cancellationToken);
-        var actorEmployeeId = http?.HttpContext?.User.GetEmployeeId();
-        if (managerId is not { } recipient || recipient == actorEmployeeId || recipient == proposedBy || recipient == change.EmployeeId)
-            return;
         var employee = await db.Employees.AsNoTracking().FirstAsync(item => item.Id == change.EmployeeId, cancellationToken);
-        var details = WorkforceChangeService.ReadDetails(change);
         var back = LeaveReader.Back(change.LastDay, await LeaveReader.WorkWeekAsync(db, cancellationToken));
-        var moment = new CoreChangeMoment(recipient, CoreNotificationKind.TeamLeave, change.EffectiveDate,
-            [WorkforceChangeService.Ref(employee)], Summary: details.LeaveType, Back: back, Occasion: occasion);
-        db.Notifications.Add(CoreNotification.For(change.TenantId, recipient, CoreNotificationKind.TeamLeave, change.Id,
-            CoreChangeMoments.Words(moment, CoreMomentTense.Recorded, today, ChangeSupport.ActorName(change.UpdatedBy ?? change.CreatedBy), actorEmployeeId),
-            now, occasion is null ? null : now.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        var toPerson = new CoreChangeMoment(change.EmployeeId, CoreNotificationKind.YourLeave, change.EffectiveDate,
+            [WorkforceChangeService.Ref(employee)], Summary: WorkforceChangeService.ReadDetails(change).LeaveType, Back: back, Occasion: occasion);
+        return managerId is { } manager && manager != change.EmployeeId
+            ? [toPerson, toPerson with { RecipientEmployeeId = manager, Kind = CoreNotificationKind.TeamLeave }]
+            : [toPerson];
+    }
+
+    /// <summary>
+    /// What the change would have told those who never heard it because it was theirs (they recorded it, or asked for it and
+    /// heard "approved" instead): when someone else cancels it, they hear that. Built, never stored.
+    /// </summary>
+    private async Task<IEnumerable<CoreNotification>> UntoldAsync(WorkforceChange change, IReadOnlyList<CoreNotification> told, DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var employee = await db.Employees.AsNoTracking().FirstOrDefaultAsync(item => item.Id == change.EmployeeId, cancellationToken);
+        if (employee is null) return [];
+        var today = DateOnly.FromDateTime(now);
+        var details = WorkforceChangeService.ReadDetails(change);
+        var moments = change.Kind == WorkforceChangeKind.Leave
+            ? await LeaveMomentsAsync(change, null, today, cancellationToken)
+            : CoreChangeMoments.Of(change, details, WorkforceChangeService.Ref(employee),
+                await CoreChangeMoments.TeamStayingAsync(db, change, details, cancellationToken));
+        return moments.Where(moment => told.All(item => item.RecipientEmployeeId != moment.RecipientEmployeeId))
+            .Select(moment => CoreNotification.For(change.TenantId, moment.RecipientEmployeeId, moment.Kind, change.Id,
+                CoreChangeMoments.Words(moment, CoreMomentTense.Recorded, today), now));
     }
 
     /// <summary>
@@ -94,6 +125,7 @@ public sealed class CoreChangeNotifications(CoreHRDbContext db, IHttpContextAcce
         var actorEmployeeId = http?.HttpContext?.User.GetEmployeeId();
         var actorName = ChangeSupport.ActorName(actor);
         var now = DateTime.UtcNow;
+        told.AddRange((await UntoldAsync(change, told, now, cancellationToken)).ToList());
         foreach (var item in told)
         {
             if (item.RecipientEmployeeId == actorEmployeeId) continue;

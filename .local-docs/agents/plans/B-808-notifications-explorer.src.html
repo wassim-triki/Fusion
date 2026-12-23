@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notifications, redesigned</title>
+<meta name="claude:search" content="A design explorer for an HR product's notifications: the bell's inbox in two layouts, the pop-up that appears when something arrives, and the personal and company notification settings. Switch between options, people and states (typical, empty, loading, failed), react to praise and approve in place. Looks like a shipped product panel on a soft grey or graphite canvas.">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ededf2,#1a1a21);--card:light-dark(#fff,#23232c);--inlay:light-dark(#f3f3f7,#2b2b35);--pop:light-dark(#fff,#30303b);--field:light-dark(#e9e9ef,#1e1e26);--ink:light-dark(#2e2e38,#f2f2f6);--dim:light-dark(#666675,#aaaab9);--line:light-dark(#e2e2ea,#3a3a47);--co:#2459e0;--coink:light-dark(#1f4fc8,#8fb0ff);--tint:color-mix(in oklab,var(--co) 9%,var(--pop));--ok:light-dark(oklch(.6 .15 160),oklch(.78 .15 162));
+--k-praise:light-dark(oklch(.62 .15 65),oklch(.8 .14 75));--k-feedback:light-dark(oklch(.52 .17 295),oklch(.76 .14 295));--k-ask:light-dark(oklch(.52 .1 190),oklch(.78 .1 190));--k-task:light-dark(oklch(.53 .14 150),oklch(.8 .15 150));--k-goal:light-dark(oklch(.52 .15 255),oklch(.76 .12 255));--k-meeting:light-dark(oklch(.55 .17 345),oklch(.77 .14 345));--k-change:light-dark(oklch(.5 .03 270),oklch(.78 .03 270));--k-time:light-dark(oklch(.62 .15 80),oklch(.8 .15 85));
+--r-applause:light-dark(oklch(.55 .16 255),oklch(.76 .12 255));--r-celebrate:light-dark(oklch(.58 .19 350),oklch(.77 .15 350));--r-insightful:light-dark(oklch(.66 .15 70),oklch(.82 .14 80));--r-thanks:light-dark(oklch(.56 .14 155),oklch(.8 .14 155));
+--serif:"Lora",Georgia,serif;--ease:cubic-bezier(.2,.7,.2,1);--shadow:0 18px 50px -18px rgb(10 10 30 / .35),0 2px 6px -2px rgb(10 10 30 / .12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Geist",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* explorer chrome */
+.bar{position:sticky;top:0;z-index:30;background:light-dark(#2e2e38,#101015);color:#fff;padding:8px max(16px,calc(50vw - 590px));display:flex;gap:4px;align-items:center;overflow-x:auto}
+.bar button{flex:none;padding:10px 14px;border-radius:12px;color:#c6c6d2;font-size:14px}.bar button[aria-current=true]{background:#484856;color:#fff;font-weight:500}
+.wrap{max-width:1212px;margin:auto;padding:24px 16px 70px}
+.pick{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:22px}
+.pick .lb{font-size:12px;color:var(--dim);margin-inline-end:-8px}
+.seg{display:flex;gap:3px;background:light-dark(#dfdfe7,#25252f);padding:4px;border-radius:16px;flex-wrap:wrap}
+.seg button{padding:8px 13px;border-radius:12px;font-weight:500;font-size:13.5px}.seg button[aria-pressed=true]{background:light-dark(#fff,#42424f)}
+.notes{margin-top:30px;border-top:1px solid var(--line);padding-top:16px;font-size:13.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;color:var(--dim)}
+.notes b{color:var(--ink);font-weight:600;display:block;margin-bottom:3px}
+.notes ul{margin:0;padding-inline-start:18px}
+.view[hidden]{display:none}
+/* product bits */
+.face{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;background:var(--inlay);display:block}
+.mk{position:absolute;inset-inline-end:-5px;bottom:-4px;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;box-shadow:0 0 0 2.5px var(--pop);background:var(--k);color:light-dark(#fff,#1a1a21)}
+.mk svg.i{width:12px;height:12px;stroke-width:2}
+.who{position:relative;flex:none;align-self:start}
+.well{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:color-mix(in oklab,var(--k) 16%,var(--pop));color:var(--k);flex:none}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;font-weight:500;font-size:13px;white-space:nowrap;transition:background .2s,transform .1s}
+.btn:active{transform:scale(.97)}
+.go{background:var(--co);color:#fff}.go:hover{background:color-mix(in oklab,var(--co) 88%,#000)}
+.qt{background:var(--pop);box-shadow:inset 0 0 0 1px var(--line),0 1px 0 rgb(0 0 0 / .04)}.qt:hover{background:var(--inlay)}
+.gh{color:var(--dim)}.gh:hover{background:var(--inlay);color:var(--ink)}
+.ib{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--dim)}.ib:hover{background:var(--inlay);color:var(--ink)}
+.said{font-family:var(--serif);font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mseg{display:inline-flex;background:var(--field);border-radius:11px;padding:3px;gap:2px}
+.mseg button{height:26px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:500;color:var(--dim);transition:background .2s,color .2s}
+.mseg button[aria-pressed=true]{background:var(--co);color:#fff}
+.sk{background:linear-gradient(90deg,var(--inlay) 30%,color-mix(in oklab,var(--inlay) 60%,var(--pop)) 50%,var(--inlay) 70%);background-size:300% 100%;animation:sh 1.4s infinite linear;border-radius:8px}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+/* stage */
+.stage{position:relative;border-radius:28px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);min-height:640px;padding:22px;display:grid;justify-items:end;align-content:start;overflow:hidden}
+.topbar{width:100%;display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-bottom:10px}
+.bell{position:relative;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.bell .n{position:absolute;top:-6px;inset-inline-end:-7px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--co);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.me{width:34px;height:34px}
+.ghost{position:absolute;inset:78px 470px 22px 22px;display:grid;gap:16px;align-content:start;opacity:.35}
+.ghost i{display:block;background:var(--card);border-radius:24px}
+/* the panel */
+.panel{width:440px;max-width:100%;background:var(--pop);border-radius:24px;box-shadow:var(--shadow),inset 0 0 0 1px light-dark(transparent,rgb(255 255 255 / .05));display:grid;grid-template-rows:auto minmax(0,1fr);max-height:600px;position:relative;z-index:2;animation:open .28s var(--ease)}
+@keyframes open{from{opacity:0;transform:translateY(-6px) scale(.985)}}
+.ph{display:flex;align-items:center;gap:8px;padding:14px 12px 10px 20px}
+.ph h2{font:500 20px/1.2 var(--serif);margin-inline-end:auto}
+.list{overflow-y:auto;padding:2px 8px 10px;scrollbar-width:thin}
+.grp{display:flex;align-items:baseline;gap:8px;padding:14px 12px 6px;font-size:12.5px;font-weight:600;color:var(--dim)}
+.grp .c{font-weight:500}
+.grp.need{color:var(--ink)}
+.row{display:flex;gap:12px;padding:10px 12px;border-radius:16px;position:relative;transition:background .25s;cursor:pointer}
+.row:hover{background:var(--inlay)}
+.row.un{background:var(--tint)}.row.un:hover{background:color-mix(in oklab,var(--co) 13%,var(--pop))}
+.row .tx{flex:1;display:grid;gap:5px}
+.row .s{color:var(--dim);font-size:13.5px}.row.un .s{color:var(--ink)}
+.row .s b{font-weight:600;color:var(--ink)}
+.row time{font-size:12px;color:var(--dim);white-space:nowrap;padding-top:1px}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.done{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ok);animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(2px)}}
+.rx{display:flex;gap:4px}
+.rx button{height:28px;padding:0 9px;border-radius:9px;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,color .2s,box-shadow .2s}
+.rx button svg.i{width:14px;height:14px;color:var(--r)}
+.rx button:hover{color:var(--ink)}
+.rx button[aria-pressed=true]{background:color-mix(in oklab,var(--r) 16%,var(--pop));color:var(--ink);box-shadow:none}
+.dig{display:flex;gap:12px;padding:10px 12px;border-radius:16px;align-items:center;width:100%}
+.dig:hover{background:var(--inlay)}
+.dig .stk{display:flex;flex:none}.dig .stk img{width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--pop);margin-inline-start:-8px}.dig .stk img:first-child{margin:0}
+.dig .s{flex:1;font-size:13.5px}.dig .s b{font-weight:600}
+.dig .chev{color:var(--dim);transition:transform .25s}.dig[aria-expanded=true] .chev{transform:rotate(90deg)}
+.digkids{margin-inline-start:20px;border-inline-start:1.5px solid var(--line);padding-inline-start:6px;display:grid;animation:fade .25s}
+.digkids .row{padding-block:8px}.digkids .face{width:30px;height:30px}
+.empty{display:grid;justify-items:center;text-align:center;gap:12px;padding:44px 24px 40px}
+.empty .bigbell{width:56px;height:56px;border-radius:18px;background:var(--inlay);display:grid;place-items:center;color:var(--dim)}
+.empty .bigbell svg.i{width:24px;height:24px}
+.empty h3{font:500 18px var(--serif)}
+.empty .will{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+.empty .will span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 10px 5px 6px;border-radius:10px;background:var(--inlay)}
+.empty .will .well{width:22px;height:22px;border-radius:7px}.empty .will .well svg.i{width:12px;height:12px}
+.fail{display:flex;gap:10px;align-items:center;margin:6px 4px 2px;padding:10px 12px;border-radius:14px;background:var(--inlay);font-size:13px}
+.fail span{flex:1}
+/* pop-up */
+.toastzone{position:absolute;inset-inline-end:22px;bottom:22px;display:grid;gap:10px;justify-items:end;z-index:3}
+.toast{width:380px;max-width:calc(100vw - 60px);background:var(--pop);border-radius:20px;box-shadow:var(--shadow),inset 0 0 0 1px light-dark(transparent,rgb(255 255 255 / .05));padding:14px 14px 14px 16px;display:flex;gap:12px;position:relative;overflow:hidden;animation:tin .42s var(--ease)}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.toast .tx{flex:1;display:grid;gap:8px}
+.toast .s{font-size:14px}.toast .s b{font-weight:600}
+.toast .timer{position:absolute;inset-inline:0;bottom:0;height:2.5px;background:var(--line)}
+.toast .timer i{display:block;height:100%;background:color-mix(in oklab,var(--co) 70%,var(--pop));transform-origin:left;animation:tick 6s linear forwards}
+.toast:hover .timer i{animation-play-state:paused}
+@keyframes tick{to{transform:scaleX(0)}}
+.toast .stk{display:flex;flex:none;align-self:start}.toast .stk img{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--pop);margin-inline-start:-10px}.toast .stk img:first-child{margin:0}
+/* settings */
+.set{max-width:780px;margin:auto;display:grid;gap:22px}
+.set h1{font:500 34px/1.1 var(--serif)}
+.mail{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13.5px;margin-top:8px}.mail b{color:var(--ink);font-weight:500}
+.sec{background:var(--card);border-radius:28px;padding:22px 24px 10px}
+.sec>h2{font:500 20px var(--serif);display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sec>h2 small{font:500 12.5px "Geist";color:var(--dim)}
+.topic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.topic .r2{grid-column:1/-1;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.topic .chose{flex:none}
+.sec>h2+.topic{border-top:0}
+.topic .nm{font-weight:600;font-size:14.5px}
+.topic .sample{display:flex;gap:10px;align-items:center;padding:8px 12px 8px 8px;border-radius:14px;background:var(--inlay);font-size:13px;color:var(--dim);width:fit-content;max-width:100%}
+.topic .sample .who .face{width:28px;height:28px}.topic .sample .mk{width:16px;height:16px;border-radius:6px;box-shadow:0 0 0 2px var(--inlay)}.topic .sample .mk svg.i{width:10px;height:10px}
+.topic .sample .well{width:28px;height:28px;border-radius:9px;background:color-mix(in oklab,var(--k) 16%,var(--inlay))}.topic .sample .well svg.i{width:14px;height:14px}
+.topic .sample b{color:var(--ink);font-weight:600}
+.topic .sample span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topic .ch{grid-column:2;grid-row:1;justify-self:end}
+.lockd{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:11px;background:var(--field);font-size:12.5px;font-weight:500;color:var(--dim)}
+.lockd svg.i{width:14px;height:14px}
+.sw{width:40px;height:24px;border-radius:12px;background:light-dark(#cfcfd9,#4a4a58);position:relative;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}
+.sw[aria-checked=true]{background:var(--co)}.sw[aria-checked=true]::after{transform:translateX(16px)}
+.alive{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:center;padding:16px 0 14px}
+.alive .opts{display:grid;gap:14px}
+.alive .op{display:flex;gap:12px;align-items:center}
+.alive .op b{font-weight:600;font-size:14.5px;margin-inline-end:auto}
+.prev{position:relative;height:150px;border-radius:18px;background:var(--bg);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.prev .toast{position:absolute;inset-inline-end:12px;bottom:12px;width:270px;padding:10px 10px 10px 12px;gap:9px;border-radius:16px}
+.prev .toast .s{font-size:12.5px}.prev .toast .face{width:28px;height:28px}.prev .toast .mk{width:16px;height:16px;border-radius:6px}.prev .toast .mk svg.i{width:10px;height:10px}
+.prev .off{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:13px}
+.prev .bell{position:absolute;top:12px;inset-inline-end:12px;width:30px;height:30px}
+.prev .bell.ring svg{animation:ring .7s var(--ease)}
+@keyframes ring{20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+.cmode{display:inline-flex;background:var(--field);border-radius:12px;padding:3px;gap:2px}
+.cmode button{height:30px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--dim);display:inline-flex;gap:6px;align-items:center;transition:background .2s,color .2s}
+.cmode button svg.i{width:14px;height:14px}
+.cmode button[aria-pressed=true]{background:var(--co);color:#fff}
+.chose{font-size:12.5px;color:var(--dim);display:flex;gap:6px;align-items:center}
+.chose .stk{display:flex}.chose .stk img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--card);margin-inline-start:-6px}.chose .stk img:first-child{margin:0}
+@media(max-width:760px){.ghost{display:none}.alive{grid-template-columns:1fr}.topic{grid-template-columns:1fr}.topic .ch{grid-column:1;justify-self:start}}
+</style>
+</head>
+<body>
+<nav class="bar" id="tabs"></nav>
+<main class="wrap">
+  <section class="view" id="v-bell">
+    <div class="pick">
+      <span class="lb">Layout</span><div class="seg" id="p-layout"></div>
+      <span class="lb">As</span><div class="seg" id="p-who"></div>
+      <span class="lb">State</span><div class="seg" id="p-state"></div>
+    </div>
+    <div class="stage" id="bell-stage"></div>
+    <div class="notes">
+      <div><b>What changed from today's bell</b><ul><li>What needs you is a button in the row: Answer, Approve, Mark done, a reaction.</li><li>Your team's praise folds into one line a day; opening it lets you react to each.</li><li>Unread is a soft tint, not a dot on every row. Today, This week, Earlier.</li><li>Unread or all, instead of Core HR / Performance.</li></ul></div>
+      <div><b>A or B</b><ul><li>A puts what waits on you at the top until it's done, then the rest by day.</li><li>B keeps one stream by day; waiting rows carry their buttons where they fall.</li></ul></div>
+      <div><b>Backend</b><ul><li>None for B. A needs each item to say whether it's still waiting (plan not yet approved, request not answered).</li><li>Approve and Answer use the endpoints the pages already call.</li></ul></div>
+    </div>
+  </section>
+  <section class="view" id="v-pop" hidden>
+    <div class="pick"><span class="lb">What arrives</span><div class="seg" id="p-pop"></div><button class="btn qt" id="replay">Play again</button></div>
+    <div class="stage" id="pop-stage" style="min-height:520px"></div>
+    <div class="notes">
+      <div><b>One pop-up, one thing to do</b><ul><li>The person's face with the kind's mark, the sentence, the one action. The thin line runs down six seconds and stops while the pointer is on it.</li><li>Several at once: one pop-up, faces stacked, Show opens the bell.</li></ul></div>
+      <div><b>Fixed on the way</b><ul><li>The photo shows when the person has one (today: initials).</li><li>An anniversary offers Say congrats, the same as Home's card.</li></ul></div>
+    </div>
+  </section>
+  <section class="view" id="v-mine" hidden><div class="set" id="mine"></div>
+    <div class="notes" style="max-width:780px;margin-inline:auto"><div><b>One row per topic</b><ul><li>A real example of what arrives replaces the grey caption.</li><li>Fusion always shows it; the only choice is email too. When the company always emails it, the row says so and can't change.</li></ul></div><div><b>Pop-ups and sound</b><ul><li>Switching shows the effect beside it: the pop-up slides in, the bell rings, the chime plays.</li></ul></div></div>
+  </section>
+  <section class="view" id="v-co" hidden><div class="set" id="co"></div>
+    <div class="notes" style="max-width:780px;margin-inline:auto"><div><b>Same rows as people's own page</b><ul><li>The two switches (Email, People can turn off) become one choice of three: Fusion only, Email, people choose, Always email.</li><li>Under a choice that leaves it to people: how many turned email off, with their faces.</li></ul></div></div>
+  </section>
+</main>
+<script>
+/*FACES*/
+{
+const $=(s,r=document)=>r.querySelector(s);
+const P={
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>', checks:'<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+  clap:'<path d="M8.5 13.5 5 10a1.5 1.5 0 0 1 2-2.2l4 3.7"/><path d="m10 9.5-2.6-3.2a1.5 1.5 0 0 1 2.3-1.9l5 6"/><path d="M12.2 6.2 11.7 5.5a1.5 1.5 0 0 1 2.4-1.8l3.6 5c1.9 2.7 1.5 6.4-1 8.5a6.3 6.3 0 0 1-8.7-.5L5.5 14"/><path d="M19 2.5v2M21.5 5h-2M17 1.5l.5 1"/>',
+  msg:'<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>',
+  ask:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  goal:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  meet:'<path d="M8 7a3 3 0 1 0 0 .01"/><path d="M16 7a3 3 0 1 0 0 .01"/><path d="M3 20a5 5 0 0 1 10 0M11 20a5 5 0 0 1 10 0"/>',
+  move:'<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  cake:'<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>', chev:'<path d="m9 18 6-6-6-6"/>', lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>', app:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  party:'<path d="M5.8 11.3 2 22l10.7-3.8"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.2.8a3 3 0 0 0-1.9 3.4c.1.6-.3 1.2-1 1.2h-.4"/><path d="M11 13c1.9 1.9 2.8 4.2 2 5s-3.1-.1-5-2-2.8-4.2-2-5 3.1.1 5 2z"/>',
+  bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
+  heart:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+  sound:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>', pop:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M13 15h5"/>',
+  retry:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>'};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const KIND={praise:['--k-praise','clap'],feedback:['--k-feedback','msg'],ask:['--k-ask','ask'],task:['--k-task','check'],goal:['--k-goal','goal'],meeting:['--k-meeting','meet'],change:['--k-change','move'],time:['--k-time','clock'],cake:['--k-praise','cake']};
+const kv=k=>`--k:var(${KIND[k][0]})`;
+const face=(p,k)=>`<span class="who"><img class="face" src="${FACES[p]}" alt="">${k?`<span class="mk" style="${kv(k)}">${ic(KIND[k][1])}</span>`:''}</span>`;
+const well=k=>`<span class="well" style="${kv(k)}">${ic(KIND[k][1])}</span>`;
+const RX=[['applause','clap','Applause'],['celebrate','party','Celebrate'],['insightful','bulb','Insightful'],['thanks','heart','Thank you']];
+const rx=id=>`<span class="rx">${RX.map(([k,g,l])=>`<button data-rx="${id}:${k}" aria-pressed="${!!S.rx[id+':'+k]}" style="--r:var(--r-${k})" title="${l}">${ic(g)}${S.rx[id+':'+k]?l:''}</button>`).join('')}</span>`;
+
+/* Karim Belhadj, Software Engineering Manager, Monday 21 December 09:40 */
+const DATA={
+ karim:{me:'karim',items:[
+  {id:'k1',p:'yasmine',k:'goal',s:'<b>Yasmine Hamdi</b> sent you her FY2027 plan',t:'12m',day:'Today',un:1,wait:1,acts:[['go','Open plan'],['qt','Approve','Plan approved']]},
+  {id:'k2',p:'ines',k:'ask',s:'<b>Ines Mejri</b> asked for your feedback on the API rollout',t:'1h',day:'Today',un:1,wait:1,acts:[['go','Answer']]},
+  {id:'k3',p:'hedi',k:'praise',s:'<b>Hédi Ben Ammar</b> praised you for <b>One team</b>',said:'Karim kept three teams on one plan through the client freeze, and nobody lost a weekend.',t:'2h',day:'Today',un:1,react:1},
+  {dig:'d1',day:'Today',un:1,people:['salma','malek','fatma'],s:'<b>3 praise</b> for your team today',kids:[
+   {id:'p1',p:'salma',k:'praise',s:'<b>Salma Mrad</b> praised <b>Ines Mejri</b> for Own the outcome',said:'Ines found the sync bug at 6 pm and stayed until the release was safe.',t:'3h'},
+   {id:'p2',p:'malek',k:'praise',s:'<b>Malek Ben Romdhane</b> praised <b>Anouar Daoud</b> for One team',said:'Covered my on-call week without being asked.',t:'4h'},
+   {id:'p3',p:'fatma',k:'praise',s:'<b>Fatma Dhieb</b> praised <b>Mariem Ben Ali</b> for One team',said:'The handover notes were the clearest we have had.',t:'5h'}]},
+  {id:'k4',p:'nadia',k:'change',s:'<b>Nadia Ferjani</b> approved Yasmine Hamdi\'s move to <b>Mobile and Field Apps</b>, from 1 February',t:'Yesterday',day:'This week',un:0},
+  {id:'k5',p:'omar',k:'task',s:'<b>Omar Ben Salah</b> gave you a task in your 1:1: <b>Review the offline sync design</b>',t:'Yesterday',day:'This week',un:1,wait:1,acts:[['qt','Mark done','Done']]},
+  {dig:'d2',day:'This week',un:0,people:['nadia','mourad','siwar','fatma'],s:'<b>6 praise</b> for your team this week',kids:[
+   {id:'p4',p:'nadia',k:'praise',s:'<b>Nadia Ferjani</b> praised <b>Nour Mzoughi</b> for Clients first',said:'Turned an angry client call into a signed extension.',t:'19 Dec'},
+   {id:'p5',p:'mourad',k:'praise',s:'<b>Mourad Chebbi</b> praised <b>Haythem Ben Othman</b> for Own the outcome',said:'Zero regressions in the release, again.',t:'18 Dec'},
+   {id:'p6',p:'siwar',k:'praise',s:'<b>Siwar Kammoun</b> praised <b>Skander Jendoubi</b> for Clients first',said:'He answered the client before they finished asking.',t:'17 Dec'}]},
+  {id:'k6',p:'faten',k:'cake',s:'<b>Faten Guizani</b> has 2 years at TMS Consult on Monday',t:'18 Dec',day:'This week',un:0,acts:[['qt','Say congrats','Sent']]},
+  {id:'k7',p:'skander',k:'meeting',s:'<b>Skander Jendoubi</b> moved your 1:1 to <b>Thursday 10:00</b>',t:'14 Dec',day:'Earlier',un:0},
+  {id:'k8',p:'nadia',k:'goal',s:'<b>Nadia Ferjani</b> launched <b>FY2027</b>: write your team\'s goals by 15 January',t:'10 Dec',day:'Earlier',un:0}]},
+ nadia:{me:'nadia',items:[
+  {id:'n1',p:'karim',k:'change',s:'<b>Karim Belhadj</b> asks to move <b>Yasmine Hamdi</b> to Mobile and Field Apps, from 1 February',t:'8m',day:'Today',un:1,wait:1,acts:[['go','Approve','Approved'],['qt','Open']]},
+  {id:'n2',p:'hedi',k:'ask',s:'<b>Hédi Ben Ammar</b> asked for your feedback on the onboarding pilot',t:'2h',day:'Today',un:1,wait:1,acts:[['go','Answer']]},
+  {id:'n3',p:'salma',k:'praise',s:'<b>Salma Mrad</b> praised you for <b>Clients first</b>',said:'Nadia had the new contracts ready the day the client said yes.',t:'3h',day:'Today',un:1,react:1},
+  {id:'n4',p:'malek',k:'time',s:'<b>Malek Ben Romdhane</b> is on leave from 28 December to 8 January',t:'Yesterday',day:'This week',un:0},
+  {id:'n5',p:'hedi',k:'goal',s:'<b>3 units</b> have no FY2027 goal yet, 25 days before goals close',t:'17 Dec',day:'This week',un:0,acts:[['qt','See them']]}]}};
+
+const S={tab:'bell',layout:'A',who:'karim',state:'typical',filter:'unread',open:{},done:{},rx:{},read:{},pop:'one',
+ mine:{plans:true,reviews:true,meet:true,feed:false,dead:true,team:true,popups:true,sound:true},
+ co:{plans:'choose',reviews:'choose',meet:'choose',feed:'fusion',dead:'always',team:'choose'}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('b808')||'{}'),{open:{},done:{},rx:{},read:{}})}catch(e){}
+const save=()=>{try{localStorage.setItem('b808',JSON.stringify({tab:S.tab,layout:S.layout,who:S.who,state:S.state,pop:S.pop}))}catch(e){}};
+
+const TABS=[['bell','The bell'],['pop','Pop-up'],['mine','Your notifications'],['co','Company settings']];
+function seg(el,key,opts,after){el.innerHTML=opts.map(([v,l])=>`<button aria-pressed="${S[key]===v}" data-v="${v}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;save();seg(el,key,opts,after);after()}}
+function tabs(){const n=$('#tabs');n.innerHTML=TABS.map(([v,l])=>`<button data-v="${v}" aria-current="${S.tab===v}">${l}</button>`).join('');n.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.v;save();tabs();show()}}
+function show(){for(const [v] of TABS)$('#v-'+v).hidden=S.tab!==v;if(S.tab==='bell')bell();if(S.tab==='pop')pop();if(S.tab==='mine')mine();if(S.tab==='co')co()}
+
+/* ---------- the bell ---------- */
+const isUn=it=>it.un&&!S.read[it.id||it.dig];
+function row(it,inDig){
+  const done=S.done[it.id];
+  const acts=done?`<span class="done">${ic('check')}${done}</span>`:it.acts?`<span class="acts">${it.acts.map(([c,l,d])=>`<button class="btn ${c}" data-act="${it.id}" data-done="${d||''}">${l}</button>`).join('')}</span>`:it.react||inDig?rx(it.id):'';
+  return `<div class="row${!inDig&&isUn(it)?' un':''}" data-row="${it.id}">${face(it.p,it.k)}<div class="tx"><p class="s">${it.s}</p>${it.said?`<p class="said">“${it.said}”</p>`:''}${acts}</div><time>${it.t}</time></div>`}
+function dig(d){const o=S.open[d.dig];return `<button class="dig${isUn(d)?' row un':''}" style="cursor:pointer" data-dig="${d.dig}" aria-expanded="${!!o}"><span class="stk">${d.people.map(p=>`<img src="${FACES[p]}" alt="">`).join('')}</span><span class="s">${d.s}</span><span class="chev">${ic('chev')}</span></button>${o?`<div class="digkids">${d.kids.map(k=>row(k,1)).join('')}</div>`:''}`}
+const one=it=>it.dig?dig(it):row(it);
+function list(){
+  const d=DATA[S.who];let items=d.items;
+  if(S.state==='empty')return `<div class="empty"><span class="bigbell">${ic('bell')}</span><h3>Nothing new</h3><p style="color:var(--dim);font-size:13.5px">What lands here</p><div class="will">${[['goal','Plans'],['ask','Requests'],['praise','Praise'],['meeting','1:1s'],['change','Team changes']].map(([k,l])=>`<span>${well(k)}${l}</span>`).join('')}</div></div>`;
+  if(S.state==='loading')return [0,1,2,3].map(i=>`<div class="row" style="cursor:default"><span class="sk" style="width:36px;height:36px;border-radius:50%"></span><div class="tx"><span class="sk" style="height:13px;width:${[86,70,92,64][i]}%"></span><span class="sk" style="height:13px;width:${[40,55,30,48][i]}%"></span>${i===0?'<span class="sk" style="height:28px;width:150px;border-radius:10px"></span>':''}</div></div>`).join('');
+  if(S.filter==='unread')items=items.filter(it=>isUn(it)||S.done[it.id]);
+  if(!items.length)return `<div class="empty"><span class="bigbell" style="color:var(--ok)">${ic('checks')}</span><h3>You're up to date</h3><button class="btn qt" data-filter="all">See all</button></div>`;
+  let h='';
+  if(S.layout==='A'){
+    const wait=items.filter(it=>it.wait&&!S.done[it.id]);const rest=items.filter(it=>!wait.includes(it));
+    if(wait.length)h+=`<h3 class="grp need">Waiting on you <span class="c">${wait.length}</span></h3>`+wait.map(one).join('');
+    let last='';for(const it of rest){if(it.day!==last){h+=`<h3 class="grp">${it.day}</h3>`;last=it.day}h+=one(it)}
+  }else{let last='';for(const it of items){if(it.day!==last){h+=`<h3 class="grp">${it.day}</h3>`;last=it.day}h+=one(it)}}
+  if(S.state==='failed')h+=`<div class="fail">${well('goal')}<span>Performance's notifications didn't load</span><button class="btn qt" data-retry>${ic('retry')}Try again</button></div>`;
+  return h}
+function unreadCount(){return DATA[S.who].items.reduce((n,it)=>n+(isUn(it)?(it.kids?1:1):0),0)}
+function bell(){
+  seg($('#p-layout'),'layout',[['A','A · Waiting on you first'],['B','B · One stream by day']],bell);
+  seg($('#p-who'),'who',[['karim','Karim, a manager'],['nadia','Nadia, HR']],()=>{S.done={};S.read={};S.open={};bell()});
+  seg($('#p-state'),'state',[['typical','Typical'],['empty','Nothing yet'],['loading','Loading'],['failed','One module failed']],bell);
+  const n=S.state==='typical'||S.state==='failed'?unreadCount():0;
+  $('#bell-stage').innerHTML=`<div class="ghost"><i style="height:220px"></i><i style="height:180px"></i><i style="height:140px"></i></div>
+  <div class="topbar"><span class="bell" style="box-shadow:inset 0 0 0 1.5px var(--co)">${ic('bell')}${n?`<span class="n">${n}</span>`:''}</span><img class="face me" src="${FACES[DATA[S.who].me]}" alt=""></div>
+  <div class="panel" role="dialog" aria-label="Notifications"><div class="ph"><h2>Notifications</h2>${S.state==='typical'||S.state==='failed'?`<span class="mseg" id="flt"><button aria-pressed="${S.filter==='unread'}" data-f="unread">Unread</button><button aria-pressed="${S.filter==='all'}" data-f="all">All</button></span>${n?`<button class="ib" title="Mark all read" data-allread>${ic('checks')}</button>`:''}`:''}<button class="ib" title="Notification settings" data-gotab="mine">${ic('gear')}</button></div><div class="list">${list()}</div></div>`;
+}
+$('#bell-stage').addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(b=t.closest('[data-f]')){S.filter=b.dataset.f;return bell()}
+  if(b=t.closest('[data-filter]')){S.filter='all';return bell()}
+  if(t.closest('[data-allread]')){for(const it of DATA[S.who].items)S.read[it.id||it.dig]=1;return bell()}
+  if(t.closest('[data-retry]')){S.state='typical';return bell()}
+  if(b=t.closest('[data-gotab]')){S.tab=b.dataset.gotab;tabs();return show()}
+  if(b=t.closest('[data-rx]')){const [id,k]=b.dataset.rx.split(':');const on=!S.rx[id+':'+k];for(const r of RX)delete S.rx[id+':'+r[0]];if(on)S.rx[id+':'+k]=1;S.read[id]=1;return bell()}
+  if(b=t.closest('[data-act]')){const id=b.dataset.act;if(b.dataset.done){S.done[id]=b.dataset.done;S.read[id]=1}else{S.read[id]=1}return bell()}
+  if(b=t.closest('[data-dig]')){const id=b.dataset.dig;S.open[id]=!S.open[id];S.read[id]=1;return bell()}
+  if(b=t.closest('[data-row]')){S.read[b.dataset.row]=1;bell()}
+});
+
+/* ---------- the pop-up ---------- */
+const POPS={
+ one:()=>`<div class="toast" role="status">${face('faten','cake')}<div class="tx"><p class="s"><b>Faten Guizani</b> has 2 years at TMS Consult on Monday</p><span class="acts" style="display:flex;gap:6px"><button class="btn go" data-pdone>Say congrats</button></span></div><button class="ib" title="Dismiss" data-px>${ic('x')}</button><span class="timer"><i></i></span></div>`,
+ plan:()=>`<div class="toast" role="status">${face('yasmine','goal')}<div class="tx"><p class="s"><b>Yasmine Hamdi</b> sent you her FY2027 plan</p><span style="display:flex;gap:6px"><button class="btn go">Open plan</button></span></div><button class="ib" title="Dismiss" data-px>${ic('x')}</button><span class="timer"><i></i></span></div>`,
+ praise:()=>`<div class="toast" role="status">${face('hedi','praise')}<div class="tx"><p class="s"><b>Hédi Ben Ammar</b> praised you for <b>One team</b></p><p class="said">“Karim kept three teams on one plan through the client freeze, and nobody lost a weekend.”</p>${rx('pp')}</div><button class="ib" title="Dismiss" data-px>${ic('x')}</button><span class="timer"><i></i></span></div>`,
+ many:()=>`<div class="toast" role="status"><span class="stk">${['salma','malek','fatma'].map(p=>`<img src="${FACES[p]}" alt="">`).join('')}</span><div class="tx"><p class="s"><b>4 new</b> from Salma Mrad, Malek Ben Romdhane and Fatma Dhieb</p><span style="display:flex;gap:6px"><button class="btn qt">Show</button></span></div><button class="ib" title="Dismiss" data-px>${ic('x')}</button><span class="timer"><i></i></span></div>`};
+function pop(){
+  seg($('#p-pop'),'pop',[['one','An anniversary'],['plan','A plan to approve'],['praise','Praise for you'],['many','Several at once']],pop);
+  $('#pop-stage').innerHTML=`<div class="ghost" style="inset:22px 22px 140px 22px"><i style="height:200px"></i><i style="height:160px"></i></div><div class="toastzone">${POPS[S.pop]()}</div>`;
+}
+$('#replay').onclick=pop;
+$('#pop-stage').addEventListener('click',e=>{const t=e.target;let b;
+  if(t.closest('[data-px]')){$('#pop-stage .toastzone').innerHTML='';return}
+  if(t.closest('[data-pdone]')){t.closest('.acts').innerHTML=`<span class="done">${ic('check')}Congrats sent</span>`;return}
+  if(b=t.closest('[data-rx]')){const [id,k]=b.dataset.rx.split(':');const on=!S.rx[id+':'+k];for(const r of RX)delete S.rx[id+':'+r[0]];if(on)S.rx[id+':'+k]=1;b.closest('.rx').outerHTML=rx('pp')}});
+
+/* ---------- settings rows ---------- */
+const TOPICS=[
+ {k:'plans',mod:'Performance',nm:'Plans and goals',sample:face('yasmine','goal')+'<span><b>Yasmine Hamdi</b> sent you her FY2027 plan</span>',people:['siwar','omar']},
+ {k:'reviews',mod:'Performance',nm:'Reviews',sample:well('goal')+'<span>Your self-review is open until <b>15 January</b></span>',people:[]},
+ {k:'meet',mod:'Performance',nm:'1:1s',sample:face('omar','task')+'<span><b>Omar Ben Salah</b> gave you a task in your 1:1</span>',people:['nour']},
+ {k:'feed',mod:'Performance',nm:'Feedback and praise',sample:face('hedi','praise')+'<span><b>Hédi Ben Ammar</b> praised you for <b>One team</b></span>',people:['ines','haythem','skander','mariem']},
+ {k:'dead',mod:'Performance',nm:'Deadline reminders',sample:well('time')+'<span>Update your goals\' progress by <b>Friday</b></span>',people:[]},
+ {k:'team',mod:'Core HR',nm:'Team and job changes',sample:face('nadia','change')+'<span><b>Nadia Ferjani</b> approved Yasmine Hamdi\'s move</span>',people:['omar','faten']}];
+function mine(){
+  const m=S.mine;
+  const rowh=t=>{const forced=S.co[t.k]==='always';return `<div class="topic"><span class="nm">${t.nm}</span><span class="r2"><span class="sample">${t.sample}</span></span><span class="ch">${forced?`<span class="lockd">${ic('lock')}Always emailed</span>`:`<span class="cmode" data-mine="${t.k}"><button aria-pressed="${!m[t.k]}" data-v="0">${ic("app")}Fusion only</button><button aria-pressed="${!!m[t.k]}" data-v="1">${ic("mail")}Fusion and email</button></span>`}</span></div>`};
+  $('#mine').innerHTML=`<header><h1>Notifications</h1><p class="mail">${ic('mail')}Email goes to <b>karim.belhadj@tms-consult.test</b></p></header>
+  <section class="sec"><h2>As they arrive</h2><div class="alive"><div class="opts">
+   <div class="op">${well('meeting').replace('--k-meeting','--k-goal').replace(P.meet,P.pop)}<b>Pop-ups</b><button class="sw" role="switch" aria-checked="${m.popups}" data-sw="popups" aria-label="Pop-ups"></button></div>
+   <div class="op">${well('meeting').replace(P.meet,P.sound)}<b>Sound</b><button class="btn gh" data-chime ${m.sound?'':'disabled style="opacity:.4"'}>Play</button><button class="sw" role="switch" aria-checked="${m.sound}" data-sw="sound" aria-label="Sound"></button></div>
+  </div><div class="prev" id="prev"><span class="bell" id="pbell">${ic('bell')}</span>${m.popups?`<div class="toast">${face('hedi','praise')}<div class="tx"><p class="s"><b>Hédi Ben Ammar</b> praised you for <b>One team</b></p></div></div>`:`<span class="off">The bell only</span>`}</div></div></section>
+  ${['Performance','Core HR'].map(mod=>`<section class="sec"><h2>${mod}</h2>${TOPICS.filter(t=>t.mod===mod).map(rowh).join('')}</section>`).join('')}`;
+}
+let actx;function chime(){try{actx=actx||new AudioContext();const t=actx.currentTime;[[880,0],[1318.5,.12]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.12,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.6);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.65)})}catch(e){}}
+$('#mine').addEventListener('click',e=>{const t=e.target;let b;
+  if(b=t.closest('[data-sw]')){const k=b.dataset.sw;S.mine[k]=!S.mine[k];mine();const pb=$('#pbell');pb.classList.add('ring');if(k==='sound'&&S.mine.sound)chime();if(k==='popups'&&S.mine.popups&&S.mine.sound)chime();return}
+  if(t.closest('[data-chime]')){chime();$('#pbell').classList.remove('ring');void $('#pbell').offsetWidth;$('#pbell').classList.add('ring');return}
+  if(b=t.closest('[data-mine] button')){S.mine[b.parentElement.dataset.mine]=b.dataset.v==='1';mine()}});
+
+function co(){
+  const MODES=[['fusion','app','Fusion only'],['choose','mail','Email, people choose'],['always','lock','Always email']];
+  const rowh=t=>{const v=S.co[t.k];const off=v==='choose'&&t.people.length;return `<div class="topic"><span class="nm">${t.nm}</span><span class="ch"><span class="cmode" data-co="${t.k}">${MODES.map(([m,g,l])=>`<button aria-pressed="${v===m}" data-v="${m}">${ic(g)}${l}</button>`).join('')}</span></span><span class="r2"><span class="sample">${t.sample}</span>${off?`<span class="chose"><span class="stk">${t.people.map(p=>`<img src="${FACES[p]}" alt="">`).join('')}</span>${t.people.length} turned email off</span>`:''}</span></div>`};
+  $('#co').innerHTML=`<header><h1>Notifications</h1></header>${['Performance','Core HR'].map(mod=>`<section class="sec"><h2>${mod}</h2>${TOPICS.filter(t=>t.mod===mod).map(rowh).join('')}</section>`).join('')}`;
+}
+$('#co').addEventListener('click',e=>{const b=e.target.closest('[data-co] button');if(!b)return;S.co[b.parentElement.dataset.co]=b.dataset.v;co()});
+
+tabs();show();
+}
+</script>
+</body>
+</html>

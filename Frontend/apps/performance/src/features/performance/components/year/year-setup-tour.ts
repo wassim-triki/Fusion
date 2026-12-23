@@ -2,35 +2,57 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { SETUP_STEP_TOUR, type Tour } from "@repo/auth";
+import { YEAR_SETUP_TOUR, type Tour } from "@repo/auth";
 
-/** Where the year's setup tour points; the screen carries these as `data-tour`. */
 export const YEAR_SETUP_SPOTS = {
-  when: "year-setup.when",
-  who: "year-setup.who",
+  when: { goals: "year-setup.when.goals", checkIn: "year-setup.when.check-in", reviews: "year-setup.when.reviews" },
+  who: {
+    chart: "year-setup.who.chart",
+    picked: "year-setup.who.picked",
+    count: "year-setup.who.count",
+    joiners: "year-setup.who.joiners",
+  },
+  goals: "year-setup.goals",
   launch: "year-setup.launch",
 } as const;
 
-/** The setup guide's last step (B-514): the year's dates, who's in, then launching it for real. */
 export function useYearSetupTour(): Tour {
   const t = useTranslations("year.SetupTour");
   return useMemo(
     () => ({
-      id: SETUP_STEP_TOUR.performance,
-      from: t("from"),
+      id: YEAR_SETUP_TOUR,
       offer: t("name"),
       finished: t("finished"),
       path: /^\/performance\/year\/setup\/?$/,
+      followSpots: true,
+      dim: false,
+      maxSteps: 9,
       steps: [
+        { anchor: YEAR_SETUP_SPOTS.when.goals, title: t("goalsPhaseTitle"), body: t("goalsPhaseBody") },
+        { anchor: YEAR_SETUP_SPOTS.when.checkIn, title: t("checkInTitle"), body: t("checkInBody") },
         {
-          anchor: YEAR_SETUP_SPOTS.when,
-          title: t("whenTitle"),
-          body: t("whenBody"),
+          anchor: YEAR_SETUP_SPOTS.when.reviews,
+          title: t("reviewsTitle"),
+          body: t("reviewsBody"),
+          wait: t("whenWait"),
+          leads: true,
+        },
+        { anchor: YEAR_SETUP_SPOTS.who.chart, title: t("whoChartTitle"), body: t("whoChartBody") },
+        { anchor: YEAR_SETUP_SPOTS.who.picked, title: t("whoPickedTitle"), body: t("whoPickedBody") },
+        { anchor: YEAR_SETUP_SPOTS.who.count, title: t("whoCountTitle"), body: t("whoCountBody") },
+        {
+          anchor: YEAR_SETUP_SPOTS.who.joiners,
+          title: t("whoJoinersTitle"),
+          body: t("whoJoinersBody"),
+          wait: t("whoWait"),
+          leads: true,
         },
         {
-          anchor: YEAR_SETUP_SPOTS.who,
-          title: t("whoTitle"),
-          body: t("whoBody"),
+          anchor: YEAR_SETUP_SPOTS.goals,
+          title: t("goalsTitle"),
+          body: t("goalsBody"),
+          wait: t("goalsWait"),
+          leads: true,
         },
         {
           anchor: YEAR_SETUP_SPOTS.launch,

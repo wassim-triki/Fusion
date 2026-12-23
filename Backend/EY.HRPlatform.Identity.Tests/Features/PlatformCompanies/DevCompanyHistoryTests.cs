@@ -11,7 +11,6 @@ using EY.HRPlatform.Identity.Tests.TestHelpers;
 using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace EY.HRPlatform.Identity.Tests.Features.PlatformCompanies;
 
@@ -21,16 +20,13 @@ namespace EY.HRPlatform.Identity.Tests.Features.PlatformCompanies;
 /// </summary>
 public sealed class DevCompanyHistoryTests
 {
-    private const string TestSecret = "integration-test-secret-please-change";
-
     private static HttpClient ClientAs(IdentityApiFactory factory, params string[] roles)
     {
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()) };
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
         var token = new JwtSecurityToken("EY.HRPlatform.Identity", "EY.HRPlatform", claims,
             expires: DateTime.UtcNow.AddMinutes(5),
-            signingCredentials: new SigningCredentials(
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestSecret)), SecurityAlgorithms.HmacSha256));
+            signingCredentials: TestAccessTokens.SigningKey.Credentials);
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
         return client;

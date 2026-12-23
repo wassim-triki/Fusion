@@ -35,6 +35,7 @@ export interface OrganizationChangeDto {
   unitName: string;
   unitCode: string;
   effectiveDate: string;
+  createdAt: string;
   kind: OrganizationChangeKind;
   summary: string | null;
   isCancelled: boolean;

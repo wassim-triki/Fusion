@@ -25,57 +25,13 @@ public sealed class AiToolChat(HttpClient http, AssistantAiOptions options, ILog
 
     public static readonly AiSafeMessages Messages = AiSafeMessages.Default;
 
-    /// <summary>The longest wait worth sitting out: a free tier's per-minute allowance frees up within seconds.</summary>
-    private static readonly TimeSpan ShortWait = TimeSpan.FromSeconds(10);
-
     /// <summary>
-    /// One turn on the first provider that can take it. One whose allowance is used up (a free tier's daily or per-minute
-    /// tokens), that is down or overloaded, or that refuses its key hands the turn to the next. A turn the model got
-    /// wrong stays where it is: retrying it is the asking code's call.
+    /// One turn on the first provider that can take it (<see cref="AiProviders"/>). A turn the model got wrong stays where
+    /// it is: retrying it is the asking code's call.
     /// </summary>
-    public async Task<ChatTurn> CompleteAsync(JsonArray messages, JsonArray tools, JsonNode toolChoice, CancellationToken cancellationToken)
-    {
-        AiProviderException? last = null;
-        foreach (var provider in options.Usable)
-        {
-            try
-            {
-                return await WaitingBrieflyAsync(provider, messages, tools, toolChoice, cancellationToken);
-            }
-            catch (AiProviderException failure) when (failure.Category is AiFailureCategory.RateLimited or AiFailureCategory.ProviderUnavailable
-                or AiFailureCategory.Unauthorized or AiFailureCategory.Timeout)
-            {
-                logger.LogWarning("Ask Fusion's {Provider} ({Model}) can't take this turn: {Category}", provider.Name, provider.Model, failure.Category);
-                last = failure;
-            }
-        }
-        throw last ?? new AiProviderException(AiFailureCategory.ProviderUnavailable, Messages.Unavailable);
-    }
-
-    /// <summary>
-    /// A turn on one provider, asked once more when it says it frees up within seconds (after that wait) or that it is
-    /// overloaded for the moment.
-    /// </summary>
-    private async Task<ChatTurn> WaitingBrieflyAsync(AiProviderOptions provider, JsonArray messages, JsonArray tools, JsonNode toolChoice, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await CompleteOnAsync(provider, messages, tools, toolChoice, cancellationToken);
-        }
-        catch (AiProviderException brief) when (Pause(brief) is { } wait)
-        {
-            await Task.Delay(wait, cancellationToken);
-            return await CompleteOnAsync(provider, messages, tools, toolChoice, cancellationToken);
-        }
-    }
-
-    private static TimeSpan? Pause(AiProviderException failure)
-    {
-        if (failure.Category == AiFailureCategory.ProviderUnavailable) return TimeSpan.FromSeconds(1);
-        if (failure.Category != AiFailureCategory.RateLimited || failure.RetryAfter is not { } at) return null;
-        var wait = at - DateTime.UtcNow;
-        return wait > ShortWait ? null : wait > TimeSpan.Zero ? wait : TimeSpan.FromMilliseconds(500);
-    }
+    public Task<ChatTurn> CompleteAsync(JsonArray messages, JsonArray tools, JsonNode toolChoice, CancellationToken cancellationToken)
+        => AiProviders.AskAsync(options.Usable, "ask-fusion", (provider, token) => CompleteOnAsync(provider, messages, tools, toolChoice, token),
+            logger, cancellationToken, keepUnusable: true);
 
     private async Task<ChatTurn> CompleteOnAsync(AiProviderOptions provider, JsonArray messages, JsonArray tools, JsonNode toolChoice, CancellationToken cancellationToken)
     {
@@ -92,22 +48,12 @@ public sealed class AiToolChat(HttpClient http, AssistantAiOptions options, ILog
         };
         if (!string.IsNullOrWhiteSpace(options.ReasoningEffort)) body["reasoning_effort"] = options.ReasoningEffort;
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(AssistantAiEndpoints.BaseAddress(provider.Endpoint), "chat/completions"))
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(AiEndpoints.BaseAddress(provider.Endpoint), "chat/completions"))
         {
             Content = JsonContent.Create(body),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", provider.ApiKey!.Trim());
-        HttpResponseMessage sent;
-        try
-        {
-            sent = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
-        {
-            throw new AiProviderException(AiFailureCategory.Timeout, Messages.Unavailable, innerException: exception);
-        }
-
-        using var response = sent;
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             // The provider's own error code ("tool_use_failed", "rate_limit_exceeded"), never its message, which can echo the prompt.
@@ -239,34 +185,7 @@ public sealed class AssistantAiOptions
     public static AssistantAiOptions From(IConfiguration configuration)
     {
         var options = configuration.GetSection("Assistant:Ai").Get<AssistantAiOptions>() ?? new AssistantAiOptions();
-        foreach (var provider in options.Providers.Where(item => string.IsNullOrWhiteSpace(item.ApiKey) && !string.IsNullOrWhiteSpace(item.KeyVariable)))
-            provider.ApiKey = configuration[provider.KeyVariable!];
+        AiProviderOptions.ReadKeys(options.Providers, configuration);
         return options;
     }
-}
-
-/// <summary>One provider of an OpenAI-style chat completions API.</summary>
-public sealed class AiProviderOptions
-{
-    public string Name { get; set; } = "";
-    public string Endpoint { get; set; } = "";
-    public string Model { get; set; } = "";
-    public string? ApiKey { get; set; }
-    public string? KeyVariable { get; set; }
-
-    public bool Usable => !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(Model) && AssistantAiEndpoints.IsAllowed(Endpoint);
-}
-
-/// <summary>Where Ask Fusion may send a question: the providers it knows, over HTTPS, or this machine in tests.</summary>
-public static class AssistantAiEndpoints
-{
-    private static readonly string[] Hosts = ["api.groq.com", "generativelanguage.googleapis.com"];
-
-    public static bool IsAllowed(string? endpoint)
-        => Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)
-            && (uri.IsLoopback || (uri.Scheme == Uri.UriSchemeHttps && Hosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase)))
-            && string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
-
-    /// <summary>The base address with a trailing slash, so "chat/completions" resolves under it.</summary>
-    public static Uri BaseAddress(string endpoint) => new(endpoint.EndsWith('/') ? endpoint : endpoint + "/");
 }

@@ -72,7 +72,7 @@ public sealed class AuthorityStateContractTests : IAsyncLifetime
 
         var configuration = TokenConfiguration();
         var context = new CustomerContextResolver(world.Db, users);
-        var tokenService = new TokenService(configuration, users, accessProfiles, context);
+        var tokenService = new TokenService(configuration, TestAccessTokens.SigningKey, users, accessProfiles, context);
         var token = await tokenService.GenerateAccessTokenAsync(administrator);
         var claims = new JwtSecurityTokenHandler().ReadJwtToken(token).Claims
             .Where(claim => claim.Type == CustomClaimTypes.CorePermission)
@@ -327,7 +327,7 @@ public sealed class AuthorityStateContractTests : IAsyncLifetime
         var accessProfiles = new AccessProfileService(world.Db, users);
         var configuration = TokenConfiguration();
         var context = new CustomerContextResolver(world.Db, users);
-        var tokens = new TokenService(configuration, users, accessProfiles, context);
+        var tokens = new TokenService(configuration, TestAccessTokens.SigningKey, users, accessProfiles, context);
         var person = await world.Db.Users.IgnoreQueryFilters().SingleAsync(user => user.Id == world.SecondAccountId);
         var expires = DateTime.UtcNow.AddMinutes(30);
         var sessionId = Guid.NewGuid();
@@ -450,7 +450,6 @@ public sealed class AuthorityStateContractTests : IAsyncLifetime
     private static IConfiguration TokenConfiguration()
         => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Jwt:Secret"] = "a-test-secret-that-is-long-enough-for-hmac-sha256-signing",
             ["Jwt:Issuer"] = "fusion-tests",
             ["Jwt:Audience"] = "fusion-tests",
             ["Jwt:ExpirationInMinutes"] = "30",

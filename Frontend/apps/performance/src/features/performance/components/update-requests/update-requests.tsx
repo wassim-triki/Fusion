@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import type { UpdateRequestDto } from "@repo/api";
-import { Avatar, AvatarFallback } from "@repo/ds/components/ui/avatar";
 import { Button } from "@repo/ds/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@repo/ds/components/ui/dialog";
 import { Textarea } from "@repo/ds/components/ui/textarea";
-import { AsyncButton } from "@repo/ds/shell";
-import { cn } from "@repo/ds/lib/utils";
-import { LineChart, MessageSquare } from "@repo/ds/icons";
+import { AsyncButton, Said } from "@repo/ds/shell";
+import { PersonInitials } from "@repo/performance-ui";
+import { MessageSquare } from "@repo/ds/icons";
 import { reportPerformanceFailure } from "@/features/performance/api/performance-failure";
 import { useUpdateRequestMutations, useUpdateRequests } from "../../api/use-update-requests";
-import { initials } from "../plan/plan-lib";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 
@@ -137,31 +135,20 @@ export function RequestUpdateAction({ cycleId, planId, personName, objective, si
   );
 }
 
-/**
- * The owner's band for one request: who asked and when, their note, and that recording progress answers it.
- * In the record's details it also offers Record progress; in record mode the recorder is right below.
- */
-export function RequestBand({ request, onRecord }: { request: UpdateRequestDto; onRecord?: () => void }) {
+/** What the reviewer asked, in their words, over the goal it is about; updating the goal answers it. */
+export function RequestBand({ request }: { request: UpdateRequestDto }) {
   const format = useFormat();
   const t = useTranslations("conversations.RequestBand");
   return (
-    <div className="flex items-start gap-3 rounded-surface border border-primary-ring bg-primary-tint px-4 py-3.5">
-      <Avatar className="size-8 shrink-0">
-        <AvatarFallback hue={request.requestedByName} className="type-meta">{initials(request.requestedByName)}</AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 flex-1">
-        <p className="type-body text-foreground">
-          <span className="font-semibold">{t("askedForAnUpdate", { requestedByName: request.requestedByName })}</span>
-          <span className="text-muted-foreground"> · <time dateTime={request.requestedAt}>{format.date(request.requestedAt.slice(0, 10))}</time></span>
+    <div className="flex items-start gap-3.5">
+      <PersonInitials name={request.requestedByName} id={request.requestedByEmployeeId} size="lg" />
+      <div className="grid min-w-0 flex-1 gap-1 rounded-inset bg-popover px-4 py-3 dark:bg-card">
+        <p className="flex items-baseline gap-3 text-foreground">
+          <span className="min-w-0 flex-1 type-label">{t("askedForAnUpdate", { requestedByName: request.requestedByName })}</span>
+          <time dateTime={request.requestedAt} className="shrink-0 type-body-secondary">{format.date(request.requestedAt.slice(0, 10))}</time>
         </p>
-        {request.note ? <p className="mt-1 whitespace-pre-wrap break-words type-body text-foreground/85">{request.note}</p> : null}
-        <p className="mt-1 type-meta text-muted-foreground">{t("recordingProgressAnswersIt")}</p>
+        {request.note ? <Said className="break-words">{request.note}</Said> : null}
       </div>
-      {onRecord ? (
-        <Button writes size="sm" className="shrink-0" onClick={onRecord}>
-          <LineChart className="size-3.5" data-icon="inline-start" /> {t("recordProgress")}
-        </Button>
-      ) : null}
     </div>
   );
 }
@@ -178,23 +165,14 @@ export function ObjectiveRequestMarker({ request }: { request: UpdateRequestDto 
   );
 }
 
-/**
- * The owner's view of an open update request on one objective, in the objective's record: the band, with
- * Record progress while reading the details. A plan-level request also shows here, since progress on any
- * objective answers it.
- */
-export function RecordRequestBand({ cycleId, planId, objectiveId, onRecord }: {
-  cycleId: string;
-  planId: string;
-  objectiveId: string;
-  onRecord?: () => void;
-}) {
+/** The open requests this goal answers: those on it, and those on the whole plan, since progress on any goal answers them. */
+export function RecordRequestBand({ cycleId, planId, objectiveId }: { cycleId: string; planId: string; objectiveId: string }) {
   const requests = useUpdateRequests(cycleId, planId);
   const open = [...openRequestsFor(requests.data, objectiveId), ...openRequestsFor(requests.data, null)];
   if (open.length === 0) return null;
   return (
-    <div className={cn("space-y-2")}>
-      {open.map((item) => <RequestBand key={item.id} request={item} onRecord={onRecord} />)}
+    <div className="grid gap-3">
+      {open.map((item) => <RequestBand key={item.id} request={item} />)}
     </div>
   );
 }

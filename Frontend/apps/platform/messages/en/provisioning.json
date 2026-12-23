@@ -6,11 +6,6 @@
     "taken": "Taken",
     "use": "Use {name}"
   },
-  "brand": "Logo and colour",
-  "addLogo": "Add a logo",
-  "changeLogo": "Change",
-  "placeLogo": "Place it",
-  "removeLogo": "Remove",
   "modules": "Modules",
   "always": "Always on",
   "admin": "First administrator",
@@ -27,11 +22,9 @@
     "adminRequired": "Type the administrator's name.",
     "adminLength": "Use up to 100 characters for each name.",
     "emailRequired": "Type the administrator's email.",
-    "emailInvalid": "This isn't an email address.",
-    "logoInvalid": "That logo couldn't be stored. Try another file."
+    "emailInvalid": "This isn't an email address."
   },
-  "failed": "{name} wasn't opened",
-  "failedDescription": "Nothing was created. Try again.",
+  "failed": "{name} wasn't opened. Nothing was created. Try again.",
   "preview": {
     "label": "Preview",
     "signin": "Sign-in",
@@ -43,7 +36,7 @@
     "mailCta": "Set up {name}",
     "mailFoot": "The link works for 7 days. It goes to {email}.",
     "yourCompany": "Your company",
-    "home": "Home"
+    "insights": "Insights"
   },
   "handover": {
     "breadcrumb": "Companies",

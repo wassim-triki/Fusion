@@ -1,0 +1,215 @@
+{
+  "Leadership": {
+    "Client Communication": {
+      "Director": "Negotiates strategic multi-year contracts across multiple regional client accounts",
+      "Executive": "Secures enterprise partnerships and drives global client relationship frameworks"
+    },
+    "Technical Rigour": {
+      "Director": "Approves complex technical standards and resolves multi-disciplinary engineering disputes",
+      "Executive": "Directs enterprise innovation strategies and governs corporate technical capabilities"
+    },
+    "Safety First": {
+      "Executive": "Mandates corporate safety policies and reviews organization wide incident metrics",
+      "Director": "Establishes safety protocols and audits compliance across all operational departments"
+    }
+  },
+  "People": {
+    "Client Communication": {
+      "Manager": "Partners with executive leadership to shape organizational workforce planning and culture",
+      "Mid-level": "Consults daily with assigned department managers on staffing and development needs"
+    },
+    "Safety First": {
+      "Mid-level": "Ensures all training sessions comply with current workplace safety regulations",
+      "Manager": "Establishes companywide safety protocols and reviews incident reports for systemic risks"
+    },
+    "Technical Rigour": {
+      "Manager": "Designs companywide HR policies ensuring legal compliance across all operating jurisdictions",
+      "Mid-level": "Applies labor laws and HR frameworks accurately to employee relations cases"
+    }
+  },
+  "Finance": {
+    "Technical Rigour": {
+      "Mid-level": "Reconciles complex general ledger accounts with high accuracy",
+      "Manager": "Validates financial models and oversees departmental reporting methodologies"
+    },
+    "Safety First": {
+      "Manager": "Audits team adherence to corporate governance and regulatory compliance standards",
+      "Mid-level": "Follows established compliance procedures for all sensitive financial transactions"
+    },
+    "Client Communication": {
+      "Manager": "Facilitates crossfunctional alignment between finance and business leadership teams",
+      "Mid-level": "Shares financial data regularly with internal operational partners"
+    }
+  },
+  "Business Development": {
+    "Technical Rigour": {
+      "Mid-level": "Verify technical data accuracy within assigned proposal documents",
+      "Manager": "Approve technical solutions and compliance across all departmental bids"
+    },
+    "Safety First": {
+      "Manager": "Enforce safety standards across the team during all client engagements",
+      "Mid-level": "Follow established safety protocols during all client site visits"
+    },
+    "Client Communication": {
+      "Mid-level": "Maintain routine communication with assigned client contacts regarding ongoing proposals",
+      "Manager": "Manage strategic relationships across multiple client organizations to secure new opportunities"
+    }
+  },
+  "IT and Quality": {
+    "Client Communication": {
+      "Lead": "Coordinate stakeholder communication across multiple IT and quality project streams",
+      "Mid-level": "Respond to user support requests within agreed service level agreements",
+      "Manager": "Manage strategic partnerships with external vendors and departmental leaders"
+    },
+    "Technical Rigour": {
+      "Mid-level": "Apply standard troubleshooting procedures to resolve technical system issues",
+      "Lead": "Define technical quality assurance frameworks for team deliverables",
+      "Manager": "Architect comprehensive technical infrastructure and quality governance frameworks"
+    },
+    "Safety First": {
+      "Manager": "Establish organization wide health and safety policies and compliance standards",
+      "Lead": "Audit operational safety protocols across the entire department",
+      "Mid-level": "Conduct routine safety inspections and report identified workplace hazards"
+    }
+  },
+  "Design and BIM": {
+    "Technical Rigour": {
+      "Senior": "Resolves complex technical coordination issues within the team",
+      "Lead": "Oversees technical delivery across multiple project teams",
+      "Mid-level": "Applies technical standards to individual BIM models",
+      "Manager": "Defines technical standards and methodologies for the group"
+    },
+    "Client Communication": {
+      "Mid-level": "Gathers client requirements for active design projects",
+      "Senior": "Manages client expectations across ongoing project phases",
+      "Manager": "Shapes company wide client partnership frameworks and standards",
+      "Lead": "Leads strategic client alignment discussions for major portfolios"
+    },
+    "Safety First": {
+      "Manager": "Governs safety policies throughout the entire organization",
+      "Lead": "Establishes safety guidelines across multiple design teams",
+      "Senior": "Reviews team compliance with safety standards on site",
+      "Mid-level": "Follows safety protocols in daily modelling and design work"
+    }
+  },
+  "Building Services": {
+    "Safety First": {
+      "Manager": "Governs safety policies and risk management frameworks across the entire group",
+      "Senior": "Audits team outputs to ensure compliance with relevant safety regulations",
+      "Mid-level": "Applies safety codes and standards accurately to own daily design tasks",
+      "Lead": "Establishes safety protocols and review processes across multiple engineering teams"
+    },
+    "Client Communication": {
+      "Manager": "Shapes overall client relationships and service delivery standards across the group",
+      "Senior": "Manages client expectations and resolves project scope concerns across the team",
+      "Mid-level": "Incorporates direct client feedback into own engineering drawings and calculations",
+      "Lead": "Aligns multi-disciplinary building services strategies with key stakeholder priorities across projects"
+    },
+    "Technical Rigour": {
+      "Lead": "Resolves major technical conflicts across several engineering teams and disciplines",
+      "Senior": "Reviews complex engineering designs and mentors team members on technical accuracy",
+      "Mid-level": "Produces technically sound calculations and compliant MEP design documents",
+      "Manager": "Defines technical standards and innovation strategies for all engineering disciplines"
+    }
+  },
+  "Software": {
+    "Technical Rigour": {
+      "Lead": "Implements architectural practices across several teams",
+      "Senior": "Defines technical standards across multiple projects",
+      "Mid-level": "Reviews pull requests for team code quality",
+      "Junior": "Writes unit tests for own code modules",
+      "Manager": "Sets technical vision and governance across the whole group"
+    },
+    "Safety First": {
+      "Junior": "Follows safety guidelines during code implementation",
+      "Mid-level": "Identifies safety risks in team delivery processes",
+      "Senior": "Audits codebases across teams for safety compliance",
+      "Lead": "Establishes safety protocols for multiple engineering teams",
+      "Manager": "Governs safety standards across the whole group"
+    },
+    "Client Communication": {
+      "Junior": "Asks clients what they need and writes it down clearly",
+      "Manager": "Sets how the whole department keeps its clients informed",
+      "Senior": "Tells clients early when a date or a feature changes",
+      "Mid-level": "Explains technical work to clients in plain words",
+      "Lead": "Agrees on what gets built first, with clients and several teams"
+    }
+  },
+  "Civil": {
+    "Safety First": {
+      "Senior": "Audit site operations and ensure team compliance with safety regulations",
+      "Mid-level": "Follow site safety protocols and report potential hazards immediately",
+      "Lead": "Implement safety frameworks across multiple engineering sites and project teams",
+      "Manager": "Establish corporate safety policies and oversee organizational risk mitigation standards"
+    },
+    "Technical Rigour": {
+      "Lead": "Define technical governance standards and validate methodologies across several teams",
+      "Senior": "Review technical designs and resolve complex engineering anomalies in deliverables",
+      "Mid-level": "Apply engineering standards to complete design calculations and technical drawings",
+      "Manager": "Set technical vision and approve enterprise engineering standards for the group"
+    },
+    "Client Communication": {
+      "Manager": "Drive global client engagement strategy and secure enterprise level partnerships",
+      "Senior": "Manage client expectations and facilitate alignment across stakeholder groups",
+      "Lead": "Establish strategic partnerships with key clients across multiple regional accounts",
+      "Mid-level": "Gather client requirements and communicate project progress regularly"
+    }
+  },
+  "Water and Environment": {
+    "Safety First": {
+      "Junior": "Follows safety protocols during site visits and data collection",
+      "Lead": "Ensures team compliance with environmental health and safety regulations",
+      "Mid-level": "Conducts safety audits for environmental engineering field operations",
+      "Manager": "Governs safety standards across all water and environment departments"
+    },
+    "Client Communication": {
+      "Mid-level": "Manages client communications and gathers project requirements independently",
+      "Manager": "Establishes strategic partnerships with key water sector clients",
+      "Junior": "Responds to routine client inquiries regarding water engineering projects",
+      "Lead": "Leads client relationship management across multiple environmental studies"
+    },
+    "Technical Rigour": {
+      "Mid-level": "Validates technical designs for water networks and impact assessments",
+      "Junior": "Applies standard methodologies to hydraulic and environmental calculations",
+      "Lead": "Resolves complex technical challenges across multidisciplinary engineering studies",
+      "Manager": "Defines technical frameworks and quality standards for the division"
+    }
+  },
+  "Energy and Industry": {
+    "Client Communication": {
+      "Manager": "Establish strategic partnerships with key industry clients",
+      "Senior": "Manage client expectations across multiple project deliverables",
+      "Mid-level": "Gather client requirements for engineering design updates"
+    },
+    "Safety First": {
+      "Mid-level": "Follow site safety protocols during equipment inspections",
+      "Senior": "Audit team adherence to industrial safety standards",
+      "Manager": "Enforce safety compliance policies across all plant operations"
+    },
+    "Technical Rigour": {
+      "Manager": "Set technical standards for engineering methodologies",
+      "Senior": "Review complex engineering models for technical accuracy",
+      "Mid-level": "Perform calculations for mechanical system designs"
+    }
+  },
+  "Projects and Sites": {
+    "Safety First": {
+      "Lead": "Implement safety compliance standards across several active site teams",
+      "Senior": "Conduct daily safety audits and address site hazards for the team",
+      "Manager": "Enforce group wide safety policies and review incident prevention frameworks",
+      "Mid-level": "Follow site safety protocols and report hazards in own work area"
+    },
+    "Client Communication": {
+      "Lead": "Lead stakeholder alignment meetings across multiple regional client teams",
+      "Manager": "Establish strategic partnerships and negotiate terms with key enterprise clients",
+      "Mid-level": "Communicate project updates directly to the assigned client representatives",
+      "Senior": "Manage client expectations and resolve daily site queries independently"
+    },
+    "Technical Rigour": {
+      "Manager": "Authorize technical governance frameworks and engineering standards for the group",
+      "Senior": "Review technical specifications and resolve complex site engineering discrepancies",
+      "Lead": "Validate technical methodologies and design changes across multiple site operations",
+      "Mid-level": "Apply engineering standards to daily site measurements and technical drawings"
+    }
+  }
+}

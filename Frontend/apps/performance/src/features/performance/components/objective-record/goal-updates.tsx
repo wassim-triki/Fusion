@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { tourStepDone } from "@repo/auth";
 import { useLocale, useTranslations } from "next-intl";
 import type {
@@ -19,15 +19,14 @@ import { Button } from "@repo/ds/components/ui/button";
 import { Checkbox } from "@repo/ds/components/ui/checkbox";
 import { Textarea } from "@repo/ds/components/ui/textarea";
 import {
+  Check,
   ChevronDown,
-  FileText,
   Link2,
   Minus,
   Paperclip,
   Plus,
-  TrendingUp,
 } from "@repo/ds/icons";
-import { AsyncButton } from "@repo/ds/shell";
+import { AsyncButton, Said } from "@repo/ds/shell";
 import { paceOn, STATUS_STROKE } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import {
@@ -38,10 +37,11 @@ import {
 } from "../../api/use-performance";
 import { EvidenceUploader } from "../progress/evidence-uploader";
 import { dayMonth } from "../year/year-words";
-import { valueIn } from "./goal-panel";
+import { StepDue, valueIn, type GoalDraft } from "./goal-panel";
 import { GOALS_SPOTS } from "../goals/goals-tour";
 import { GoalState } from "./goal-state";
 import type { ObjectiveRecord } from "./objective-record-model";
+import { RECORD_SURFACE } from "./sections/record-primitives";
 
 const todayIso = () => {
   const now = new Date();
@@ -81,12 +81,11 @@ export function signed(delta: number): string {
  */
 export function GoalUpdates({
   record,
-  updating,
-  onUpdatingChange,
+  savedId,
 }: {
   record: ObjectiveRecord;
-  updating: boolean;
-  onUpdatingChange: (updating: boolean) => void;
+  /** The update just saved, shown arriving. */
+  savedId: string | null;
 }) {
   const t = useTranslations("objective.GoalPanel");
   const progress = useObjectiveProgress(
@@ -124,37 +123,29 @@ export function GoalUpdates({
 
   if (!progress.data) return null;
   return (
-    <Timeline
-      record={record}
-      progress={progress.data}
-      updating={updating}
-      onUpdatingChange={onUpdatingChange}
-    />
+    <Timeline record={record} progress={progress.data} savedId={savedId} />
   );
 }
 
-function Timeline({
+/** Updating the goal, where its line is: the steps or the value, how it's going, and a word on it. */
+export function UpdateForm({
   record,
-  progress,
-  updating,
-  onUpdatingChange,
+  onDraft,
+  onClose,
+  onSaved,
 }: {
   record: ObjectiveRecord;
-  progress: ObjectiveProgressDto;
-  updating: boolean;
-  onUpdatingChange: (updating: boolean) => void;
+  onDraft: (draft: GoalDraft) => void;
+  onClose: () => void;
+  onSaved: (updateId: string | null) => void;
 }) {
-  const t = useTranslations("objective.GoalPanel");
-  const locale = useLocale();
-  const pager = useProgressHistoryPager(
-    record.ref.cycleId,
-    record.ref.objectiveId,
-    progress.history,
-    progress.historyNextCursor
-  );
-  const evidence = useEvidenceOpener(record.ref.cycleId);
   const state = useTranslations("objective.GoalState");
   const tour = useTranslations("goals.Tour");
+  const progress = useObjectiveProgress(
+    record.ref.cycleId,
+    record.ref.objectiveId
+  ).data;
+  if (!progress) return null;
   // The saved goal's figure, for the Goals tour's card: "7 of 12 findings", "2 of 3 milestones", "40%".
   const figureOf = (saved: ObjectiveProgressDto) =>
     saved.method === "WeightedMilestones"
@@ -162,56 +153,85 @@ function Timeline({
       : saved.method === "NumericTarget" && saved.currentActual != null && saved.target != null
         ? tour("valueOf", { value: +saved.currentActual.toFixed(1), target: valueIn({ unit: saved.unit }, saved.target) })
         : `${Math.round(saved.currentPercentage ?? saved.derivedProgress)}%`;
-  const [fresh, setFresh] = useState<string | null>(null);
+  return (
+    <NewUpdate
+      key={progress.version}
+      record={record}
+      progress={progress}
+      onDraft={onDraft}
+      onClose={onClose}
+      onSaved={(saved) => {
+        tourStepDone(GOALS_SPOTS.update, {
+          item: saved.title,
+          signal: saved.currentStatus ? state(saved.currentStatus) : undefined,
+          meta: figureOf(saved),
+        });
+        const newest = [...saved.history].sort((a, b) =>
+          b.recordedAt.localeCompare(a.recordedAt)
+        )[0];
+        onSaved(newest?.id ?? null);
+      }}
+    />
+  );
+}
+
+/** Updates in a row that say the same thing read as one, from the first day to the last. Newest first. */
+export function foldSame(
+  history: ProgressUpdateDto[]
+): Array<{ update: ProgressUpdateDto; from: string | null }> {
+  const plain = (u: ProgressUpdateDto) =>
+    !u.isCorrection && !u.evidence.length && !u.milestoneChanges.length;
+  const folded: Array<{ update: ProgressUpdateDto; from: string | null }> = [];
+  for (const update of history) {
+    const last = folded[folded.length - 1];
+    if (
+      last &&
+      plain(last.update) &&
+      plain(update) &&
+      last.update.resultingProgress === update.resultingProgress &&
+      last.update.status === update.status &&
+      last.update.contextNote === update.contextNote
+    )
+      last.from = update.recordedAt;
+    else folded.push({ update, from: null });
+  }
+  return folded;
+}
+
+function Timeline({
+  record,
+  progress,
+  savedId,
+}: {
+  record: ObjectiveRecord;
+  progress: ObjectiveProgressDto;
+  savedId: string | null;
+}) {
+  const t = useTranslations("objective.GoalPanel");
+  const pager = useProgressHistoryPager(
+    record.ref.cycleId,
+    record.ref.objectiveId,
+    progress.history,
+    progress.historyNextCursor
+  );
+  const evidence = useEvidenceOpener(record.ref.cycleId);
   const history: ProgressUpdateDto[] = [...pager.items].sort((a, b) =>
     b.recordedAt.localeCompare(a.recordedAt)
   );
-  const oldest = history[history.length - 1];
   return (
-    <section className="grid gap-4">
-      <div className="flex items-baseline gap-3">
-        <h3 className="type-section-title text-foreground">{t("updates")}</h3>
-        {oldest && !pager.hasMore ? (
-          <span className="ms-auto type-meta text-muted-foreground">
-            {t("updatesSince", {
-              count: history.length,
-              day: dayMonth(oldest.recordedAt, locale),
-            })}
-          </span>
-        ) : null}
-      </div>
-      {updating && record.can.updateProgress ? (
-        <NewUpdate
-          key={progress.version}
-          record={record}
-          progress={progress}
-          onClose={() => onUpdatingChange(false)}
-          onSaved={(saved) => {
-            tourStepDone(GOALS_SPOTS.update, {
-              item: saved.title,
-              signal: saved.currentStatus ? state(saved.currentStatus) : undefined,
-              meta: figureOf(saved),
-            });
-            const newest = [...saved.history].sort((a, b) =>
-              b.recordedAt.localeCompare(a.recordedAt)
-            )[0];
-            setFresh(newest?.id ?? null);
-            onUpdatingChange(false);
-          }}
-        />
-      ) : null}
+    <section className="grid gap-3">
+      <h3 className="type-section-title text-foreground">{t("updates")}</h3>
       {history.length === 0 ? (
-        updating ? null : (
-          <p className="type-body text-muted-foreground">{t("noUpdatesYet")}</p>
-        )
+        <p className={cn(RECORD_SURFACE, "type-body text-foreground")}>{t("noUpdatesYet")}</p>
       ) : (
-        <ol className="grid">
-          {history.map((update) => (
+        <ol className="grid rounded-surface bg-popover p-surface dark:bg-card">
+          {foldSame(history).map(({ update, from }) => (
             <Entry
               key={update.id}
               update={update}
+              from={from}
               record={record}
-              fresh={update.id === fresh}
+              fresh={update.id === savedId}
               openingId={evidence.openingId}
               onOpenFile={(id) =>
                 void evidence
@@ -228,7 +248,7 @@ function Timeline({
         <AsyncButton
           variant="ghost"
           size="sm"
-          className="justify-self-start text-muted-foreground"
+          className="justify-self-start"
           pending={pager.loadingMore}
           onClick={() => void pager.loadMore()}
         >
@@ -243,12 +263,15 @@ function Timeline({
 /** One update: compact, opening in place to its full note and evidence when it carries any. */
 function Entry({
   update,
+  from,
   record,
   fresh,
   openingId,
   onOpenFile,
 }: {
   update: ProgressUpdateDto;
+  /** The first day it said the same, when several read as one. */
+  from: string | null;
   record: ObjectiveRecord;
   fresh: boolean;
   openingId: string | null;
@@ -263,7 +286,7 @@ function Entry({
   const openable = update.evidence.filter(
     (e) => e.kind === "File" || e.kind === "Link"
   );
-  const canOpen = Boolean(update.contextNote) || openable.length > 0;
+  const canOpen = openable.length > 0;
   const isOpen = canOpen && open;
   const value =
     m?.method === "NumericTarget" && update.value != null
@@ -272,59 +295,19 @@ function Entry({
   const delta = Math.round(update.deltaProgress * 10) / 10;
   const completed = update.milestoneChanges.filter((c) => c.completed);
   const reopened = update.milestoneChanges.filter((c) => !c.completed);
-  // At risk or off track, the note is the reason and reads in full.
-  const fullNote =
-    isOpen || (update.status !== null && update.status !== "OnTrack");
   const tone = STATUS_STROKE[update.status ?? "none"];
 
   const body = (
     <>
-      <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-        {dayMonth(update.recordedAt, locale)}
-        {fresh ? `, ${t("justNow")}` : null}
-        <span className="ms-auto flex items-center gap-1.5">
-          {files ? (
-            <Chip icon={<Paperclip aria-hidden className="size-3" />}>
-              {t("files", { count: files })}
-            </Chip>
-          ) : null}
-          {links ? (
-            <Chip icon={<Link2 aria-hidden className="size-3" />}>
-              {t("links", { count: links })}
-            </Chip>
-          ) : null}
-          {update.contextNote && !isOpen ? (
-            <Chip icon={<FileText aria-hidden className="size-3" />}>
-              {t("note")}
-            </Chip>
-          ) : null}
-          {canOpen ? (
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                "size-4 text-muted-foreground transition-transform",
-                isOpen && "rotate-180"
-              )}
-            />
-          ) : null}
-        </span>
-      </span>
-      <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <b
-          className="text-2xl font-semibold tracking-[-0.01em] tabular-nums"
-          style={{ color: tone }}
-        >
-          {value}
-        </b>
-        {update.kind !== "StatusOnly" ? (
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <b className="type-section-title tabular-nums text-foreground">{value}</b>
+        {update.kind !== "StatusOnly" && delta !== 0 ? (
           <span
             className={cn(
-              "rounded-[7px] px-[7px] py-px text-[12.5px] font-semibold tabular-nums",
+              "rounded-detail px-2 py-0.5 type-meta-strong tabular-nums",
               delta > 0
                 ? "bg-success/15 text-success"
-                : delta < 0
-                  ? "bg-destructive/15 text-destructive"
-                  : "bg-inlay text-muted-foreground"
+                : "bg-destructive/15 text-destructive"
             )}
           >
             {signed(delta)}
@@ -332,34 +315,61 @@ function Entry({
         ) : null}
         {update.status ? <GoalState status={update.status} /> : null}
         {update.isCorrection ? (
-          <span className="type-meta text-muted-foreground">
+          <span className="type-body-secondary text-foreground">
             {t("correction")}
           </span>
         ) : null}
-      </span>
-      {completed.length ? (
-        <span className="type-meta text-muted-foreground">
-          {t("completed", {
-            titles: completed.map((c) => c.title ?? "").join(", "),
-          })}
+        <span className="ms-auto flex items-center gap-2 type-body-secondary text-foreground">
+          {files ? (
+            <Chip icon={<Paperclip aria-hidden className="size-3.5" />}>
+              {t("files", { count: files })}
+            </Chip>
+          ) : null}
+          {links ? (
+            <Chip icon={<Link2 aria-hidden className="size-3.5" />}>
+              {t("links", { count: links })}
+            </Chip>
+          ) : null}
+          {fresh
+            ? t("justNow")
+            : from
+              ? t("fromTo", {
+                  from: dayMonth(from, locale),
+                  to: dayMonth(update.recordedAt, locale),
+                })
+              : dayMonth(update.recordedAt, locale)}
+          {canOpen ? (
+            <ChevronDown
+              aria-hidden
+              className={cn("size-4 transition-transform", isOpen && "rotate-180")}
+            />
+          ) : null}
         </span>
-      ) : null}
+      </span>
+      {completed.map((change) => (
+        <span
+          key={change.milestoneId}
+          className="flex items-center gap-2.5 rounded-control bg-success/10 px-3 py-2 type-label text-foreground"
+        >
+          <span
+            aria-hidden
+            className="grid size-5 shrink-0 place-items-center rounded-full bg-success text-background"
+          >
+            <Check className="size-3.5" />
+          </span>
+          {change.title}
+          <span className="sr-only">{t("done")}</span>
+        </span>
+      ))}
       {reopened.length ? (
-        <span className="type-meta text-muted-foreground">
+        <span className="rounded-control bg-inlay px-3 py-2 type-label text-foreground">
           {t("reopened", {
             titles: reopened.map((c) => c.title ?? "").join(", "),
           })}
         </span>
       ) : null}
       {update.contextNote ? (
-        <span
-          className={cn(
-            "text-[13.5px] leading-normal",
-            fullNote ? "text-foreground" : "line-clamp-1 text-muted-foreground"
-          )}
-        >
-          {update.contextNote}
-        </span>
+        <Said as="span">{update.contextNote}</Said>
       ) : null}
     </>
   );
@@ -367,17 +377,17 @@ function Entry({
   return (
     <li
       className={cn(
-        "group/e relative grid grid-cols-[14px_minmax(0,1fr)] gap-3.5 pb-[18px] last:pb-0",
+        "group/e relative grid grid-cols-[14px_minmax(0,1fr)] gap-3.5 pb-6 last:pb-0",
         fresh && "animate-in fade-in-0 slide-in-from-top-1 duration-300"
       )}
     >
       <span
         aria-hidden
-        className="absolute start-[6px] top-4 bottom-0 w-[1.5px] bg-border group-last/e:hidden"
+        className="absolute start-[5px] top-5 -bottom-1.5 w-0.5 bg-foreground/15 group-last/e:hidden"
       />
       <span
         aria-hidden
-        className="relative z-10 mt-1 size-3 rounded-full ring-[3px] ring-popover"
+        className="relative z-10 mt-2 size-3 rounded-full"
         style={{ background: tone }}
       />
       <div className="grid min-w-0 gap-1.5">
@@ -386,12 +396,12 @@ function Entry({
             type="button"
             aria-expanded={isOpen}
             onClick={() => setOpen((v) => !v)}
-            className="-mx-2.5 -mt-0.5 grid gap-1 rounded-[14px] px-2.5 pt-0.5 pb-1.5 text-start hover:bg-inlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-mx-2.5 -my-1 grid gap-2.5 rounded-control px-2.5 py-1 text-start hover:bg-inlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {body}
           </button>
         ) : (
-          <div className="grid gap-1 pb-1.5">{body}</div>
+          <div className="grid gap-2.5">{body}</div>
         )}
         {isOpen && openable.length ? (
           <div className="grid gap-1.5">
@@ -412,7 +422,7 @@ function Entry({
 
 function Chip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 rounded-[8px] bg-inlay px-2 text-xs font-medium text-muted-foreground">
+    <span className="inline-flex h-6 items-center gap-1 rounded-detail bg-inlay px-2 type-meta-strong text-foreground">
       {icon}
       {children}
     </span>
@@ -443,7 +453,7 @@ function EvidenceRow({
       : formatBytes(item.sizeBytes)
     : hostname(item.url);
   return (
-    <div className="flex items-center gap-2.5 rounded-[12px] bg-inlay px-2.5 py-2 text-[13px]">
+    <div className="flex items-center gap-2.5 rounded-control bg-inlay px-3 py-2 type-body-secondary">
       {isFile ? (
         <Paperclip
           aria-hidden
@@ -487,11 +497,13 @@ function EvidenceRow({
 function NewUpdate({
   record,
   progress,
+  onDraft,
   onClose,
   onSaved,
 }: {
   record: ObjectiveRecord;
   progress: ObjectiveProgressDto;
+  onDraft: (draft: GoalDraft) => void;
   onClose: () => void;
   onSaved: (saved: ObjectiveProgressDto) => void;
 }) {
@@ -536,10 +548,9 @@ function NewUpdate({
     b.recordedAt.localeCompare(a.recordedAt)
   )[0];
   const shown = (v: number) => (numeric ? valueIn(m, v) : `${+v.toFixed(1)}%`);
-  const shouldBe = numeric
-    ? progress.baseline! +
-      ((progress.target! - progress.baseline!) * pace) / 100
-    : pace;
+  useEffect(() => {
+    if (valid) onDraft({ share, status: chosen });
+  }, [onDraft, valid, share, chosen]);
 
   useEffect(() => {
     ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -613,45 +624,32 @@ function NewUpdate({
   return (
     <div
       ref={ref}
-      className="grid gap-3 rounded-[20px] bg-inlay px-4 pt-3.5 pb-4 animate-in fade-in-0 slide-in-from-top-1 duration-300"
+      className="grid gap-4 animate-in fade-in-0 duration-300"
       role="group"
       aria-label={t("newUpdate")}
     >
-      <span className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-        <TrendingUp aria-hidden className="size-4" />
-        {t("newUpdate")}
-        <span className="ms-auto font-medium text-muted-foreground">
-          {dayMonth(today, locale)}
-        </span>
-      </span>
       {milestones ? (
         <fieldset className="grid gap-1.5">
           <legend className="sr-only">{t("milestones")}</legend>
           {progress.milestones.map((ms) => (
             <label
               key={ms.id}
-              className="flex items-center gap-3 rounded-[14px] bg-card px-3 py-2.5"
+              className="flex cursor-pointer items-center gap-3 rounded-control bg-inlay px-3.5 py-2.5 transition-colors hover:bg-muted"
             >
               <Checkbox
                 checked={done[ms.id]}
                 onCheckedChange={(next) => {
                   setDone((d) => ({ ...d, [ms.id]: next === true }));
                   setStatus(null);
-                }}
-              />
-              <span className="flex-1 type-body">{ms.title}</span>
-              <span className="type-meta tabular-nums text-muted-foreground">
-                {ms.weight}%
-                {ms.dueDate
-                  ? `, ${t("due", { day: dayMonth(ms.dueDate, locale) })}`
-                  : ""}
-              </span>
+                }} className="border-foreground/40" />
+              <span className="min-w-0 flex-1 type-label text-foreground">{ms.title}</span>
+              <StepDue step={ms} today={today} done={done[ms.id]} />
             </label>
           ))}
         </fieldset>
       ) : (
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex h-11 items-center gap-1 rounded-[14px] bg-card ps-3.5 pe-1.5 shadow-[inset_0_0_0_1px_var(--border)]">
+          <span className="inline-flex h-11 items-center gap-1 rounded-control bg-inlay ps-3.5 pe-1.5 shadow-[inset_0_0_0_1px_var(--border)]">
             <input
               value={text}
               inputMode="decimal"
@@ -685,36 +683,18 @@ function NewUpdate({
               <Plus aria-hidden className="size-4" />
             </button>
           </span>
-          <span className="type-meta text-muted-foreground">
-            {[
-              last
-                ? t("was", {
-                    value: shown(
-                      numeric && last.value != null
-                        ? last.value
-                        : numeric
-                          ? startValue
-                          : last.resultingProgress
-                    ),
-                    day: dayMonth(last.recordedAt, locale),
-                  })
-                : null,
-              today < record.endDate
-                ? t("shouldBeByNow", { value: shown(shouldBe) })
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+          {last ? (
+            <span className="type-body-secondary text-foreground">
+              {t("was", {
+                value: shown(numeric ? (last.value ?? startValue) : last.resultingProgress),
+                day: dayMonth(last.recordedAt, locale),
+              })}
+            </span>
+          ) : null}
         </div>
       )}
-      <div className="grid gap-1.5">
-        <span className="flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
-          {t("howItsGoing")}
-          {status === null ? (
-            <span className="text-muted-foreground/80">{t("fromThePace")}</span>
-          ) : null}
-        </span>
+      <div className="grid gap-2">
+        <span className="type-label text-foreground">{t("howItsGoing")}</span>
         <Segmented<ObjectiveStatus>
           variant="field"
           className="justify-self-start"
@@ -737,7 +717,7 @@ function NewUpdate({
         placeholder={
           chosen === "OnTrack" ? t("whatHappened") : t("whatsInTheWay")
         }
-        className="resize-none bg-card"
+        className="resize-none bg-inlay"
       />
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">

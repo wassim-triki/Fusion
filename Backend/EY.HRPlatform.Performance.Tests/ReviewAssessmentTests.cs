@@ -74,6 +74,30 @@ public sealed class ReviewAssessmentTests
         Assert.Equal(PerformanceReviewState.ManagerAssessment, review.State);
     }
 
+    [Fact]
+    public async Task A_self_review_taken_back_and_sent_again_tells_the_reviewer_again()
+    {
+        var store = TestStore.ForNewTenant();
+        var (cycle, round, review, subjectId, reviewerId) = CreatePersistableReview(store, selfEnabled: true, calibration: false);
+        await using var db = store.NewContext();
+        db.Cycles.Add(cycle);
+        db.ReviewRounds.Add(round);
+        db.PerformanceReviews.Add(review);
+        await db.SaveChangesAsync();
+        var audit = new TestPerformanceAudit(db);
+        var submit = new SubmitSelfAssessmentHandler(db, audit, new PerformanceNotifications(db));
+        var me = new ReviewActor(subjectId, false, CanParticipate: true);
+
+        Assert.True((await submit.Handle(new(review.Id, me, review.Version, "First") { OverallRating = 3 }, default)).IsSuccess);
+        Assert.True((await new TakeBackSelfAssessmentHandler(db, audit).Handle(new(review.Id, subjectId), default)).IsSuccess);
+        Assert.True((await submit.Handle(new(review.Id, me, review.Version, "Second") { OverallRating = 4 }, default)).IsSuccess);
+
+        // The database keeps one message per key, so a repeated key would refuse the second send.
+        var sent = await db.OutboxMessages.Where(m => m.Kind == PerformanceNotificationKind.SelfAssessmentSubmitted).ToListAsync();
+        Assert.Equal(2, sent.Select(m => m.DedupeKey).Distinct().Count());
+        Assert.All(sent, m => Assert.Equal(reviewerId, m.RecipientEmployeeId));
+    }
+
     private static (PerformanceReview Review, Guid SubjectId, Guid ReviewerId) CreateReview(bool selfEnabled, bool calibration)
     {
         var store = TestStore.ForNewTenant();

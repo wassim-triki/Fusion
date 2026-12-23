@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EY.HRPlatform.Performance.Domain.Calibration;
 using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
@@ -200,11 +201,16 @@ public sealed class InsightsHttpTests
             world = await CalibrationWorld.SeedAsync(db, factory.Store, [new("Aya", "Lina"), new("Bilel", "Lina"), new("Cyrine", "Lina")],
                 potential: false, start: Today.AddMonths(-10), cycleName: "FY2027");
             var released = DateTime.UtcNow.AddDays(-10);
-            // Aya's rating went down in calibration, Bilel's up, Cyrine's stayed; only Cyrine has acknowledged.
+            var session = CalibrationSession.Open(factory.Store.TenantId, world.Round, new NineBoxBands(2, 3), released);
+            db.CalibrationSessions.Add(session);
+            // Aya's rating went down in calibration, Bilel's up, Cyrine's was checked and kept; only Cyrine has acknowledged.
             foreach (var (name, final) in new[] { ("Aya", 2), ("Bilel", 4), ("Cyrine", 3) })
             {
                 var review = await db.PerformanceReviews.SingleAsync(r => r.Id == world.Of(name).Id);
                 review.SubmitManagerAssessment(review.ReviewerEmployeeId, "A year.", 3, released.AddDays(-1));
+                var subject = session.AddSubject(review);
+                subject.Decide(final, "Seen beside the others.", [1, 2, 3, 4, 5], CalibrationWorld.Hr, released);
+                db.CalibrationSubjects.Add(subject);
                 review.CompleteCalibration(final, true);
                 review.Finalize("{}", final, FinalRatingSources.Calibration, released);
                 if (name == "Cyrine") review.Acknowledge(review.SubjectEmployeeId, null, released.AddDays(1));
@@ -215,9 +221,12 @@ public sealed class InsightsHttpTests
         using var admin = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Admin);
         using var response = await admin.GetAsync($"/api/performance/insights?cycleId={world.Cycle.Id}");
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-        var end = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("end");
+        var data = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        var end = data.GetProperty("end");
+        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)).ToString("yyyy-MM-dd"), end.GetProperty("reviews").GetProperty("resultsOn").GetString());
         var calibration = end.GetProperty("calibration");
         Assert.Equal((2, 1, 1), (calibration.GetProperty("changed").GetInt32(), calibration.GetProperty("down").GetInt32(), calibration.GetProperty("up").GetInt32()));
+        Assert.Equal(["Cyrine"], end.GetProperty("rated").EnumerateArray().Where(r => r.GetProperty("keptInCalibration").GetBoolean()).Select(r => r.GetProperty("name").GetString()));
         var acknowledgements = end.GetProperty("acknowledgements");
         Assert.Equal((3, 1), (acknowledgements.GetProperty("released").GetInt32(), acknowledgements.GetProperty("acknowledged").GetInt32()));
         Assert.True(acknowledgements.GetProperty("remindersStarted").GetBoolean());

@@ -63,6 +63,40 @@ describe("connectFusionFeed", () => {
     expect(opened.at(-1)?.aborted).toBe(true);
   });
 
+  it("lets go of its connection while the tab is hidden, and catches up when it is back in view", async () => {
+    const tab = Object.assign(new EventTarget(), { hidden: false });
+    vi.stubGlobal("document", tab);
+    const show = (visible: boolean) => {
+      tab.hidden = !visible;
+      tab.dispatchEvent(new Event("visibilitychange"));
+    };
+    const opened: AbortSignal[] = [];
+    const onChange = vi.fn();
+    const stop = connectFusionFeed(
+      async (signal) => {
+        opened.push(signal);
+        return new Response(new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("event: ready\ndata: {}\n\n"));
+            signal.addEventListener("abort", () => controller.error(new Error("aborted")));
+          },
+        }));
+      },
+      { onChange, onConnected: () => {} },
+      { sleep: async () => {} }
+    );
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    show(false);
+    await vi.waitFor(() => expect(opened[0]!.aborted).toBe(true));
+    expect(opened).toHaveLength(1);
+    expect(onChange).not.toHaveBeenCalled();
+    show(true);
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    expect(opened).toHaveLength(2);
+    stop();
+    vi.unstubAllGlobals();
+  });
+
   it("backs off while the module refuses or is down", async () => {
     const waits: number[] = [];
     let calls = 0;

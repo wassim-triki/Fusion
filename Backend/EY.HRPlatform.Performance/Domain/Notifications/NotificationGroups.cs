@@ -27,7 +27,8 @@ public static class NotificationGroups
         PerformanceNotificationKind.PlanSubmitted or PerformanceNotificationKind.PlanReturned
             or PerformanceNotificationKind.PlanApproved or PerformanceNotificationKind.UpdateRequested
             or PerformanceNotificationKind.ObjectiveAtRisk or PerformanceNotificationKind.UpdateRequestAnswered
-            or PerformanceNotificationKind.DevelopmentGoalAdded or PerformanceNotificationKind.YearLaunched => PlansAndGoals,
+            or PerformanceNotificationKind.DevelopmentGoalAdded or PerformanceNotificationKind.YearLaunched
+            or PerformanceNotificationKind.TeamGoalPublished => PlansAndGoals,
         PerformanceNotificationKind.SelfAssessmentOpened or PerformanceNotificationKind.ManagerAssessmentOpened
             or PerformanceNotificationKind.SelfAssessmentSubmitted or PerformanceNotificationKind.ReviewFinalized
             or PerformanceNotificationKind.CalibrationDecided

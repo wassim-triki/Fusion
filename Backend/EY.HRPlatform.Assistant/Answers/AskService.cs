@@ -98,13 +98,6 @@ public sealed class AskService(
                     : new ErrorEvent(failure.Category == AiFailureCategory.InvalidOutput ? "failed" : AnswersState.Unavailable));
                 return;
             }
-            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
-            {
-                ai.RecordFailure(AiFailureCategory.Timeout);
-                logger.LogWarning("Ask Fusion's model call timed out or could not connect.");
-                await emit(new ErrorEvent(AnswersState.Unavailable));
-                return;
-            }
 
             if (turn.ToolCalls.FirstOrDefault(call => call.Name == "reply") is { } reply)
             {

@@ -5,17 +5,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@repo/auth";
 import { PageSkeleton } from "@repo/ds/shell";
 import { useSay } from "@repo/ds/lib/say";
-import { planHref, withCycle } from "@/lib/performance-routes";
+import { withCycle } from "@/lib/performance-routes";
 import { useGoal } from "../../api/use-performance";
 import { toObjectiveRecord, type ObjectiveRecord } from "./objective-record-model";
 import { parseObjectiveMode, withObjectiveRef, type ObjectiveRef } from "./objective-ref";
 
-/** The workspace a record sits over: the viewer's own goals, the owner's plan, or the company's goals. */
+/**
+ * The page a record sits over: the viewer's own goals, the team's for someone else's goal, or the company's. Never the
+ * owner's plan: its address opens as a panel over this page, which would land here again.
+ */
 function recordHome(record: ObjectiveRecord | null, viewerEmployeeId: string | null): string {
   if (!record) return "/goals";
   const plan = record.source.plan;
   if (record.kind === "plan" && plan) {
-    return plan.owner.id === viewerEmployeeId ? "/goals?tab=you" : planHref({ cycleId: record.ref.cycleId, planId: plan.planId });
+    return plan.owner.id === viewerEmployeeId ? "/goals?tab=you" : "/goals?tab=unit";
   }
   return "/goals?tab=company";
 }

@@ -90,7 +90,7 @@ export interface RoleReachDto {
 }
 /** How people come to hold a role besides being chosen. */
 export type RoleHolderKind = "chosen" | "everyone" | "team" | "rule";
-export type RoleConditionKind = "department" | "job" | "place" | "unit";
+export type RoleConditionKind = "job" | "place" | "unit";
 
 export interface RoleGrantDto {
   key: string;
@@ -149,7 +149,7 @@ export interface RoleSummaryDto {
 export interface RolesOverviewDto {
   areas: RoleAreaDto[];
   roles: RoleSummaryDto[];
-  lastChange: { at: string; actorName: string; roleName: string } | null;
+  lastChange: { at: string; actorName: string } | null;
 }
 
 export interface RoleHolderDto {

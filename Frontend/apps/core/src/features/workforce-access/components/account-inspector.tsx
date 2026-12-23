@@ -24,7 +24,7 @@ import {
 } from "@repo/ds";
 import { StatusBadge, PageSkeleton } from "@repo/ds/shell";
 import { AlertTriangle, ArrowUpRight, Mail, ShieldCheck } from "@repo/ds/icons";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import {
   useAccessCandidate,
   useActivateAccess,
@@ -448,7 +448,7 @@ function InspectorActions({
             {t("inspector.pendingNote")}
           </p>
           <div className="flex gap-2">
-            <Button
+            <Button pending={resendLoading}
               variant="outline"
               className="flex-1"
               disabled={resendLoading || withdrawLoading}
@@ -456,7 +456,7 @@ function InspectorActions({
             >
               {t("inspector.resend")}
             </Button>
-            <Button
+            <Button pending={withdrawLoading}
               variant="outline"
               className="flex-1"
               disabled={resendLoading || withdrawLoading}
@@ -483,7 +483,7 @@ function InspectorActions({
           <p className="type-meta text-muted-foreground">
             {t("inspector.suspendedNote")}
           </p>
-          <Button
+          <Button pending={restoreLoading}
             className="w-full"
             disabled={restoreLoading}
             onClick={() => void runLifecycle("restore")}
@@ -493,7 +493,7 @@ function InspectorActions({
         </div>
       ) : isActiveAccount && canManage ? (
         <div className="space-y-2">
-          <Button
+          <Button pending={suspendLoading}
             variant="outline"
             className="w-full"
             disabled={suspendLoading}

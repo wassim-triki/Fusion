@@ -209,6 +209,8 @@ export interface FusionTenantSummaryDto {
   welcomeLine?: string | null;
   /** The rest of the brand (B-585). */
   look?: CompanyBrandLookDto;
+  /** When someone at the company last saved its brand; null while it wears what Fusion opened it with. */
+  brandedAt?: string | null;
 }
 
 export const fusionNavigationPaths = {

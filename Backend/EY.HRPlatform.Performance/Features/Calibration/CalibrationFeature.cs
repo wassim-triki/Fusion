@@ -377,11 +377,13 @@ public sealed class DecideCalibrationHandler(PerformanceDbContext db, IPerforman
         audit.Record(round.TenantId, "CalibrationSubject", subject.Id, round.CycleId, PerformanceAuditActions.CalibrationDecided,
             new { reviewId = review.Id, before, after = subject.CurrentRating, kept = !subject.IsAdjusted, reason = subject.Rationale });
         var level = scale.FirstOrDefault(l => l.Value == subject.CurrentRating)?.Label ?? subject.CurrentRating.ToString();
-        notifications.EnqueueReviewWork(review, PerformanceNotificationKind.CalibrationDecided, review.ReviewerEmployeeId, "CalibrationSubject", subject.Id,
-            $"{PerformanceNotificationKind.CalibrationDecided}:{subject.Id:N}:{subject.DecidedAt!.Value.Ticks}",
-            new ReviewWorkNotificationPayload(round.CycleId, round.Id, review.Id, round.Name, PerformanceNotificationTemplates.ReviewPath(review.Id),
-                command.Actor.DisplayName, review.SubjectDisplayName),
-            PerformanceNotificationTemplates.ForCalibrationDecided(review.SubjectDisplayName, level, subject.IsAdjusted, round.Name, review.Id));
+        // A manager deciding on their own report already knows.
+        if (review.ReviewerEmployeeId != command.Actor.EmployeeId)
+            notifications.EnqueueReviewWork(review, PerformanceNotificationKind.CalibrationDecided, review.ReviewerEmployeeId, "CalibrationSubject", subject.Id,
+                $"{PerformanceNotificationKind.CalibrationDecided}:{subject.Id:N}:{subject.DecidedAt!.Value.Ticks}",
+                new ReviewWorkNotificationPayload(round.CycleId, round.Id, review.Id, round.Name, PerformanceNotificationTemplates.ReviewPath(review.Id),
+                    command.Actor.DisplayName, review.SubjectDisplayName),
+                PerformanceNotificationTemplates.ForCalibrationDecided(review.SubjectDisplayName, level, subject.IsAdjusted, round.Name, review.Id));
         await db.SaveChangesAsync(token);
 
         // Once results are out, a review looked at afterwards goes out with its decision.

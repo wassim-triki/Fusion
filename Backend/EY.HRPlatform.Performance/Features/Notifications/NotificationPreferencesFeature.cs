@@ -62,6 +62,7 @@ public static class NotificationPreferenceCatalog
                 new("Updates asked of you", Reader.Everyone, [Kind.UpdateRequested]),
                 new("Development goals added to your plan", Reader.Everyone, [Kind.DevelopmentGoalAdded]),
                 new("A new year opens", Reader.Everyone, [Kind.YearLaunched]),
+                new("A goal published for your team", Reader.Everyone, [Kind.TeamGoalPublished]),
             ]),
         new(NotificationGroups.ReviewsAndCalibration, "Reviews and calibration",
             "Your self-assessment opens, peer input asked of you, your review released",

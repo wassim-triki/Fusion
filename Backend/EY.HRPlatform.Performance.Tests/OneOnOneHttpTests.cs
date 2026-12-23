@@ -218,6 +218,74 @@ public sealed class OneOnOneHttpTests
     }
 
     [Fact]
+    public async Task An_action_handed_over_tells_its_new_owner_and_nobody_when_only_reworded()
+    {
+        var w = Arrange();
+        await using var _ = w.Factory;
+        var series = Id(await StartAsync(w, w.Karim, w.Nour, Manager));
+        var karim = w.As(w.Karim, Manager);
+        var actionId = Guid.NewGuid();
+        await DataAsync(await karim.PostAsJsonAsync($"/api/performance/one-on-ones/{series}/actions",
+            new { id = actionId, text = "Send the draft", ownerEmployeeId = w.Karim }));
+        await DataAsync(await karim.PutAsJsonAsync($"/api/performance/one-on-ones/{series}/actions/{actionId}",
+            new { text = "Send the vendor draft", ownerEmployeeId = w.Nour }));
+        await DataAsync(await karim.PutAsJsonAsync($"/api/performance/one-on-ones/{series}/actions/{actionId}",
+            new { text = "Send the final vendor draft", ownerEmployeeId = w.Nour }));
+
+        await using var db = w.Factory.Store.NewContext();
+        var told = await db.Notifications.SingleAsync(n => n.Kind == Domain.Notifications.PerformanceNotificationKind.OneOnOneActionAssigned);
+        Assert.Equal(w.Nour, told.RecipientEmployeeId);
+    }
+
+    /// <summary>An approved plan for the person with one goal measured from 0 to 10 and standing at 4.</summary>
+    private static async Task<Guid> GoalAsync(World w, Guid person, Guid manager, Guid? tenantId = null)
+    {
+        var tenant = tenantId ?? w.Factory.Store.TenantId;
+        var start = Today.AddMonths(-2);
+        await using var db = tenantId is Guid other ? w.Factory.Store.NewContext(TestTenantContext.WithTenant(other)) : w.Factory.Store.NewContext();
+        var cycle = await db.Cycles.FirstOrDefaultAsync();
+        if (cycle is null) db.Cycles.Add(cycle = PerformanceCycle.CreateDraft(tenant, "FY2027", start, Today.AddMonths(10), Today.AddDays(-10)).Activated());
+        var participant = Participant.Create(tenant, cycle.Id, person, "Person", null, null, "Learning", manager, "Manager", false, start);
+        var plan = EmployeePlan.Create(tenant, cycle.Id, participant.Id, person, "Person", "Learning", manager, "Manager");
+        plan.Submit(person, new PlanSubmissionFacts(1, true, 100m, true, false, PlanAlignmentPolicy.Optional));
+        plan.Approve(manager);
+        var goal = Objective.CreateEmployee(tenant, cycle.Id, plan.Id, person, "Publish ten guides", null, null,
+            start, cycle.EndDate, ObjectiveMeasurement.NumericTarget(0m, 10m, "guides"), 100m, null, null, start, cycle.EndDate);
+        goal.ApplyNumericActual(4m);
+        goal.ReportStatus(ObjectiveStatus.AtRisk, DateTime.UtcNow.AddDays(-3));
+        db.Participants.Add(participant);
+        db.EmployeePlans.Add(plan);
+        db.Objectives.Add(goal);
+        await db.SaveChangesAsync();
+        return goal.Id;
+    }
+
+    [Fact]
+    public async Task A_task_keeps_the_goal_it_was_agreed_under_and_only_the_report_s_own_goal_counts()
+    {
+        var w = Arrange();
+        await using var _ = w.Factory;
+        var nours = await GoalAsync(w, w.Nour, w.Karim);
+        var samis = await GoalAsync(w, w.Sami, w.Karim);
+        var elsewhere = await GoalAsync(w, w.Nour, w.Karim, Guid.NewGuid());
+        var series = Id(await StartAsync(w, w.Karim, w.Nour, Manager));
+        var karim = w.As(w.Karim, Manager);
+        Task<HttpResponseMessage> Add(Guid goal) => karim.PostAsJsonAsync($"/api/performance/one-on-ones/{series}/actions",
+            new { id = Guid.NewGuid(), text = "Book the reviewers", ownerEmployeeId = w.Nour, objectiveId = goal });
+
+        await DataAsync(await Add(nours));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Add(samis)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Add(elsewhere)).StatusCode);
+
+        var read = await DataAsync(await w.As(w.Nour).GetAsync($"/api/performance/one-on-ones/{series}"));
+        var task = Assert.Single(Upcoming(read).GetProperty("actions").EnumerateArray());
+        Assert.Equal(nours, task.GetProperty("objectiveId").GetGuid());
+        // A goal counted in guides still shows how far along it is.
+        var goal = Assert.Single(read.GetProperty("context").GetProperty("goals").EnumerateArray());
+        Assert.Equal(40m, goal.GetProperty("percent").GetDecimal());
+    }
+
+    [Fact]
     public async Task Nobody_but_the_two_people_sees_a_series_HR_included()
     {
         var w = Arrange();

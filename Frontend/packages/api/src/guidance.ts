@@ -61,8 +61,9 @@ export function createGuidanceApi(client: ApiClient) {
   return {
     get: (signal?: AbortSignal) =>
       client.get<Guidance>(guidancePaths.own(), { signal }),
+    // Kept going when the page changes: a tour closed just before leaving stays closed.
     save: (request: SaveGuidanceRequest) =>
-      client.put<Guidance>(guidancePaths.own(), request),
+      client.put<Guidance>(guidancePaths.own(), request, { keepalive: true }),
   };
 }
 

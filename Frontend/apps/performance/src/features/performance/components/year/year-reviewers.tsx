@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReviewerCaseDto, YearReviewersToSettleDto } from "@repo/api";
 import { cn } from "@repo/ds";
@@ -23,18 +23,33 @@ const MATCHES = 8;
 export function ReviewersToSettle({ cycleId, settle, opened }: { cycleId: string; settle: YearReviewersToSettleDto; opened: boolean }) {
   const t = useTranslations("year.ReviewersToSettle");
   return (
-    <section className={cn("grid", opened ? "rounded-surface bg-card px-[34px] pt-[22px] pb-2" : "rounded-control bg-inlay px-5")}>
-      {opened ? <h3 className="type-section-title pb-2 text-foreground">{t("stillWaiting", { count: settle.people })}</h3> : null}
+    <section className={cn("grid", opened ? "rounded-surface bg-card px-[34px] py-2" : "rounded-control bg-inlay px-5")}>
+      {/* One case is its own title; several need one over them. */}
+      {opened && settle.cases.length > 1 ? <h3 className="type-section-title pt-5 pb-1 text-foreground">{t("stillWaiting", { count: settle.people })}</h3> : null}
       <ul className="grid divide-y divide-border">
         {settle.cases.map((item) => (
-          <Case key={`${item.kind}-${item.people[0]!.participantId}`} cycleId={cycleId} roundId={settle.roundId} item={item} />
+          <Case key={`${item.kind}-${item.people[0]!.participantId}`} cycleId={cycleId} roundId={settle.roundId} item={item} opened={opened} />
         ))}
       </ul>
     </section>
   );
 }
 
-function Case({ cycleId, roundId, item }: { cycleId: string; roundId: string; item: ReviewerCaseDto }) {
+/** Someone who could review, as a button: their face, what the press does, and who they are to the person. */
+function ReviewerButton({ reviewer, role, title, disabled, onClick }: { reviewer: { employeeId: string; name: string }; role: string; title?: string; disabled: boolean; onClick: () => void }) {
+  const t = useTranslations("year.ReviewersToSettle");
+  return (
+    <Button variant="outline" disabled={disabled} onClick={onClick} title={title} className="h-14 justify-start gap-3 ps-2.5 pe-5 text-start">
+      <span aria-hidden className="shrink-0"><PersonInitials name={reviewer.name} id={reviewer.employeeId} size="md" /></span>
+      <span className="grid gap-0.5">
+        <span className="type-label font-semibold text-foreground">{t("reviews", { name: firstName(reviewer.name) })}</span>
+        <span className="type-body leading-4 font-normal text-foreground">{role}</span>
+      </span>
+    </Button>
+  );
+}
+
+function Case({ cycleId, roundId, item, opened }: { cycleId: string; roundId: string; item: ReviewerCaseDto; opened: boolean }) {
   const t = useTranslations("year.ReviewersToSettle");
   const locale = useLocale();
   const { settleReviewer } = useYearCommands(cycleId);
@@ -62,21 +77,21 @@ function Case({ cycleId, roundId, item }: { cycleId: string; roundId: string; it
     .slice(0, MATCHES)
     .map((p) => ({ id: p.employeeId, title: p.displayName, description: p.jobTitle ?? undefined, media: <PersonInitials name={p.displayName} id={p.employeeId} size="sm" /> }));
 
-  const sentence = item.kind === "changedManager" ? t("changedManager", values) : recorded ? t("reviewerLeft", values) : t("nobody", values);
+  const sentence = item.kind === "changedManager" ? (opened ? t("opensOnceChosen") : null) : recorded ? t("reviewerLeft", values) : t("nobody", values);
   return (
-    <li className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
-      <AvatarStack names={people.map((p) => p.name)} ids={people.map((p) => p.employeeId)} max={NAMED} size="sm" />
-      <div className="grid min-w-72 flex-1 gap-0.5">
-        <span className="type-label text-foreground">{t("whoReviews", { names })}</span>
-        <span className="type-body text-foreground">{sentence}</span>
+    <li className="flex flex-wrap items-center gap-x-5 gap-y-4 py-5">
+      <AvatarStack names={people.map((p) => p.name)} ids={people.map((p) => p.employeeId)} max={NAMED} size="lg" />
+      <div className="grid min-w-72 flex-1 gap-1">
+        <h4 className="type-section-title text-foreground">{t("whoReviews", { names })}</h4>
+        {sentence ? <p className="type-body text-foreground">{sentence}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {suggested ? (
-          <Button variant="outline" disabled={settleReviewer.isLoading} onClick={() => choose(suggested)}
-            title={item.recordedAddsView && recorded ? t("addsView", { recorded: recorded.name }) : undefined}>{t("reviews", { name: firstName(suggested.name) })}</Button>
+          <ReviewerButton reviewer={suggested} role={t("managerNow")} disabled={settleReviewer.isLoading} onClick={() => choose(suggested)}
+            title={item.recordedAddsView && recorded ? t("addsView", { recorded: recorded.name }) : undefined} />
         ) : null}
         {item.kind === "changedManager" && recorded ? (
-          <Button variant="outline" disabled={settleReviewer.isLoading} onClick={() => choose(recorded)}>{t("reviews", { name: firstName(recorded.name) })}</Button>
+          <ReviewerButton reviewer={recorded} role={t("managerBefore")} disabled={settleReviewer.isLoading} onClick={() => choose(recorded)} />
         ) : null}
         <EntityPicker
           selection={null}
@@ -95,7 +110,7 @@ function Case({ cycleId, roundId, item }: { cycleId: string; roundId: string; it
           placeholder={t("someoneElse")}
           searchPlaceholder={t("search")}
           emptyLabel={t("noMatch")}
-          triggerClassName="h-8 w-auto"
+          triggerClassName="h-14 w-auto px-4"
           contentClassName="w-80"
         />
       </div>

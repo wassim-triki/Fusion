@@ -39,6 +39,9 @@ export function useGoalFigure(
           : rest
             ? t("from", { what: rest, from })
             : t("fromOnly", { from }),
+      // Apart, for a line drawn from the start to the target.
+      from: m.baseline == null ? undefined : from,
+      what: rest,
       // How near today is to the target, for goals that go up (more clients) and down (fewer incidents).
       progress:
         m.baseline == null

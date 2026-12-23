@@ -3,6 +3,7 @@
 // Through the product API as the HR administrator, on the real clock.
 import zlib from "node:zlib";
 import { COMPANY } from "./company-data.mjs";
+import { stageChoices } from "./stage.mjs";
 
 const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 
@@ -66,13 +67,13 @@ export async function finishCompanySetup(hr, name, log) {
     cells: role.cells, holderKind: role.holderKind, conditions: role.conditions,
     chosenUserIds: detail.holders.filter((h) => h.isChosen).map((h) => h.userId),
   }, { headers: { "If-Match": `"${role.version}"` } });
-  // A manager's move waits for HR (act 2: Karim proposes, Nadia approves).
-  await hr.put("/api/corehr/changes/approvals", { required: ["job", "manager"] });
+  // What Nadia chose on stage in chapter 1, Job and unit waiting for HR among them (B-807).
+  await stageChoices(hr, log);
   // The company opened long ago in every preset's story: HR has closed the opening-day moment on Home (B-514).
   const guidance = await hr.get("/api/identity/guidance");
   await hr.put("/api/identity/guidance", {
     guideHidden: true, toursOff: guidance.toursOff, active: guidance.active,
     tours: Object.fromEntries(Object.entries(guidance.tours).map(([id, mark]) => [id, mark.state])),
   });
-  log("company set up: its logo and colour, the Managers role described, job and manager changes approved by HR, the opening moment closed");
+  log("company set up: its logo and colour, the Managers role described, the opening moment closed");
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@repo/ds/toast";
 import { useAuth } from "@repo/auth";
 import type { CycleSummaryDto } from "@repo/api";
 import {

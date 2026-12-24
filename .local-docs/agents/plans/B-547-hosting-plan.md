@@ -1,9 +1,47 @@
 # B-547 Hosting plan: architecture and audit
 
 Written 2026-12-23 from reading the code, the libraries' docs and read-only database queries. Nothing here was built or run on Linux.
-Hold lifted by the user 2026-12-23 ("you have persmisison to everything you need"). In progress: Fusion from its packaged images on the laptop, `deploy/` (`laptop.ps1 -Settings, -Build, -CopyData, -Up, -Down`).
+Hold lifted by the user 2026-12-23 ("you have persmisison to everything you need"). In progress: Fusion from its packaged images on the laptop, `deploy/` (`laptop.ps1 -Settings, -Build, -Up, -Owner, -PutBack, -Down`).
 
 Agreed: one rented server, Docker Compose, a simple pipeline, no colleague modules. First purpose: the live demo in front of the jury, laptop as backup. Later: LinkedIn and GitHub.
+
+## Now: from the laptop to the live site (kept current by Fusion 5; a new chat starts here)
+
+**Where it stands, 2026-12-24 midday.** The eight commits are made on the laptop (12:02); `main` and the live site are still at `bcde181f`. The server is off since 2026-12-23 21:26. The Docker trial passed and is down, its data kept.
+
+**Approved by the user 2026-12-24 ("Yes, all of it"), once:** the four TMS Consult copies and the eleven client companies prepared on the laptop; then, only if the tests and the trial pass, commit all the finished work, push it to the live site, switch the server on, send those 15 companies. **If anything fails, stop and ask the user.**
+**Not approved:** other companies or data, a second send later, permanent deletes, new costs beyond the running server (about $0.10 an hour). Their two passwords they type themselves; the AI keys go only on their own "y". The B-867 fix they asked for the same day. The invitation page (B-865) goes in unless they object; it has its own commit.
+
+**The set:** `data/demo-presets/.work/live/` (git-ignored, 14.5 MB, packed 10:17 by `data/live-set.mjs`): 15 companies, 999 accounts, 667 photos, no password in it, no video company. The plain "TMS Consult" of the video stays out and is never deleted or renamed. If it is sent on or after 28 December, ask Fusion 2 first: Kova Auto Parts' invitation expires that day.
+
+**Trial results (all 12 containers on the laptop, from 11:09):**
+- Passwords: the same one twice and one too short are refused; companies can't be put back before the passwords are set; only hashes are kept.
+- Put back twice: 60 and 55 seconds, Fusion away about 50. Contents equal the pack.
+- The administrator and 17 people signed in and their pages opened, typically in 0.4 to 1.3 s. The first sign-ins after a put-back take 6 to 7 s: open each company once before a rehearsal. Vantix Distribution's former administrator is refused, as intended.
+- The 11th wrong password is refused (429) for that account only. A resent invitation arrives and its link opens the right company.
+- Fusion 2 passed Late year. Identity's tests: 334 passed. The images were built before B-867, which GitHub builds.
+
+**Not tested yet**
+- The test inbox emptying itself two minutes after a put-back (`deploy/restore.sh`, written after the trial).
+- On the server: `-Owner` and `-PutBack`, the inbox's own sign-in, Ask Fusion's answers.
+- Noticed, not in these commits: B-868, the New person form opens for an employee by its address; the save is only for people who manage employees.
+
+**Eight commits:** `.work/live-set/commits.sh` holds their files and messages, `commit-split.md` the reasons. `data/video/` stays out. Fusion 1 is told before they are made.
+
+**Steps left.** Bash from the repository's root, one heavy job at a time.
+1. [x] Fusion 1 says the B-867 tests passed, and the user has not objected to the invitation page.
+2. [x] `W=.local-docs/agents/.work/live-set; bash $W/scan.sh all; bash $W/commits.sh plan`. Expected: one written password, `Member@123456`, a public test value; only `data/video/` in no commit. Read new texts too: the scan can't see personal matters.
+3. [x] `bash $W/commits.sh 1`, then 2 to 8 in order. 1, 3 and 4 run the lint and type check: 2.5 GB free, some minutes, in the background. On a refusal for memory: report, don't retry.
+4. [ ] `git push origin wassim/develop`; GitHub checks it: `gh run list --repo wassim-triki/Fusion --branch wassim/develop --limit 1`.
+5. [ ] Meanwhile the inbox test, on the laptop's trial only: `pwsh -NoProfile -File deploy/laptop.ps1 -PutBack laptop`. It must end with "The test inbox is empty." and `http://mail.fusion.localhost` must show none and stay so for some minutes. Then `pwsh -NoProfile -File deploy/laptop.ps1 -Down`. It has to pass before step 7.
+6. [ ] **Server on before `main` is pushed:** the pipeline ends by updating the server, and that step fails while it is off. AWS sign-in lasts 12 hours (the user runs `aws login --region eu-north-1 --profile fusion`). Then `id=$(aws ec2 describe-instances --profile fusion --region eu-north-1 --filters Name=tag:Name,Values=fusion --query 'Reservations[].Instances[].InstanceId' --output text); aws ec2 start-instances --profile fusion --region eu-north-1 --instance-ids $id`. Note the time here. Off again: `stop-instances`, same arguments. Never write the id down: the repository is public.
+7. [ ] When step 4 is green and step 5 passed: `git push origin wassim/develop:main`. Check, package, update. Then `ssh fusionhr.app 'cat /srv/fusion/deploy/version.env'` must name our commit, and `https://fusionhr.app` must open.
+8. [ ] **The user**, once, in their own terminal: `pwsh -File deploy/laptop.ps1 -Owner fusionhr.app`. Two different new passwords (administrator, then the demo people), each typed twice, then "y" to send the Gemini and Groq keys. Only after step 7: the version there before has none of this. Until step 9 the server holds no company, so no laptop password ever works there.
+9. [ ] `pwsh -NoProfile -File deploy/laptop.ps1 -PutBack fusionhr.app`. Replaces everything on the server. Wait for "The test inbox is empty."
+10. [ ] Live check: sign-in, one page per company, one mail in `https://mail.fusionhr.app` (its login is `MAIL_LOGIN` in the server's `deploy/settings.env`; the user reads it, it never goes in a chat or a file), one Ask Fusion question. The live passwords are the user's, so they sign in, or do it together.
+11. [ ] Tell Fusion 1, with the time the server was switched on. Fusion 2 can rehearse, Fusion 4 can take its last picture (Fusion online). Agree when the server goes off.
+
+**The other scripts in `.work/live-set/`** (trial only): `trial.cjs` signs people in and opens their pages, `login.cjs` one sign-in, `limit.cjs` the wrong-password limit, `mail.cjs` an invitation and its mail. They read the people's password from `FUSION_LOCAL_PASSWORD`; `trial.cjs` and `mail.cjs` read the trial administrator's from `TRIAL_ADMIN_PASSWORD`, a throwaway that is written nowhere here (a new one: `-Owner laptop`).
 
 ## Architecture
 
@@ -79,7 +117,7 @@ Exact values: `deploy/compose.yml`. The module apps need no public address (`NEX
 Caddy needs a wildcard certificate so a company opened live works at once. That takes the DNS method: a Caddy build with the DNS provider's plugin, and a token for the domain's DNS. So pick a domain whose DNS has a Caddy plugin (Cloudflare does).
 Rejected: a certificate per company on first visit. It needs a new endpoint, and the first visit would wait on stage.
 Built 2026-12-23: Route 53 holds the domain's DNS and the server proves it through its AWS role, so no DNS key is stored (the role needs the certificate's TXT records only; the metadata hop limit must be 2, or containers can't reach the role). Tried on the laptop with a self-made certificate: every address, the jump from http, the inbox's login (it shows password reset links, so `MAIL_LOGIN` must be set or knowingly empty).
-First setup of a server: `server.sh <domain>` (tried in an empty Ubuntu 24.04), the search model into `/srv/models`, the AI keys, `update.sh <commit>`, then `laptop.ps1 -CopyTo`. Not tried yet: `-CopyTo` with `restore.sh`. Route 53 on the real server failed first: the plugin does not wait for AWS to spread the TXT record, so Let's Encrypt looked too early; `wait_for_route53_sync` in the Caddyfile fixed it (a first certificate takes about 100 seconds). Off and on tried: off in 25 seconds, answering again 23 seconds after the start, by itself.
+First setup of a server: `server.sh <domain>` (tried in an empty Ubuntu 24.04), the search model into `/srv/models`, the AI keys, `update.sh <commit>`, then `laptop.ps1 -Owner <domain>` (the user types the administrator's and the demo people's passwords) and `laptop.ps1 -PutBack <domain>` (sends the set `data/live-set.mjs` made). Both work on the laptop (trial, 2026-12-24), not tried on the server yet. Route 53 on the real server failed first: the plugin does not wait for AWS to spread the TXT record, so Let's Encrypt looked too early; `wait_for_route53_sync` in the Caddyfile fixed it (a first certificate takes about 100 seconds). Off and on tried: off in 25 seconds, answering again 23 seconds after the start, by itself.
 Cost target (user 2026-12-23): 10 to 20 dollars from now until just after the demo, so the server is off when nobody uses it. All twelve containers used about 1.1 GB idle, so 4 GB may do if money gets tight.
 
 **The real server, 2026-12-23** (the user made the zone, the server and the address by hand to learn it, then "ill let you do the rest"):
@@ -108,7 +146,7 @@ Push → 1. check → 2. package → 3. update the server. A failed step stops t
 **Limits, said openly:** a short interruption while it restarts; going back is by hand (re-run that version's update on GitHub, or `update.sh <commit>`), and a changed database may need its backup (last five kept in `deploy/backups`). The version before the current one stays on the server, so going back works even when GitHub is down (user agreed 2026-12-23).
 
 **To set on GitHub when there is a server:** variable `FUSION_HOST` (and `DEMO_EMAIL`); environment `production`, limited to `main`, with secrets `SERVER`, `SERVER_KEY`, `SERVER_IDENTITY`. Until `FUSION_HOST` exists the update is skipped and the landing page carries the laptop's addresses, so the images can be tried on the laptop. Then also: HTTPS in the Caddyfile and compose (443, the DNS plugin), the text-search model files on the server.
-`main` doesn't exist on the fork yet. If its first push brings no new commit, GitHub may not start by itself: start it by hand from the Actions page.
+All set 2026-12-23; `DEMO_EMAIL` is not (the landing page form says nothing was sent). `main` exists and publishes. If a push brings no new commit, start the run by hand from the Actions page.
 
 ## Order
 1. Step 1: done (`4a2b862c`), photo storage tests owed.
@@ -119,10 +157,9 @@ Push → 1. check → 2. package → 3. update the server. A failed step stops t
    Before going online: `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.3 has a known moderate vulnerability (NU1902 in the build), update it; the local database holds 164 companies, nearly all old builds and tests, so the server's copy should keep only the demo's.
    Then: delete our replaced Docker files (root `docker-compose*.yml`, the per-service and shell/core Dockerfiles, `appsettings.Docker.json`), keeping the colleagues' parts.
 3. Copy command: databases and both folders.
-4. Pipeline: checks green on GitHub 2026-12-23, third run (51395332533, `cc006057`), under four minutes. The first two failed on texts only (9 missing, 82 unused), which had also kept four apps' own tests from starting. Packaging and the server update have never run: they need `main`.
-5. B-841, then B-506.
-6. User: server, domain, DNS token, email sender, Microsoft and Google apps.
-7. Go online behind a password, rehearse the whole demo there, last copy, change the administrator's password, open.
+4. Pipeline: checks green on GitHub 2026-12-23, third run (51395332533, `cc006057`), under four minutes. The first two failed on texts only (9 missing, 82 unused), which had also kept four apps' own tests from starting. Packaging and the server update ran the same day (51416770200): red only at the last look from outside, because the certificate was not there yet; fixed in `bcde181f`.
+5. Companies, passwords, AI keys, going online: "Now", at the top of this file. B-841 is built; B-506 comes later; Microsoft sign-in (B-546) is parked.
+6. User: auto-renew off at Name.com. An email sender for real addresses is not set up; the test inbox serves the demo.
 
 ## Decisions for the user
 - Server: **AWS, settled by the user 2026-12-23** (EC2, 8 GB). Fallback if the account or its credit falls through: Hetzner CX33, about €9 a month; the containers run the same on both.
@@ -131,6 +168,6 @@ Push → 1. check → 2. package → 3. update the server. A failed step stops t
 - One address for the landing page and Fusion? Recommended: yes (replaces D-153's `app.<domain>`).
 - Demo date: unknown, it depends on the supervisor and could be days or a month away (user 2026-12-23). So: online as soon as the pieces are ready, server stopped between uses to save the credit, only small checked updates once it has been rehearsed, laptop copy as the backup.
 - Real inbox for the HR admin on stage, or Mailpit only?
-- Microsoft sign-in on stage, yes or no? It decides whether B-546 is needed.
+- Microsoft sign-in on stage: parked by the user 2026-12-23 (B-546).
 
 Later, if there is time: B-845 (security scans, monitoring, automatic return to the previous version).

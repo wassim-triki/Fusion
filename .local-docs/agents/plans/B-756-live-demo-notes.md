@@ -34,3 +34,12 @@ Nadia opening the reviews and adding the safety question live, Yasmine's praise 
 - `rewind-to-review.mjs` replaces the live company, so it is not the import's backup.
 - `fresh` carries Salma Daoud's move, planned by Nadia (first Monday three weeks out), so Plan never shows one change alone. It must come before Oussama's date; past 1 February, use the first of the next month.
 - `lateyear-15` still has Karim's answers in the old wording ("Yasmine told them"); a new copy says "you", once Performance is restarted.
+
+## The live rehearsal, 2026-12-24
+- The user turned down a big preparation (seven runs, automatic sign-ins, a windows command, a live-running script): "all this to me looks liek artifical fucking mess we did ourselves [...] we dont have time for all that". Rehearsing on the laptop would "defeat the prupose". What's left: prepare once, send once, click through the map.
+- "Yes, all of it" (user) covered preparing the four copies and the client companies once. Each put-back on the live app still needs their yes.
+- The client companies weren't refreshed again after 09:27 that morning: a refresh changes this week's sign-in numbers on Fusion's Home, which the video had filmed.
+- `midyear` is dated a day behind the others on purpose, `--day` 23 December.
+- `lateyear`'s reviews were opened through the API, not on stage. 7 ratings to check now, not 6: Rayen was added by the new copy's numbers. Karim must rate Yasmine's potential too, or Submit is refused.
+- Overview › Growth › Replay: the user had forgotten it and wants to decide "once we're in, just mention it". The chart's Replay shows the past as well, so only one of them should.
+- Never `delete-company.mjs "TMS Consult"` on the laptop without asking: the plain name belongs to the company the video records.

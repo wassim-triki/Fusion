@@ -21,3 +21,5 @@ Repeat 2026-12-17 (after long change reports on the company page): "always keep 
 
 **Said again 2026-12-22 (voice call), after several earlier times:** "You don't need to read me a book every time." / "keep it short always, and remember that because I told you this before."
 **How to apply on a call or as orchestrator:** one to three sentences, the outcome first; no lists of findings or of what was passed on. Details only when asked.
+
+**Made a rule for every chat (user, 2026-12-24):** "keep your responses short, and brief without losing important stuff". Short never means leaving out a failure, a risk, a cost, a guess or something they must decide.

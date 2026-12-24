@@ -126,7 +126,7 @@
 - [Demo shows configurability](demo-shows-configurability.md) — settings an act needs are set on stage; presets carry them; act 1 brushes over Settings.
 - [App before demo](app-before-demo.md) — app and code first; demo fixes are a separate pass, never offered alongside (B-230 parked).
 - [Carthage was testing](carthage-was-testing.md) — seed data never tied to a name; names realistic, not demo-ish (B-557, B-566).
-- [Finish app before hosting](finish-app-before-hosting.md) — app done → local walkthrough (B-548) → hosting; don't queue hosting prep before.
+- [Finish app before hosting](finish-app-before-hosting.md) — phase over since 2026-12-23, hosting is live; see STATE.
 - [No disuse cleanup on thin window](no-disuse-cleanup-thin-window.md) — don't disable tools from low usage over short windows.
 
 ## Working notes

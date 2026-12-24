@@ -21,12 +21,12 @@ Company "Win 20 new clients" › Karim "Double the requests from our website" �
 ## Who
 | Person | On stage | Email |
 |---|---|---|
-| Platform administrator | Fusion's own team | `admin@ey-hr.com` |
+| Platform administrator | Fusion's own team | `admin@fusionhr.app` |
 | Nadia Ferjani, the administrator | runs HR, light mode | `nadia.ferjani@…` |
 | Karim Belhadj, the manager | leads the software team, dark mode | `karim.belhadj@…` |
 | Yasmine Hamdi, the employee | software engineer on his team | `yasmine.hamdi@…` |
 
-After the @: `tms-consult.test` in chapter 1, then `<copy>.tms-consult.test`. Copies today: `fresh-15`, `planning-21`, `midyear-30`, `lateyear-15`. Rehearsals of chapter 1: `r1.tms-consult.test`. Password for everyone: `FUSION_LOCAL_PASSWORD`. App: `localhost:3000`, mail: Mailpit at `localhost:8025` (the hosted address on the day).
+After the @: `tms-consult.test` in chapter 1, then `<copy>.tms-consult.test`. Copies today: `fresh-16`, `planning-22`, `midyear-31`, `lateyear-16`. On the laptop: `localhost:3000`, mail at `localhost:8025`, everyone's password in `FUSION_LOCAL_PASSWORD`. The live app has its own two passwords, one for the platform administrator and one for all the demo people: the user chose them and types them, and they are written nowhere. On the live app each company has its own address: `tms-consult` for chapter 1, then `tms-consult-fresh-build-16`, `tms-consult-planning-build-22`, `tms-consult-mid-year-build-31`, `tms-consult-late-year-build-16`, each followed by `.fusionhr.app`. Fusion's team signs in at `app.fusionhr.app`, and the test inbox is at `mail.fusionhr.app`, with its own login.
 
 **Never say a month.** Each copy counts its dates from the day it was built, so mid-year may show December and the reviews too. Say "six months later", "the end of the year". Read numbers off the screen; the ones here are from the current copies.
 
@@ -41,27 +41,28 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 
 ### Fusion's team opens the company
 **1.1 Sign in ✓** · Platform administrator
-1. Email › Continue › password.
+1. Email › Continue › password › Sign in.
 
 **Point:** one sign-in for everyone; the email picks the space.
 
 **1.2 Platform at a glance ✓** · Platform Home
-1. Needs you: an invitation not accepted, a company without an administrator.
-2. Scroll: sign-ins this week, Fusion's own health, the list of companies.
+1. The companies that need you, worst first: one without an administrator, then an invitation not accepted.
+2. Scroll: sign-ins this week, Fusion's own health, the list of companies. Stop before the list's last line.
 
 **Point:** Fusion's team opens companies, watches over them, and helps when one is stuck.
 **Next:** "A new client signed this morning." Top bar › Open a company.
 
 **1.3 Open a company ✓** ⚠
 1. Name `TMS Consult`: its address appears.
-2. Modules: Core HR and Performance on, Ask Fusion on.
-3. First administrator: Nadia's email; her name fills itself, and the preview shows her invitation.
-4. Open TMS Consult and invite Nadia.
+2. Modules: Core HR and Performance are already on; switch on Ask Fusion.
+3. First administrator: `nadia.ferjani@tms-consult.test`; her name fills itself.
+4. Preview › Invitation: the email she'll get.
+5. Open TMS Consult and invite Nadia.
 
 **Point:** one screen opens a company and hands it over. Its colours come later, from Nadia.
 
 **1.4 The company's page ✓**
-1. Opened, and "Waiting on Nadia". Fusion sees counts, never names or reviews.
+1. "TMS Consult is open", and "Waiting on Nadia to set a password". Fusion sees counts, never names or reviews.
 
 **Next:** "Nadia just got an email." Nadia's window, her inbox.
 
@@ -70,17 +71,19 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 1. Newest mail › Set up TMS Consult.
 
 **1.6 She joins ✓**
-1. Her name is filled › a password › "I work at TMS Consult" on, job title `HR Manager` › Create my account.
+1. Her name is filled › a password, typed twice › switch on "I work at TMS Consult" (it starts off), job title `HR Manager` › Create my account.
 
-**Point:** still Fusion's yellow. (The spreadsheet makes her Head of People later.)
+**Point:** it still looks like Fusion's own sign-in, with a placeholder logo: the company hasn't set its brand yet. (The spreadsheet makes her Head of People later.)
 
 **1.7 Her Home ✓**
 1. The tour starts by itself; click through it.
 2. Her guide: Your brand · Your people · Invite · Roles. "Her whole first day, on one page."
 
 **1.8 Your brand ✓** · guide, step 1
-1. Add `TMS Consult logo.png`; its blue is picked up.
-2. Save and continue: the whole app turns from yellow to their blue.
+1. Add `TMS Consult logo.png` › Use this logo › the blue from it.
+2. Sign-in › Cover › Waves › Done. Its heading: `Good to see you`.
+3. Invite email › the top › Colour band.
+4. Save and continue: the whole app turns from yellow to their blue.
 
 **Point:** set once, everywhere.
 
@@ -144,10 +147,10 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 
 ### Karim arrives
 **1.22 His invitation ✓** · Karim · Mailpit
-1. "Welcome to TMS Consult, Karim", in the company's blue › Set up your account.
+1. "Welcome to TMS Consult, Karim", with the blue band Nadia picked › Set up your account.
 
 **1.23 He joins ✓**
-1. A password, twice › Activate my account. His manager and his team's faces are beside the form.
+1. A password, twice › Activate my account. His manager and his team's faces are beside the form, on Nadia's Waves.
 
 **1.24 His Home**
 1. ✓ The tour starts; close it. Menu under his photo › dark mode, and he keeps it.
@@ -177,6 +180,8 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 
 **2.2b Everyone ✓** · People
 1. Table: "Everyone, the way HR works with them." › Cards: "And how everyone else sees them."
+
+**Maybe, to decide in the rehearsal ○:** Overview › Growth › Replay, the company from its first people to 250. If it goes in, skip the past in 2.3's Replay.
 
 **Next:** "Here's how they fit together." Sidebar › Organization.
 
@@ -240,13 +245,14 @@ Yasmine, her self-review:
    AI slow? `Web design. Karim asked HR for a course, and I'd like to start it early next year.`
 3. Skills: Technical Rigour Exceptional, Safety First Effective, Client Communication Strong.
 4. Your year overall: Strong › Send to Karim.
-   **Off stage, now:** run `fill-karims-answers.mjs <copy>`.
+   **Off stage, now**, on the laptop only: run `fill-karims-answers.mjs <copy>`. On the live app, Karim types his two other answers in step 6.
 
 Karim, his review of her:
 
 5. Bell › Yasmine submitted. "Karim knows right away." Scroll past her goals and answers.
 6. "What should they keep doing?" › Write › tick one card › Draft from this one.
-7. Ratings, her picks shown beside his › her year overall › Submit.
+   Live app, the other two: `I'd like you to lead a bigger project next.` and `You follow the rules on every visit.`
+7. Ratings, her picks shown beside his › her year overall › her potential › Submit.
 
 **Point:** reviews written from the year, not from memory.
 **Next:** Nadia's window.
@@ -255,9 +261,9 @@ Karim, his review of her:
 
 **4.1a Calibration and results ✓** · Nadia · `lateyear` ⚠
 1. Performance › Year: the whole year on one line. Point at Oussama's card, no click. "Remember the move to Fatma's team? Fusion noticed, and asks who should write the review."
-2. Open calibration. "Nadia doesn't read 196 reviews. Fusion found the 6 that don't add up. HR calls this calibration."
+2. Open calibration. "Nadia doesn't read 196 reviews. Fusion found the 7 that don't add up. HR calls this calibration."
 3. Fatma Dhieb: "Rated at the top, but the goals only reached 34%. Is that fair?" › Change it › Effective › `Good year for the team, but only a third of the goals were reached.`
-4. Next: Syrine Khalfaoui, the opposite case › Keep. Thomas Lefèvre's four, "Thomas rates higher than other managers" › Keep all 4.
+4. Next: Rayen, the opposite case: rated low, 91% of the goals reached › Keep. Syrine Khalfaoui, the same › Keep. Thomas Lefèvre's four, "Thomas rates higher than other managers" › Keep all 4.
 5. Hold to release: "196 results are out" › See the results.
 
 **Point:** fair from one manager to the next, before anyone sees a result.
@@ -297,29 +303,71 @@ Karim, his review of her:
 
 ## Before the demo
 **Days before** (Fusion 1 runs restarts and builds; each needs the user's yes)
-- [ ] Restart Performance, then build the copies one at a time: `demo-preset.mjs reset <preset>`. `lateyear` the day before: its reviews open by themselves the next working day.
-- [ ] On `lateyear`: `reports-history.mjs`.
-- [ ] Free the name TMS Consult and Nadia's email. Not `delete-company.mjs "TMS Consult"` as is: it deletes every company with that name, the `fresh` copy included. `demo-preset.mjs front none` first.
-- [ ] `seed-platform-roster.mjs`, so Platform's companies look recent.
+- [ ] Clean copies, their dates moved to that day: `demo-copy.mjs restore all`, then `restore midyear --day <yesterday>`. Seconds, and everyone signs in again. If restored the day before, `lateyear`'s reviews open by themselves the next working day. Only a change to the story or the database needs a new build and save (`data/README.md`).
+- [ ] No copy may hold the plain name TMS Consult: `demo-preset.mjs front none` (already so on 2026-12-24). To play chapter 1 again, delete the company it opened, only after that: `delete-company.mjs "TMS Consult"` deletes every company with that name.
+- [ ] `seed-platform-roster.mjs`, so Platform's companies look recent (1.2).
 - [ ] Workbook, logo and Karim's photo on the desktop: `make-walkthrough-import-files.mjs tms-consult.test`.
 - [ ] Spare company for the import, under a second name.
 
 **The same day**
 - [ ] `lateyear`, as Nadia: Year › Open reviews today. Leave Oussama's question unanswered.
 - [ ] Then, in order: `start-yasmine-self-review.mjs <copy>`, `meanwhile-lateyear.mjs` (everyone else's reviews), and open Yasmine's review once.
-- [ ] A terminal ready with `fill-karims-answers.mjs <copy>`: the only command during the demo.
-- [ ] Every sign-in ready, on the right page (see To settle).
+- [ ] A terminal ready with `fill-karims-answers.mjs <copy>`: laptop only, nothing runs on the live app.
+- [ ] Every sign-in ready, on the right page (see Rehearsing on the live app).
 - [ ] Nadia's notification sound off. No AI use that morning.
 
+## Rehearsing on the live app
+The rehearsal is on the live app, not the laptop (user 2026-12-24). No list of runs, no extra tools: we click through this map in order.
+
+**Where it stands (2026-12-24).** The 15 companies are prepared and packed: the four copies, with `lateyear`'s reviews already open and written for 195 of 247 people, and eleven client companies. The laptop scripts under "Before the demo" are done for this set, so don't run them again for a rehearsal. Whether the set is on the live app yet: `STATE.md` or the hosting plan (`B-547-hosting-plan.md`).
+
+**Start, or go back to a clean start** (the user's yes each time; it erases everything done on the live app since)
+1. Only the first time, the user types the two passwords: `pwsh -File deploy/laptop.ps1 -Owner fusionhr.app`.
+2. `pwsh -File deploy/laptop.ps1 -PutBack fusionhr.app`. It sends the packed set again and removes the company chapter 1 opened.
+3. Wait for "The test inbox is empty", about two minutes after Fusion is back. An invitation sent before that is deleted with the rest.
+4. Everyone signs in again.
+
+The packed set keeps its dates. From 28 December, Kova Auto Parts' invitation in it has expired, so Fusion's Home (1.2) changes. New dates mean preparing again ("Before the demo") and packing again with `live-set.mjs`.
+
+**Who signs in where.** Three windows that don't share sign-ins (separate browser profiles). Sign in when a chapter first needs it, then stay signed in.
+| Window | Address, before `.fusionhr.app` | Chapters |
+|---|---|---|
+| Nadia's | `app`, as the platform administrator | 1, first scenes |
+| Nadia's | `tms-consult`, from her invitation | 1 |
+| Nadia's | `tms-consult-fresh-build-16`, then `tms-consult-late-year-build-16` | 2 and 3, then 4 |
+| Karim's | `tms-consult`, from his invitation, then each copy as its chapter comes | 1 to 3 |
+| Yasmine's | `tms-consult-planning-build-22`, `tms-consult-mid-year-build-31`, `tms-consult-late-year-build-16` | 3 and 4 |
+
+**How to lead it.** One step per message, starting at 0.1. Each message gives the window and account, the address if it changes, the clicks, what to type, and the line to say. Call scenes by their title, not their number. The user clicks and types the passwords; wait for them before the next step. When something is off, correct the map right there and put app problems on the board.
+- A mistake before a ⚠: refresh. After a ⚠: carry on. Send everything again only if the user wants another go.
+- The import (1.9 on) and the AI drafts use the same free daily AI allowance as the laptop, so don't film and rehearse on the same day.
+- Mails can arrive during a run: open them by subject if the newest isn't the right one.
+- Ask at "Maybe, to decide in the rehearsal" (Overview › Growth, chapter 2).
+
+**Seen in the trial on the laptop, 2026-12-24** (`lateyear`, only looking)
+- Yasmine: one goal, one question and four ratings left; Ines's answer and her own note are there to pick.
+- Karim: her review is open and waits on hers. It shows "0 of 3 colleagues answered", which is normal.
+- Nadia: "Who reviews Oussama Gharbi?" on the Year page, 7 ratings to check, and Insights, which says "90% of goals are on track" until the results are out.
+- The new invitation page, on Kova Auto Parts: name filled in, "I work at" off.
+- All four copies open their own sign-in page.
+
+**Not tried on a packaged Fusion yet, so watch these**
+- Sending Yasmine's review, then Karim's, and his bell.
+- Any AI draft, Ask Fusion, or the import's reading of the workbook.
+- Changing a rating, releasing the results, then the "196 people have their results" headline and Yasmine's result.
+- Opening TMS Consult, its new address and its invitation mails.
+- Staying signed in to several companies in one window.
+
+**Known:** Nadia's Home in `lateyear` says "115 people don't have Fusion access yet". It looks like the 115 people who left are counted. Not part of a scene; Fusion 1 has it.
+
 ## Can't be redone
-Every ⚠ spends that copy: once clicked, that scene needs a new copy to be played again. Now spent: `fresh-15` (year launched, for 238), `lateyear-15` (results out, goal added, acknowledged). Still free on `fresh-15`: Oussama's move, 2.1 to 2.3.
+Every ⚠ spends that copy: once clicked, put the copy back to play the scene again: on the laptop `demo-copy.mjs restore <preset>`, on the live app the whole set (above). Everything done in it since is gone, so replay what comes before the scene too. None is spent today. Chapter 1's company has no saved copy: on the laptop, delete it and open it again.
 
 ## To settle
-- **Windows.** A browser window holds one sign-in, and people change company between chapters. That makes 12: the platform administrator, Nadia in 3 companies, Karim in 5, Yasmine in 3. Either all signed in beforehand, or signing in again behind the title cards.
 - **The company's name.** Two companies can't share it, so the sidebar says "TMS Consult · Mid-year" and so on in chapters 3 and 4. Only one copy at a time can carry the plain name, and people must sign in again to see it.
 - People's photos load slowly (B-815).
 - Real mail or Mailpit on the day (B-767), Microsoft sign-in connected or only shown (B-546).
 - Karim's window beside Nadia's, or switched.
 
 ## For the video
-Same scenes, same order, same words: this map is the source. Details and whether it needs its own version: to discuss with the user. How to record is in `B-756-demo-video-script.md`; its scene 2 still adds a logo while opening the company, which the form no longer has.
+The video is recorded straight from this map: same scenes, same story. Pace and framing are free to change where the video benefits.

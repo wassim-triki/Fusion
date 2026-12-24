@@ -7,7 +7,7 @@ Agreed: one rented server, Docker Compose, a simple pipeline, no colleague modul
 
 ## Now: from the laptop to the live site (kept current by Fusion 5; a new chat starts here)
 
-**Where it stands, 2026-12-24 midday.** The nine commits are live: `main`, `wassim/develop` and the server are at `5609a08d`. **The 15 companies are online since 13:06.** **Next: step 10, the live check, with the user signing in.** **The server is on since 2026-12-24 12:20.** The Docker trial passed and is down, its data kept.
+**Where it stands, 2026-12-24 midday.** **Since 17:55 `main`, `wassim/develop` and the server are at `5c420d4a`** (B-869, the second live update: 9 minutes from the push to `main`; the data untouched). **Third live update, approved 2026-12-24 23:43:** the phone layout (B-871) and eight small fixes, no backend change and no companies sent. **The 15 companies are online since 13:06.** **Next: step 10, the live check, with the user signing in.** **The server is on since 2026-12-24 12:20.** The Docker trial passed and is down, its data kept.
 
 **Approved by the user 2026-12-24 ("Yes, all of it"), once:** the four TMS Consult copies and the eleven client companies prepared on the laptop; then, only if the tests and the trial pass, commit all the finished work, push it to the live site, switch the server on, send those 15 companies. **If anything fails, stop and ask the user.**
 **Not approved:** other companies or data, a second send later, permanent deletes, new costs beyond the running server (about $0.10 an hour). Their two passwords they type themselves; the AI keys go only on their own "y". The B-867 fix they asked for the same day. The invitation page (B-865) goes in unless they object; it has its own commit.

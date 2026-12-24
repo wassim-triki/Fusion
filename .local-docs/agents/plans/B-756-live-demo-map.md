@@ -266,7 +266,7 @@ Karim, his review of her:
 3. Fatma Dhieb: "Rated at the top, but the goals only reached 34%. Is that fair?" › Change it › Effective › `Good year for the team, but only a third of the goals were reached.`
 4. Next: Rayen, the opposite case: rated low, 91% of the goals reached › Keep. Syrine Khalfaoui, the same › Keep. Thomas Lefèvre's four, "Thomas rates higher than other managers" › Keep all 4.
 5. Hold to release: "196 results are out" › See the results.
-   **Stay on this page until the count finishes (B-869):** no refresh, no other page, and a steady connection. If it stops midway, the rest never go out and Release is gone.
+   Stay on this page until the count finishes, it looks best. If it stops midway, come back to the Year page and release the rest (B-869, fixed; not tried on the live app yet).
 
 **Point:** fair from one manager to the next, before anyone sees a result.
 
@@ -352,6 +352,11 @@ The packed set keeps its dates. From 28 December, Kova Auto Parts' invitation in
 - Nadia: "Who reviews Oussama Gharbi?" on the Year page, 7 ratings to check, and Insights, which says "90% of goals are on track" until the results are out.
 - The new invitation page, on Kova Auto Parts: name filled in, "I work at" off.
 - All four copies open their own sign-in page.
+
+**First, before 0.1: three quick checks on the live app** (the user signs in)
+1. A sign-in: Karim, on `tms-consult-mid-year-build-31`.
+2. Ask Fusion: Ctrl K › `Who on my team is behind on their goals?`
+3. A mail: sign out › forgot password, for Karim. It shows in the test inbox; don't use its link.
 
 **Not tried on a packaged Fusion yet, so watch these**
 - Sending Yasmine's review, then Karim's, and his bell.

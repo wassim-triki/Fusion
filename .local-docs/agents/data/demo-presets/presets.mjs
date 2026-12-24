@@ -1,6 +1,7 @@
 // The presets (D-41), every date counted from the run day D (design D9): one copy per moment of the demo's chapter 3
 // (plans/B-548-demo-run.md §6). The company's first performance year, no year before it (B-673), on the dates Fusion
-// proposes (B-688, proposed-year.mjs). Each returns the foundation's as-of date and a schedule that fills a timeline.
+// proposes (B-688, proposed-year.mjs). Each returns the foundation's as-of date, the year's dates (none on `fresh`) and a
+// schedule that fills a timeline.
 import { addDays, companySetup, conversations, draftRound, readNotifications, runCycle, setUpOnStage, teamOneOnOnes, ymd } from "./year.mjs";
 import { nextWorkingDay, proposeYear, startFor } from "./proposed-year.mjs";
 
@@ -41,7 +42,7 @@ export const PRESETS = {
     plan: (D) => {
       const { current, asOf } = firstYear(addDays(D, -12));
       current.employeeDraft = true; // she writes the rest live in 3.2
-      return { asOf, schedule: (t, ctx) => story(t, ctx, D, current) };
+      return { asOf, year: current.plan, schedule: (t, ctx) => story(t, ctx, D, current) };
     },
   },
   midyear: {
@@ -51,7 +52,7 @@ export const PRESETS = {
     plan: (D) => {
       const { current, asOf } = firstYear(startFor("midYearCheckInOn", addDays(D, -2), 182));
       current.askUpdateAt = addDays(D, -4);
-      return { asOf, schedule: (t, ctx) => story(t, ctx, D, current) };
+      return { asOf, year: current.plan, schedule: (t, ctx) => story(t, ctx, D, current) };
     },
   },
   // `meanwhile-lateyear.mjs` then has most of the company write theirs (run sheet in data/README.md).
@@ -72,6 +73,7 @@ export const PRESETS = {
       current.midyearStory = current.plan.midYearCheckInOn; // 3.3 as rehearsed, so 3.4 cites it
       return {
         asOf,
+        year: current.plan,
         schedule: (t, ctx) => {
           story(t, ctx, D, current);
           draftRound(t, ctx, current, addDays(D, -2));

@@ -50,9 +50,11 @@ async function bell() {
   check("The manager's bell has only last week's notifications unread", staleUnread.length === 0, `${page.unreadCount} unread, ${staleUnread.length} older`);
 }
 
-async function sixLevels() {
+async function ratingLevels() {
   const scale = await get("admin", "/api/performance/settings/rating-scale");
-  check("The rating scale has six levels, Outstanding on top", scale.levels.length === 6 && scale.levels.at(-1).label === "Outstanding", scale.levels.map((l) => l.label).join(", "));
+  // On `fresh` Nadia adds Outstanding herself, on stage (B-756).
+  const [levels, top] = key === "fresh" ? [5, "Exceptional"] : [6, "Outstanding"];
+  check(`The rating scale has ${levels} levels, ${top} on top`, scale.levels.length === levels && scale.levels.at(-1).label === top, scale.levels.map((l) => l.label).join(", "));
 }
 
 async function welcomeDone() {
@@ -71,7 +73,7 @@ const CHECKS = {
     check("HR may set up the first year", context.capabilities.administers === true);
     const setup = await get("admin", "/api/performance/cycles/setup");
     check("The first year's setup is offered from today, with no draft yet", setup.draftId === null && Boolean(setup.year?.startDate), setup.year?.startDate);
-    await sixLevels();
+    await ratingLevels();
   },
 
   async planning() {
@@ -124,7 +126,7 @@ const CHECKS = {
     check("The round opens after today, so HR opens it live", String(round.opensOn).slice(0, 10) > runDay.toISOString().slice(0, 10), String(round.opensOn).slice(0, 10));
     check("The round asks the manager about site safety", (round.questions ?? []).some((q) => q.text === "How did they keep their sites safe?"), `${round.questions?.length} questions`);
     check("The round asks the person about site safety", (round.questions ?? []).some((q) => q.text === "How did you keep your sites safe?"), `${round.questions?.length} questions`);
-    await sixLevels();
+    await ratingLevels();
     await bell();
   },
 };

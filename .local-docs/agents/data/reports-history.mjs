@@ -2,10 +2,12 @@
 // imports 115 former employees with their first and last days (reports-history-formers.json, the seeded list the
 // Reports drawing was made from; every last day before 2 Feb 2026, so FY2027's people are untouched), opens 7 roles
 // under their managers, and saves 3 reports (one shared with Managers, one with HR, one hers).
+// "Ratings by department" needs the year's reviews open: `meanwhile-lateyear.mjs` saves it then.
 // Safe to re-run: former employees match by number and are left out, roles and saved reports already there get these details again.
 //   node .local-docs/agents/data/reports-history.mjs [--dry]   (--dry reads the import, prints it, discards it)
 import { readFile } from "node:fs/promises";
 import { BASE, as, sleep } from "./demo-presets/client.mjs";
+import { saveReports } from "./demo-presets/reports.mjs";
 
 const dry = process.argv.includes("--dry");
 const manifest = JSON.parse(await readFile(new URL("./demo-presets.local.json", import.meta.url), "utf8"));
@@ -13,7 +15,6 @@ const { domain, employees } = manifest.presets.lateyear;
 const person = (name) => Object.values(employees).find((p) => p.name === name) ?? fail(`No ${name} on ${domain}`);
 const hr = as(`nadia.ferjani@${domain}`);
 const token = await hr.auth();
-const today = new Date().toISOString().slice(0, 10);
 
 function fail(message) { throw new Error(message); }
 async function versioned(method, route, version, body = {}) {
@@ -83,21 +84,4 @@ for (const [title, placeName, managerName, from] of ROLES) {
 }
 
 // 3. Three saved reports.
-const roles = await hr.get("/api/corehr/reports/roles");
-const role = (name) => roles.find((r) => r.name === name)?.id ?? fail(`No ${name} role (have ${roles.map((r) => r.name).join(", ")}).`);
-const REPORTS = [
-  { name: "Joined and left in 2025", was: "Who left in 2025", share: ["Managers"], definition: { measure: "joiners-leavers", groupBy: "division", mode: "range", from: "2025-01-01", to: "2025-12-31", interval: "year",
-    filters: [], fields: ["name", "event", "on", "job", "division", "tenure"] } },
-  { name: "Sfax today", share: ["HR"], definition: { measure: "headcount", groupBy: "unit", mode: "date", from: today, to: today, interval: "year",
-    filters: [{ field: "place", values: ["Sfax"] }], fields: ["name", "unit", "job", "manager"] } },
-  { name: "Ratings by department", share: [], definition: { measure: "headcount", groupBy: "division", mode: "date", from: today, to: today, interval: "year",
-    filters: [{ field: "review", values: ["released"] }], fields: ["name", "division", "job", "rating", "review"] } },
-];
-const saved = await hr.get("/api/corehr/reports");
-for (const report of REPORTS) {
-  const there = saved.find((s) => s.name === report.name || s.name === report.was);
-  if (there) { await hr.put(`/api/corehr/reports/${there.id}`, { name: report.name, definition: report.definition }); console.log(`"${report.name}" is already saved: definition brought up to date.`); continue; }
-  const made = await hr.post("/api/corehr/reports", { name: report.name, definition: report.definition });
-  if (report.share.length) await hr.put(`/api/corehr/reports/${made.id}/share`, { roleIds: report.share.map(role) });
-  console.log(`Saved "${report.name}"${report.share.length ? `, shared with ${report.share.join(", ")}` : ""}.`);
-}
+await saveReports(hr);

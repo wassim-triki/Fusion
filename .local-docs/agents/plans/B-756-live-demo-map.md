@@ -84,6 +84,7 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 2. Sign-in › Cover › Waves › Done. Its heading: `Good to see you`.
 3. Invite email › the top › Colour band.
 4. Save and continue: the whole app turns from yellow to their blue.
+5. First live run only, a picture for the report: in a window where nobody is signed in to TMS Consult, open `https://tms-consult.fusionhr.app` in light mode and take a screenshot with the address bar showing. It goes to Fusion 4, for chapter 6, "Fusion on the Internet".
 
 **Point:** set once, everywhere.
 
@@ -265,6 +266,7 @@ Karim, his review of her:
 3. Fatma Dhieb: "Rated at the top, but the goals only reached 34%. Is that fair?" › Change it › Effective › `Good year for the team, but only a third of the goals were reached.`
 4. Next: Rayen, the opposite case: rated low, 91% of the goals reached › Keep. Syrine Khalfaoui, the same › Keep. Thomas Lefèvre's four, "Thomas rates higher than other managers" › Keep all 4.
 5. Hold to release: "196 results are out" › See the results.
+   **Stay on this page until the count finishes (B-869):** no refresh, no other page, and a steady connection. If it stops midway, the rest never go out and Release is gone.
 
 **Point:** fair from one manager to the next, before anyone sees a result.
 

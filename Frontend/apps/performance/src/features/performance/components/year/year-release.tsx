@@ -27,8 +27,9 @@ export interface ReleaseRun {
 }
 
 /**
- * Releases the ready reviews in batches (P5): the count climbs as each batch goes out. `onReleased` hears the count
- * before Performance and Home's work refresh, so the moment can stay on screen as the year moves on.
+ * Releases the ready reviews in batches (P5): the count climbs as each batch goes out. `onReleased` hears how many are
+ * out, those from a release that stopped midway included, before Performance and Home's work refresh, so the moment can
+ * stay on screen as the year moves on.
  */
 export function useReleaseRun(year: YearDto, onReleased: (count: number) => void) {
   const { performance } = useApis();
@@ -41,6 +42,8 @@ export function useReleaseRun(year: YearDto, onReleased: (count: number) => void
     const ids = release.reviewIds;
     let version = release.roundVersion;
     let done = 0;
+    const before = (year.steps.find((s) => s.phase === "ResultsOut")?.groups ?? [])
+      .reduce((sum, g) => (g.standing === "released" || g.standing === "acknowledged" ? sum + g.count : sum), 0);
     setRun({ done: 0, total: ids.length });
     try {
       for (let i = 0; i < ids.length; i += BATCH) {
@@ -49,7 +52,7 @@ export function useReleaseRun(year: YearDto, onReleased: (count: number) => void
         done += result.finalized.length;
         setRun({ done, total: ids.length });
       }
-      onReleased(done);
+      onReleased(before + done);
     } finally {
       setRun(null);
       await Promise.all([
@@ -73,11 +76,13 @@ function nextYearName(name: string): string | null {
  * held to confirm; what goes out, after a look and still being written, the final spread and who it reaches. The same card
  * counts them out while it runs, and once out says what happened and what is next.
  */
-export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf, run, released, justOut, onPopupClosed, acknowledged, today, pending, caret, onRelease, onCancel }: {
+export function ReleaseMoment({ release, yearName, affected, roundId, resuming, insteadOf, run, released, justOut, onPopupClosed, acknowledged, today, pending, caret, onRelease, onCancel }: {
   release: YearReleaseDto;
   yearName: string;
   affected: number;
   roundId: string | null;
+  /** The rest of a release that stopped midway. */
+  resuming?: boolean;
   /** "Today instead of Thu 19 Nov" when results were due another day. */
   insteadOf: string | null;
   run: ReleaseRun | null;
@@ -137,7 +142,7 @@ export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf,
               {phase === "after" ? released!.when : phase === "running" ? t("releasing") : t("eyebrow", { day: today })}
             </span>
             <h2 className="type-moment text-balance text-foreground">
-              {phase === "before" ? t.rich("headline", { count: affected, em })
+              {phase === "before" ? t.rich(resuming ? "stillWaiting" : "headline", { count: affected, em })
                 : phase === "running" ? <><span className="tabular-nums text-success">{run!.done}</span> {t("ofOut", { total: run!.total })}</>
                   : t.rich("areOut", { count: released!.count, em: (chunks) => <em className="not-italic text-success">{chunks}</em> })}
             </h2>

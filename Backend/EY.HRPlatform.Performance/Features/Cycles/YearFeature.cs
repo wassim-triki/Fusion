@@ -505,17 +505,21 @@ public static class YearComposer
                 };
             }
             case CyclePhase.Review:
+            case CyclePhase.ResultsOut:
             {
                 // Results go out for whatever is ready (D-35); flagged reviews still to look at and reviews still being
-                // written go out by themselves once they are.
+                // written go out by themselves once they are. The first result out already moves the year on, so a release
+                // that stopped midway is still the next move until every ready result is out (B-869).
                 var round = await db.ReviewRounds.AsNoTracking()
                     .FirstOrDefaultAsync(r => r.CycleId == cycle.Id && r.State == ReviewRoundState.Active, token);
                 if (round is null)
-                    return new YearMoveDto(phase, CyclePhase.ResultsOut, MoveRelease, false, BlockerNothingReady, null, null, 0, []);
+                    return phase == CyclePhase.ResultsOut ? null
+                        : new YearMoveDto(phase, CyclePhase.ResultsOut, MoveRelease, false, BlockerNothingReady, null, null, 0, []);
                 var release = await ReleaseAsync(db, round, token);
                 var readyIds = release.ReviewIds.ToHashSet();
                 var affected = everyone.Where(p => p.ReviewId is Guid id && readyIds.Contains(id)).Select(YearStandings.ToDto).ToList();
                 var canMove = affected.Count > 0;
+                if (phase == CyclePhase.ResultsOut && !canMove) return null;
                 return new YearMoveDto(phase, CyclePhase.ResultsOut, MoveRelease, canMove, canMove ? null : BlockerNothingReady,
                     round.Id, null, affected.Count, affected) { Release = release };
             }

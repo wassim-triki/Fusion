@@ -187,7 +187,7 @@ function ReleaseHere({ year, out, onOut }: { year: YearDto; out: Out | null; onO
     onOut({ count, when: `${dayMonth(year.today, locale)}, ${time}`, release, seen: false });
   });
   return (
-    <ReleaseMoment release={release} yearName={year.name} affected={out?.count ?? year.nextMove?.affected ?? 0} roundId={null} insteadOf={null}
+    <ReleaseMoment release={release} yearName={year.name} affected={out?.count ?? year.nextMove?.affected ?? 0} roundId={null} resuming={year.phase === "ResultsOut"} insteadOf={null}
       run={releasing.run} released={out ? { count: out.count, when: out.when } : null} justOut={out ? !out.seen : false}
       onPopupClosed={() => { if (out) onOut({ ...out, seen: true }); }} today={dayMonth(year.today, locale)}
       acknowledged={{ count: 0, faces: [] }} pending={releasing.run !== null}

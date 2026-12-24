@@ -95,7 +95,11 @@ export function YearFoot({ year, link }: { year: YearDto; /** Whoever runs the y
   const day = dayOf(year.today) - first + 1;
   const starts = year.steps.map((step, index) => (index === 0 ? 0 : Math.max(0, dayOf(step.start) - first)));
   const ahead = year.steps.find((step) => step.state === "Ahead");
-  const heading = t(`heading.${phase}`, { year: year.name });
+  // Results are still going out for whoever runs the year while a ready one waits for them to release it, and for anyone
+  // else while their own, or one of their people's, isn't out (B-869).
+  const waiting = phase === "ResultsOut"
+    && (year.scope === "Company" ? year.nextMove !== null : year.steps.some((step) => step.phase === "Review" && step.count > 0));
+  const heading = t(waiting ? "heading.goingOut" : `heading.${phase}`, { year: year.name });
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[14px] text-foreground">

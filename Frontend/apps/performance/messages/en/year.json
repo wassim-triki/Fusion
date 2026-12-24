@@ -269,6 +269,7 @@
     "eyebrow": "{day}, results out today",
     "releasing": "Releasing",
     "headline": "{count, plural, one {<em># result</em> goes out today} other {<em># results</em> go out today}}",
+    "stillWaiting": "{count, plural, one {<em># result</em> is still waiting} other {<em># results</em> are still waiting}}",
     "ofOut": "of {total} out",
     "keepOpen": "Keep this page open until the count ends",
     "toGo": "{count} to go",

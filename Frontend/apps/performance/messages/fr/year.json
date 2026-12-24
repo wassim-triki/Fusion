@@ -269,6 +269,7 @@
     "eyebrow": "{day}, résultats publiés aujourd’hui",
     "releasing": "Publication",
     "headline": "{count, plural, one {<em># résultat</em> est publié aujourd’hui} other {<em># résultats</em> sont publiés aujourd’hui}}",
+    "stillWaiting": "{count, plural, one {<em># résultat</em> attend encore} other {<em># résultats</em> attendent encore}}",
     "ofOut": "sur {total} publiés",
     "keepOpen": "Gardez cette page ouverte jusqu'à la fin du décompte",
     "toGo": "Encore {count}",

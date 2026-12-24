@@ -269,6 +269,7 @@
     "eyebrow": "{day}، النتائج تصدر اليوم",
     "releasing": "جارٍ النشر",
     "headline": "{count, plural, one {<em># نتيجة</em> تصدر اليوم} other {<em># نتائج</em> تصدر اليوم}}",
+    "stillWaiting": "{count, plural, one {<em># نتيجة</em> ما زالت تنتظر} other {<em># نتائج</em> ما زالت تنتظر}}",
     "ofOut": "من {total} نُشرت",
     "keepOpen": "أبقِ هذه الصفحة مفتوحة حتى ينتهي العدّ",
     "toGo": "بقي {count}",

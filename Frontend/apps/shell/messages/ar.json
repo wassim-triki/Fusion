@@ -446,7 +446,8 @@
         "Planning": "{year} في مرحلة التخطيط",
         "Execution": "أهداف {year} قيد التنفيذ",
         "Review": "تقييمات {year} مفتوحة",
-        "ResultsOut": "صدرت نتائج {year}"
+        "ResultsOut": "صدرت نتائج {year}",
+        "goingOut": "نتائج {year} قيد الصدور"
       },
       "noYear": "لا توجد سنة أداء بعد",
       "firstYear": "إعداد سنتكم الأولى"

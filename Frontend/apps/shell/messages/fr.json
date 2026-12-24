@@ -446,7 +446,8 @@
         "Planning": "{year} est en préparation",
         "Execution": "Les objectifs de {year} sont en cours",
         "Review": "Les évaluations de {year} sont ouvertes",
-        "ResultsOut": "Les résultats de {year} sont publiés"
+        "ResultsOut": "Les résultats de {year} sont publiés",
+        "goingOut": "Les résultats de {year} sont en cours de publication"
       },
       "noYear": "Pas encore d’année de performance",
       "firstYear": "Préparer votre première année"

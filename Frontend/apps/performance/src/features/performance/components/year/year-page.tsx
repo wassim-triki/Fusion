@@ -71,10 +71,11 @@ export function YearPage() {
 
 /**
  * D-89: once a year has ended with its results out, its administrator lands on Insights › Performance (how it ended,
- * with setting up the next on top) instead of the Year page, unless they picked a year to look at.
+ * with setting up the next on top) instead of the Year page, unless they picked a year to look at or a release that
+ * stopped midway still has results to send.
  */
 function landsOnInsights(year: YearDto, administers: boolean): boolean {
-  return administers && year.phase === "ResultsOut" && year.today > year.endDate;
+  return administers && year.phase === "ResultsOut" && year.today > year.endDate && !year.nextMove;
 }
 
 function useInsightsLanding(year: YearDto | undefined, administers: boolean) {
@@ -100,11 +101,13 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
   // The Calibration page's Release opens the preview here (D-72).
   const [previewing, setPreviewing] = useState(() => params.get("release") === "1" && move?.kind === "release" && move.canMove);
   const current = year.phase;
-  // On results day the release moment is the next step itself (D-105), with nothing to cancel.
+  // On results day the release moment is the next step itself (D-105), with nothing to cancel; so is the rest of a
+  // release that stopped midway, the year already at its last step (B-869).
+  const resuming = current === "ResultsOut";
   const resultsDay = year.scope === "Company" && move?.kind === "release" && move.canMove && !!move.release
-    && year.today >= (year.steps.find((s) => s.phase === "ResultsOut")?.start ?? year.endDate);
+    && (resuming || year.today >= (year.steps.find((s) => s.phase === "ResultsOut")?.start ?? year.endDate));
   const moving = previewing || resultsDay;
-  const steps = moving && move && current ? movedSteps(year.steps, current, year.today) : year.steps;
+  const steps = moving && move && current && !resuming ? movedSteps(year.steps, current, year.today) : year.steps;
   const long = dateFormatter({ day: "numeric", month: "long", year: "numeric" }, locale);
   const longDay = (iso: string) => long.format(new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))));
   const caretAt = yearPosition(year.startDate, year.endDate, year.today);
@@ -831,7 +834,8 @@ function MovePreview({ year, caretAt, cancellable, onDone, onReleased }: {
   if (move.kind === "release" && move.canMove && move.release) {
     return (
       <ReleaseMoment release={move.release} yearName={year.name} affected={move.affected} roundId={move.roundId}
-        insteadOf={original !== year.today ? t("insteadOf", { day: day(original, locale) }) : null}
+        resuming={year.phase === "ResultsOut"}
+        insteadOf={year.phase !== "ResultsOut" && original !== year.today ? t("insteadOf", { day: day(original, locale) }) : null}
         run={releasing.run} released={null} today={dayMonth(year.today, locale)} acknowledged={acknowledgedIn(year)}
         pending={releasing.run !== null} caret={<Caret at={caretAt} />}
         onRelease={() => void releasing.start().catch((error) => reportPerformanceFailure(error, t("couldntMove")))}

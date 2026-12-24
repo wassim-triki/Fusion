@@ -296,4 +296,29 @@ describe("The Year page", () => {
     expect(within(await screen.findByRole("dialog")).getByRole("link", { name: /See the results/ })).toBeTruthy();
     expect(m.move).not.toHaveBeenCalled();
   }, 10_000);
+
+  it("offers the rest of a release that stopped midway, even once the year has ended, and counts all that are out (B-869)", async () => {
+    m.release.mockImplementation(async (_round: string, version: number, batch: string[]) =>
+      ({ reviewRoundId: "round-1", finalized: batch.map((reviewId) => ({ reviewId })), skipped: [], state: "Closed", version: version + 1 }));
+    m.year = year({
+      phase: "ResultsOut", today: "2027-04-26",
+      steps: [
+        step("Planning", "2026-04-25", "2026-05-25", "Done"),
+        step("Execution", "2026-05-26", "2027-03-25", "Done"),
+        step("Review", "2027-03-26", "2027-04-17", "Done", [group("reviewed", ["Salah Ben Hassine"], 2)]),
+        step("ResultsOut", "2027-04-18", "2027-04-24", "Current", [group("released", ["Rim Jaziri"], 7), group("acknowledged", ["Omar Haddad"], 1)]),
+      ],
+      nextMove: {
+        from: "ResultsOut", to: "ResultsOut", kind: "release", canMove: true, blocker: null, roundId: "round-1", planningDeadline: null, affected: 2, people: [], opensOn: null, opens: null,
+        release: { asRated: 2, asRatedFaces: [person("Salah Ben Hassine", "reviewed")], toLookAt: 0, stillWriting: 0, stillWritingFaces: [], reviewIds: ["r8", "r9"], roundVersion: 8,
+          spread: [], examplePerson: null, exampleManager: null, lookedAt: [] },
+      },
+    });
+    render(<YearPage />);
+    expect(screen.getByRole("heading", { name: "2 results are still waiting" })).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Hold to release 2 results" }));
+    await waitFor(() => expect(m.release).toHaveBeenCalledWith("round-1", 8, ["r8", "r9"]), { timeout: 3000 });
+    expect(await screen.findByRole("heading", { name: "10 results are out; the year is closed" })).toBeTruthy();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  }, 10_000);
 });

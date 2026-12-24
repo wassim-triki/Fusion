@@ -446,7 +446,8 @@
         "Planning": "{year} is in planning",
         "Execution": "{year}'s goals are running",
         "Review": "{year}'s reviews are open",
-        "ResultsOut": "{year}'s results are out"
+        "ResultsOut": "{year}'s results are out",
+        "goingOut": "{year}'s results are going out"
       },
       "noYear": "No performance year yet",
       "firstYear": "Set up your first year"

@@ -1,9 +1,15 @@
 using EY.HRPlatform.Performance.Domain.Calibration;
+using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Domain.Reviews;
 using EY.HRPlatform.Performance.Features.Calibration;
+using EY.HRPlatform.Performance.Models;
+using EY.HRPlatform.Performance.Features.Cycles;
+using EY.HRPlatform.Performance.Features.Reviews;
+using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Features.Work;
 using EY.HRPlatform.Performance.Infrastructure.Notifications;
+using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
 using EY.HRPlatform.SharedKernel.Api;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +96,67 @@ public sealed class CalibrationByExceptionTests
         await SubmitManagerAsync(db, world.Of("Elyes"), 3);
         Assert.Equal(PerformanceReviewState.Finalized,
             (await db.PerformanceReviews.AsNoTracking().SingleAsync(r => r.Id == world.Of("Elyes").Id)).State);
+    }
+
+    [Fact]
+    public async Task A_release_that_stopped_midway_is_still_the_next_move_until_every_ready_result_is_out()
+    {
+        var store = TestStore.ForNewTenant();
+        await using var db = store.NewContext();
+        var world = await SeedAsync(db, store, [new("Rim", "Omar"), new("Khaled", "Omar"), new("Sara", "Omar"), new("Elyes", "Mariam")], potential: false);
+        await PlanAsync(db, world, world.Of("Rim"), ("Data platform move", 100m, 46m));
+        await SubmitManagerAsync(db, world.Of("Rim"), 5); // flagged against the goals
+        await SubmitManagerAsync(db, world.Of("Khaled"), 3);
+        await SubmitManagerAsync(db, world.Of("Sara"), 3); // Elyes's is still being written
+
+        // The page was left after the first batch: Khaled's result is out, and the year is at Results out.
+        Assert.Equal(CyclePhase.ResultsOut, (await ReleaseOnlyAsync(db, world, world.Of("Khaled").Id)).Phase);
+        var stopped = (await YearAsync(db, world, administrator: true)).NextMove;
+        Assert.Equal((YearComposer.MoveRelease, true, 1), (stopped!.Kind, stopped.CanMove, stopped.Affected));
+        Assert.Equal(world.Of("Sara").Id, Assert.Single(stopped.Release!.ReviewIds));
+        Assert.Equal((1, 1), (stopped.Release.ToLookAt, stopped.Release.StillWriting));
+        // Only whoever runs the year is offered it.
+        Assert.Null((await YearAsync(db, world, administrator: false)).NextMove);
+
+        // Once Sara's is out too, a flagged review and one still being written don't read as a stopped release.
+        var done = await ReleaseOnlyAsync(db, world, stopped.Release.ReviewIds.Single());
+        Assert.Equal(CyclePhase.ResultsOut, done.Phase);
+        Assert.Null(done.NextMove);
+    }
+
+    [Fact]
+    public async Task A_release_that_runs_to_the_end_leaves_no_next_move()
+    {
+        var store = TestStore.ForNewTenant();
+        await using var db = store.NewContext();
+        var world = await SeedAsync(db, store, [new("Khaled", "Omar"), new("Sara", "Omar")], potential: false);
+        await SubmitManagerAsync(db, world.Of("Khaled"), 3);
+        await SubmitManagerAsync(db, world.Of("Sara"), 3);
+
+        var before = await YearAsync(db, world, administrator: true);
+        Assert.Equal(CyclePhase.Review, before.Phase);
+        Assert.Equal((YearComposer.MoveRelease, true, 2), (before.NextMove!.Kind, before.NextMove.CanMove, before.NextMove.Affected));
+
+        Assert.Equal(2, (await ReleaseAsync(db, world)).Value.Finalized.Count);
+        var after = await YearAsync(db, world, administrator: true);
+        Assert.Equal(CyclePhase.ResultsOut, after.Phase);
+        Assert.Null(after.NextMove);
+        Assert.Equal(ReviewRoundState.Closed, (await db.ReviewRounds.AsNoTracking().SingleAsync(r => r.Id == world.Round.Id)).State);
+    }
+
+    /// <summary>The year as an administrator, or Omar, reads it.</summary>
+    private static async Task<YearDto> YearAsync(PerformanceDbContext db, World world, bool administrator)
+        => await YearComposer.ComposeAsync(db, await db.Cycles.AsNoTracking().SingleAsync(c => c.Id == world.Cycle.Id),
+            new CycleVisibilityActor(administrator ? Guid.NewGuid() : world.Reviews[0].ReviewerEmployeeId, administrator, null), default);
+
+    /// <summary>Releases one batch, as the Year page sends them, and reads the year after it.</summary>
+    private static async Task<YearDto> ReleaseOnlyAsync(PerformanceDbContext db, World world, Guid reviewId)
+    {
+        var version = await db.ReviewRounds.AsNoTracking().Where(r => r.Id == world.Round.Id).Select(r => r.Version).SingleAsync();
+        var released = await new FinalizeReviewRoundHandler(db, new TestPerformanceAudit(db), new PerformanceNotifications(db))
+            .Handle(new(world.Round.Id, version, [reviewId]), default);
+        Assert.Equal(reviewId, Assert.Single(released.Value.Finalized).ReviewId);
+        return await YearAsync(db, world, administrator: true);
     }
 
     [Fact]

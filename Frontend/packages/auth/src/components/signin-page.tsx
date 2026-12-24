@@ -16,6 +16,7 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  cn,
 } from "@repo/ds";
 import { useAuth } from "../auth-context";
 import { loadAuth } from "../auth-service";
@@ -566,6 +567,8 @@ export function SignInFrame({
   }
   const cover = pending ? null : (brand?.cover ?? null);
   const behind = cover?.layout === "behind";
+  // Without a colour or cover of its own, a company stands on Fusion's own drawing: its logo and name where Fusion's go.
+  const plain = !behind && brand?.color === null && (cover?.kind ?? "none") === "none";
   const columnClass = `company-column ${brand && brand.color === null ? "fusion-kept" : ""}`;
   // Behind: the cover fills the page and both columns sit on it, the form on its card (B-585).
   return (
@@ -576,8 +579,12 @@ export function SignInFrame({
       <aside
         className={`${behind ? "" : `${columnClass} lg:m-4 lg:rounded-surface`} relative hidden flex-col justify-between overflow-hidden px-16 py-14 text-(--column-fg) lg:flex ${screen ? (behind ? "lg:sticky lg:top-0 lg:h-dvh" : "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)]") : ""}`}
       >
-        {pending ? <span className="absolute inset-0 bg-linear-160 from-(--column) to-(--column-end)" /> : behind ? null : <CoverLayer cover={cover} className="absolute" />}
-        <div className="relative flex flex-col items-start gap-7">
+        {pending ? <span className="absolute inset-0 bg-linear-160 from-(--column) to-(--column-end)" /> : behind ? null : plain ? (
+          <span data-brand-part="cover" aria-hidden className="fusion-column pointer-events-none absolute inset-0 overflow-hidden bg-(--column)">
+            <FusionSeam left="var(--column-half)" className="absolute -end-[150px] -bottom-[140px] h-[800px] w-[760px]" />
+          </span>
+        ) : <CoverLayer cover={cover} className="absolute" />}
+        <div className={cn("relative flex flex-col items-start", plain ? "gap-5" : "gap-7")}>
           {pending ? (
             <>
               <span className="size-[96px] animate-pulse rounded-surface bg-current/15" />
@@ -586,10 +593,12 @@ export function SignInFrame({
           ) : brand ? (
             <>
               {/* data-brand-part marks what Brand's preview lets an administrator click to change (D-143). */}
-              <span data-brand-part="logo" className="inline-flex">
-                <BrandLogo name={brand.name} logoUrl={brand.logoUrl} />
-              </span>
-              <h2 data-brand-part="name" className="max-w-[30rem] font-editorial text-5xl font-medium leading-[1.1] tracking-tight">{brand.name}</h2>
+              <div className={plain ? "flex items-center gap-4" : "contents"}>
+                <span data-brand-part="logo" className="inline-flex">
+                  <BrandLogo name={brand.name} logoUrl={brand.logoUrl} plain={plain} />
+                </span>
+                <h2 data-brand-part="name" className={cn("max-w-[30rem] font-editorial font-medium leading-[1.1] tracking-tight", plain ? "text-4xl" : "text-5xl")}>{brand.name}</h2>
+              </div>
               {(welcome ?? brand.welcomeLine) ? (
                 <p data-brand-part="welcome" className="max-w-[26rem] font-editorial text-xl leading-normal opacity-85">{welcome ?? brand.welcomeLine}</p>
               ) : null}
@@ -598,6 +607,7 @@ export function SignInFrame({
         </div>
         <div className="relative flex flex-col items-start gap-12">
           {pending ? null : beside}
+          {plain && !beside ? <FusionTagline className="max-w-[11ch] text-[3.5rem]" /> : null}
           {/* Fusion signs small at the column's foot; the company leads (round 3 S2 a). */}
           <FusionLockup tone="current" className="h-[18px] w-auto self-start opacity-70" />
         </div>
@@ -719,12 +729,19 @@ function BrandMark() {
   );
 }
 
-function BrandLogo({ name, logoUrl }: SignInBrand) {
+function BrandLogo({ name, logoUrl, plain }: SignInBrand & { plain: boolean }) {
+  const size = plain ? "size-16 rounded-control" : "size-[96px] rounded-surface";
   if (logoUrl) {
-    return <img src={logoUrl} alt="" className="size-[96px] rounded-surface bg-white object-contain p-2 ring-1 ring-black/10" />;
+    return <img src={logoUrl} alt="" className={cn("bg-white object-contain ring-1 ring-black/10", size, plain ? "p-1" : "p-2")} />;
   }
   return (
-    <span className="grid size-[96px] place-items-center rounded-surface bg-(--column-fg) font-heading text-4xl font-bold text-(--column)">
+    <span
+      className={cn(
+        "grid place-items-center font-heading font-bold",
+        size,
+        plain ? "bg-primary text-3xl text-primary-foreground" : "bg-(--column-fg) text-4xl text-(--column)",
+      )}
+    >
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );

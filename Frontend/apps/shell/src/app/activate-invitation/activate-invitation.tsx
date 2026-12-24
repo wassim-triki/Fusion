@@ -208,7 +208,7 @@ function AccountForm({
   const [retryable, setRetryable] = useState<string | null>(null);
   // D-10: the company's first administrator says whether they work there; yes makes them its first person.
   const asksWorkHere = journey.key === BOOTSTRAP_JOURNEY.key;
-  const [worksHere, setWorksHere] = useState(true);
+  const [worksHere, setWorksHere] = useState(false);
   const [jobTitle, setJobTitle] = useState("");
 
   const summaryRef = useRef<HTMLDivElement>(null);

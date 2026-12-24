@@ -60,3 +60,7 @@ export function withCycle(href: string, cycleId: string | null | undefined) {
 export function isCycleAddress(href: string) {
   return href.startsWith("/cycles/");
 }
+
+export function isRoundAddress(href: string) {
+  return href.startsWith("/reviews/rounds/");
+}

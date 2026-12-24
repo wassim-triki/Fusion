@@ -24,6 +24,9 @@ type Change = ReturnType<typeof useImportChange>;
 
 /** Room the person panel takes on the right, so the camera centres in what stays visible. */
 const PANEL = 380;
+/** The unit, place, family and level under a name in the side panel. */
+const CHIPS = "mt-2 flex max-w-full flex-wrap justify-center gap-1.5";
+const CHIP = "inline-flex h-6 max-w-full items-center gap-1.5 rounded-full bg-inlay px-2.5 type-meta text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0";
 const SETTLE_MS = 470;
 
 /** The import's people as the org chart reads them: the chart before it is in Fusion. */
@@ -467,9 +470,9 @@ export function ImportChart({ data, change, settle, views, ask, onJobs }: {
                   <h3 className="mt-2 font-editorial text-xl font-semibold text-foreground">{main?.title ?? lone.title ?? words.title(lone)}</h3>
                   {main ? <p className="type-body text-muted-foreground">{t("holders", { count: held.reduce((sum, item) => sum + item.job.count, 0) })}</p> : null}
                   {main?.family || main?.level ? (
-                    <div className="oc-chips">
-                      {main.family ? <span className="oc-chip"><Briefcase />{main.family}</span> : null}
-                      {main.level ? <span className="oc-chip">{main.level}</span> : null}
+                    <div className={CHIPS}>
+                      {main.family ? <span className={CHIP}><Briefcase aria-hidden />{main.family}</span> : null}
+                      {main.level ? <span className={CHIP}>{main.level}</span> : null}
                     </div>
                   ) : null}
                 </div>
@@ -510,9 +513,9 @@ export function ImportChart({ data, change, settle, views, ask, onJobs }: {
             <OrgAvatar id={person.key} size={68} ctx={ctx} />
             <h3 className="mt-2 font-editorial text-xl font-semibold text-foreground">{person.name}</h3>
             <p className="type-body text-muted-foreground">{person.title}</p>
-            <div className="oc-chips">
-              <span className="oc-chip"><Building2 />{person.unit}</span>
-              {person.place ? <span className="oc-chip"><MapPin />{person.place}</span> : null}
+            <div className={CHIPS}>
+              <span className={CHIP}><Building2 aria-hidden /><span className="truncate">{person.unit}</span></span>
+              {person.place ? <span className={CHIP}><MapPin aria-hidden /><span className="truncate">{person.place}</span></span> : null}
             </div>
           </div>
           <div className="grid content-start gap-4 overflow-auto px-5 pb-5">

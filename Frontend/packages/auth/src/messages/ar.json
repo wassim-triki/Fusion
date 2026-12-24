@@ -368,8 +368,8 @@
       "done": "تم",
       "steps": {
         "company": "علامتك",
-        "organization": "مؤسستك وموظفوك",
-        "invite": "ادعُ موظفيك",
+        "organization": "موظفوك",
+        "invite": "الدعوة",
         "roles": "الأدوار"
       },
       "actions": {

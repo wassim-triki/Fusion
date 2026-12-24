@@ -368,8 +368,8 @@
       "done": "Fait",
       "steps": {
         "company": "Votre marque",
-        "organization": "Votre organisation et vos collaborateurs",
-        "invite": "Inviter vos collaborateurs",
+        "organization": "Vos collaborateurs",
+        "invite": "Inviter",
         "roles": "Rôles"
       },
       "actions": {

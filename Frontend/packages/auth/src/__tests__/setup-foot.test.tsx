@@ -53,7 +53,7 @@ it("carries the setup on every page: how far, the next step, and the checklist w
   show();
   const foot = screen.getByRole("button", { name: /Setting up Carthage/ });
   expect(foot.textContent).toContain("2 of 4");
-  expect(foot.textContent).toContain("Next: Invite your people");
+  expect(foot.textContent).toContain("Next: Invite");
   fireEvent.click(foot);
   expect(screen.getByText("2 of 4 done")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Invite people" }).getAttribute("href")).toBe("/core/people/invite?tour=core.invite");

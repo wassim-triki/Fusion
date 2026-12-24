@@ -104,8 +104,8 @@ function SignInCell({ person }: { person: PeopleRowDto }) {
   const signIn = person.signIn;
   if (!signIn) return <DataTableCellEmpty />;
   const dot = (tone: string, label: ReactNode) => (
-    <span className="inline-flex items-center gap-2 type-body">
-      <span aria-hidden className={cn("size-1.5 rounded-full", tone)} />
+    <span className="inline-flex items-center gap-2 type-body whitespace-nowrap">
+      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", tone)} />
       {label}
     </span>
   );

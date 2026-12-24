@@ -31,6 +31,7 @@ import {
   type ManagerOptionDto,
   type OrganizationHierarchyNodeDto,
 } from "@repo/api";
+import { canManageCoreEmployees, PageRefusal, useAuth } from "@repo/auth";
 import { toast } from "@repo/ds/toast";
 import { AlertTriangle, ArrowLeft, Briefcase, CalendarDays, Check, CircleUserRound, Mail, MapPin, Network, User, UserRoundPlus, X } from "@repo/ds/icons";
 import { useCompanyLists, useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
@@ -304,7 +305,13 @@ export function AddPersonSkeleton() {
  * up (first day, invitation, the joining checklist) and the team they join. A first day in the past adds someone who
  * already works here; today or later is a joiner.
  */
+/** Only for whoever can add people, as the server checks (B-868). */
 export default function AddPerson() {
+  const { user } = useAuth();
+  return canManageCoreEmployees(user) ? <AddPersonForm /> : <PageContainer><PageRefusal /></PageContainer>;
+}
+
+function AddPersonForm() {
   const t = useTranslations("people.add");
   const english = useLocale() === "en";
   const router = useRouter();

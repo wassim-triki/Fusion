@@ -6,6 +6,7 @@ import { LinkTabs, PageContainer, Section } from "@repo/ds/shell";
 import { usePersonPhoto } from "@repo/api/photo";
 import { usePhoto } from "@repo/api/query";
 import { canAdministerPerformanceYears, canViewCoreReports, useAuth } from "@repo/auth";
+import { InsightsTabsSkeleton } from "@/shell/insights-skeletons";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
@@ -34,7 +35,7 @@ export function InsightsFrame({ tab, controls, children }: { tab: InsightsTab; c
         <div className="space-y-3">
           <h1 className="type-page-title">{t("title")}</h1>
           {pending ? (
-            <Skeleton className="h-9 w-80" />
+            <InsightsTabsSkeleton />
           ) : (
             <LinkTabs
               label={t("title")}

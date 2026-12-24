@@ -60,43 +60,36 @@ export function PeopleCardsPending() {
   );
 }
 
-/** Safe for SSR before the viewer's table/card permissions are known. */
+const tableGrid = "grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.35fr)_minmax(0,1.1fr)_minmax(0,1.15fr)_minmax(0,0.7fr)_minmax(0,0.6fr)] items-center gap-6 px-6";
+
+/** HR's table: the search and filters in the card, the columns, ten people. Safe before the viewer is known. */
 export function PeoplePendingContent() {
   const t = useTranslations("frame.skeletons");
   return (
     <div aria-busy aria-label={t("loadingPeople")}>
-      <PageHeader title={t("people")} />
-      <div aria-hidden="true">
-        <div className="mb-4 flex gap-5">
-          {[96, 112, 88].map((width) => (
-            <Skeleton key={width} className="h-8" style={{ width }} />
-          ))}
+      <PageHeader title={t("people")} description={<Skeleton className="mt-1 h-4 w-24" />} />
+      <div aria-hidden="true" className="overflow-hidden rounded-surface bg-card">
+        <div className="flex h-14 items-center gap-5 px-6">
+          <Skeleton className="h-8 w-64" />
+          {[0, 1, 2, 3].map((filter) => <Skeleton key={filter} className="h-3.5 w-14" />)}
+          <Skeleton className="ms-auto h-8 w-40" />
         </div>
-        <div className="overflow-hidden rounded-surface bg-card">
-          <div className="flex h-14 items-center gap-3 px-4">
-            <Skeleton className="h-8 w-56" />
-            <Skeleton className="h-8 w-24" />
+        <div className={`${tableGrid} h-10 bg-inlay`}>
+          {[0, 1, 2, 3, 4, 5].map((column) => <Skeleton key={column} className="h-3 w-14 bg-foreground/10" />)}
+        </div>
+        {Array.from({ length: 10 }, (_, row) => (
+          <div key={row} className={`${tableGrid} h-14 border-t border-border`}>
+            <div className="flex items-center gap-3"><Skeleton className="size-8 shrink-0 rounded-full" /><Skeleton className="h-4 w-28" /></div>
+            <Skeleton className="h-3.5 w-4/5" />
+            <Skeleton className="h-3.5 w-3/5" />
+            <div className="flex items-center gap-2"><Skeleton className="size-6 shrink-0 rounded-full" /><Skeleton className="h-3.5 w-24" /></div>
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-3.5 w-12" />
           </div>
-          <div className="flex h-10 items-center gap-8 bg-inlay px-4">
-            {[160, 112, 96, 80].map((width) => (
-              <Skeleton key={width} className="h-3" style={{ width }} />
-            ))}
-          </div>
-          {Array.from({ length: 10 }, (_, i) => (
-            <div
-              key={i}
-              className="flex h-14 items-center gap-8 border-t border-border px-4"
-            >
-              <Skeleton className="size-8 shrink-0 rounded-full" />
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-          ))}
-          <div className="flex h-12 items-center justify-between border-t border-border px-4">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-8 w-32" />
-          </div>
+        ))}
+        <div className="flex h-12 items-center justify-between border-t border-border px-6">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-8 w-64" />
         </div>
       </div>
     </div>

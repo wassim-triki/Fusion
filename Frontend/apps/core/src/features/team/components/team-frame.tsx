@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth, canEnterPerformance, PageFailure } from "@repo/auth";
 import { useTeamBand } from "@repo/api/query";
-import { PageContainer, EmptyPage, TeamBand, TeamBandSkeleton } from "@repo/ds/shell";
+import { PageContainer, EmptyPage, TeamBand } from "@repo/ds/shell";
+import { TeamPageSkeleton } from "@/shell/route-skeletons";
 
 export type TeamTab = "overview" | "orgChart";
 export type TeamBandData = ReturnType<typeof useTeamBand>;
@@ -21,11 +22,7 @@ export function TeamFrame({ tab, children }: { tab: TeamTab; children: (band: Te
   const team = band.team;
 
   if (team.isLoading && !team.data) {
-    return (
-      <PageContainer width="wide" className="max-w-6xl pb-16">
-        <TeamBandSkeleton />
-      </PageContainer>
-    );
+    return <TeamPageSkeleton chart={tab === "orgChart"} />;
   }
   if (!team.data) {
     return (

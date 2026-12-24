@@ -11,7 +11,6 @@ import { PageRefusal, tourStepDone } from "@repo/auth";
 import { cn } from "@repo/ds";
 import { ArrowRight } from "@repo/ds/icons";
 import { AsyncButton, PageContainer, useBreadcrumbLabel } from "@repo/ds/shell";
-import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useLaunchYear, useSaveYear, useYearSetup } from "../../api/use-performance";
 import { useWorkspaceContext } from "../../api/use-workspace";
@@ -21,6 +20,7 @@ import { YearLaunch, type GoalRow } from "./year-launch";
 import { YearGoals } from "./year-goals";
 import { divisionsOf, isIn, readUnits, WhosIn, type WhoIsIn } from "./year-whos-in";
 import { YearLaunched, type LaunchedFace } from "./year-launched";
+import { yearSetupStep, YearSetupSkeleton, type YearSetupStep as Step } from "./year-setup-skeleton";
 import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 import { daysBetween } from "./year-words";
 
@@ -37,7 +37,7 @@ export function YearSetupPage() {
   const setup = useYearSetup();
   // The step lives above the draft: keeping a first draft gives it an id, and the page stays where HR is. It is also in
   // the address (?step=goals), so a refresh opens the same step.
-  const [step, setStepState] = useState<Step>(stepInAddress);
+  const [step, setStepState] = useState<Step>(() => yearSetupStep(typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("step")));
   const setStep = (to: Step) => {
     setStepState(to);
     const url = new URL(window.location.href);
@@ -52,105 +52,12 @@ export function YearSetupPage() {
   // The top bar reads Performance › Year › Set up FY2028 (D-119).
   useBreadcrumbLabel("setup", data ? t("title", { name: data.year.name }) : undefined);
 
-  if (context.isLoading || (administers && setup.isLoading)) return <SetUpSkeleton label={t("loading")} step={step} />;
+  if (context.isLoading || (administers && setup.isLoading)) return <YearSetupSkeleton label={t("loading")} step={step} />;
   if (!administers) return <PageContainer><PageRefusal /></PageContainer>;
   if (setup.error) return <ContentUnavailable error={setup.error} onRetry={setup.refetch} />;
-  if (!data) return <SetUpSkeleton label={t("loading")} step={step} />;
+  if (!data) return <YearSetupSkeleton label={t("loading")} step={step} />;
   return <SetUp key={data.draftId ?? "new"} setup={data} step={step} setStep={setStep}
     onLaunching={(on) => setFrozen(on ? data : null)} />;
-}
-
-/** The shape of the step that's loading (the step lives in the address, so a refresh can land on any). */
-function SetUpSkeleton({ label, step }: { label: string; step: Step }) {
-  if (step === "goals") return <GoalsSkeleton label={label} />;
-  return (
-    <PageContainer>
-      <div role="status" aria-label={label} className="mx-auto grid w-full max-w-[1200px] gap-[18px]">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="ms-auto h-8 w-28" />
-          <Skeleton className="h-10 w-36 rounded-control" />
-        </div>
-        <div className="flex items-end gap-3.5">
-          <Skeleton className="h-14 w-[30rem] max-w-full" />
-          <Skeleton className="mb-1.5 h-5 w-48" />
-        </div>
-        <div className="grid gap-3 rounded-surface bg-card p-surface">
-          <Skeleton className="ms-40 h-4 w-[calc(100%-10rem)]" />
-          {[0, 1, 2].map((row) => (
-            <div key={row} className="flex h-12 items-center gap-6">
-              <Skeleton className="h-6 w-28" />
-              <Skeleton className="h-8 w-20 rounded-control" style={{ marginInlineStart: `${[2, 40, 72][row]}%` }} />
-            </div>
-          ))}
-        </div>
-        <div className="grid items-start gap-[18px] md:grid-cols-3">
-          {[2, 1, 5].map((rows, card) => (
-            <div key={card} className="grid gap-3.5 rounded-surface bg-card p-surface">
-              <Skeleton className="h-[116px] rounded-inset bg-inlay" />
-              <Skeleton className="h-8 w-32" />
-              {Array.from({ length: rows }, (_, row) => <Skeleton key={row} className="h-8" />)}
-            </div>
-          ))}
-        </div>
-      </div>
-    </PageContainer>
-  );
-}
-
-/** The Company goals step while it loads: the year over its title with the actions beside, the ideas heading, four
- * idea cards (owner, colour dash, measure, title, Use it) and the teams band. */
-function GoalsSkeleton({ label }: { label: string }) {
-  return (
-    <PageContainer>
-      <div role="status" aria-label={label} className="mx-auto grid w-full max-w-[1200px] gap-[18px]">
-        <div className="flex items-end gap-3">
-          <div className="grid gap-2">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-12 w-[30rem] max-w-full" />
-          </div>
-          <Skeleton className="ms-auto mb-1 h-8 w-28" />
-          <Skeleton className="mb-1 h-8 w-16" />
-          <Skeleton className="h-10 w-56 rounded-control" />
-        </div>
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-6 w-44" />
-          <Skeleton className="ms-auto h-9 w-36 rounded-control" />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((card) => (
-            <div key={card} className="flex flex-col gap-3 rounded-surface border-2 border-dashed border-foreground/40 dark:border-border bg-card px-6 py-[22px] dark:bg-transparent">
-              <div className="flex items-center gap-2.5">
-                <Skeleton className="size-8 rounded-full" />
-                <Skeleton className="h-4 w-28" />
-              </div>
-              <Skeleton className="mt-4 h-1 w-12 rounded-full" />
-              <Skeleton className="mt-1 h-4 w-4/5" />
-              <Skeleton className="mt-2 h-6 w-full" />
-              <Skeleton className="h-6 w-3/5" />
-              <Skeleton className="mt-3 h-10 w-20 rounded-control" />
-            </div>
-          ))}
-        </div>
-        <div className="flex h-[72px] items-center gap-4 rounded-surface bg-card px-[26px]">
-          <div className="flex -space-x-2">
-            {Array.from({ length: 10 }, (_, i) => <Skeleton key={i} className="size-8 rounded-full ring-2 ring-card" />)}
-          </div>
-          <Skeleton className="h-5 w-80" />
-          <Skeleton className="ms-auto h-4 w-16" />
-        </div>
-      </div>
-    </PageContainer>
-  );
-}
-
-const STEPS = ["when", "who", "goals", "launch"] as const;
-type Step = (typeof STEPS)[number];
-
-function stepInAddress(): Step {
-  if (typeof window === "undefined") return "when";
-  const named = new URLSearchParams(window.location.search).get("step");
-  return STEPS.find((s) => s === named) ?? "when";
 }
 
 function SetUp({ setup, step, setStep, onLaunching }: {

@@ -6,7 +6,7 @@ import { DateRangePicker, type DateRangeValue } from "./date-range-picker";
 
 function Picker({ initial = { from: "2026-01-10", to: "2026-01-20" } }: { initial?: DateRangeValue }) {
   const [value, setValue] = useState<DateRangeValue>(initial);
-  return <><DateRangePicker aria-label="Dates" value={value} onChange={setValue} /><output data-testid="value">{JSON.stringify(value)}</output></>;
+  return <><DateRangePicker aria-label="Dates" numberOfMonths={1} value={value} onChange={setValue} /><output data-testid="value">{JSON.stringify(value)}</output></>;
 }
 
 const day = (date: string) => document.querySelector<HTMLButtonElement>(`button[data-day="${date}"]`)!;

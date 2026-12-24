@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import type { ReviewRoundDto } from "@repo/api";
-import { PageContainer, PageHeader, PageSkeleton, StatusBadge, useBreadcrumbLabel } from "@repo/ds/shell";
+import { PageContainer, PageHeader, StatusBadge, useBreadcrumbLabel } from "@repo/ds/shell";
+import { RoundPageSkeleton } from "@/shell/workspace-skeletons";
 import { cn } from "@repo/ds/lib/utils";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { FileText } from "@repo/ds/icons";
@@ -40,12 +41,12 @@ export function RoundPage() {
   const running = query.data?.state === "Active";
   const cycleId = query.data?.cycleId ?? null;
   useEffect(() => { if (running) router.replace(withCycle("/", cycleId)); }, [running, cycleId, router]);
-  if (context.isLoading || (isAdmin && query.isLoading)) return <PageSkeleton rows={7} width="wide" label={t("loadingTheRound")} />;
+  if (context.isLoading || (isAdmin && query.isLoading)) return <RoundPageSkeleton label={t("loadingTheRound")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
   if (!isAdmin) return <PageContainer><PageRefusal /></PageContainer>;
   if (query.error) return <ContentUnavailable list="reviews" error={query.error} onRetry={query.refetch} />;
   const round = query.data;
-  if (!round || running) return <PageSkeleton rows={7} width="wide" label={t("loadingTheRound")} />;
+  if (!round || running) return <RoundPageSkeleton label={t("loadingTheRound")} />;
 
   return (
     <RecordCycleScope cycleId={round.cycleId}>

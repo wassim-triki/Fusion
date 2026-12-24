@@ -84,18 +84,55 @@ export function HomeSkeleton() {
           </div>
         </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(290px,1fr))] gap-4">
-          <Skeleton className="h-36 rounded-control" />
-          <Skeleton className="h-36 rounded-control" />
+          {[0, 1, 2].map((need) => (
+            <div key={need} className="flex h-52 flex-col gap-3 rounded-surface bg-inlay p-[22px] [&_[data-slot=skeleton]]:bg-foreground/10">
+              <div className="mb-2 flex items-center gap-3">
+                <Skeleton className="size-9 rounded-control" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="ms-auto h-5 w-14 rounded-full" />
+              </div>
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-3.5 w-4/5" />
+              <Skeleton className="mt-auto h-9 w-36 rounded-control" />
+            </div>
+          ))}
         </div>
       </section>
       <div className="flex gap-4">
-        <Skeleton className="h-64 flex-1 rounded-surface" />
-        <Skeleton className="h-64 flex-1 rounded-surface" />
+        <div className="flex h-[342px] min-w-0 flex-1 flex-col gap-4 rounded-surface bg-card p-surface">
+          <Skeleton className="h-5 w-32" />
+          <div className="flex min-h-0 flex-1 gap-10">
+            <div className="grid w-52 content-start gap-3">
+              <Skeleton className="h-12 w-14" />
+              <Skeleton className="h-3.5 w-44" />
+              <Skeleton className="h-3.5 w-32" />
+            </div>
+            <div className="flex flex-1 items-end gap-1.5">
+              {[38, 46, 56, 64, 72, 74, 80, 74, 74, 40, 14, 8].map((height, week) => (
+                <Skeleton key={week} className="flex-1 rounded-b-none" style={{ height: `${height}%` }} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="flex w-[300px] flex-col gap-5 rounded-surface bg-card p-surface">
+          <Skeleton className="h-5 w-28" />
+          <div className="flex items-center gap-3.5"><Skeleton className="size-11 rounded-full" /><Skeleton className="h-4 w-36" /></div>
+          <div className="grid divide-y divide-border rounded-control bg-inlay px-4 [&_[data-slot=skeleton]]:bg-foreground/10">
+            {[0, 1, 2].map((line) => (
+              <div key={line} className="flex h-11 items-center justify-between"><Skeleton className="h-3.5 w-20" /><Skeleton className="h-3.5 w-14" /></div>
+            ))}
+          </div>
+        </div>
       </div>
-      <Skeleton className="h-[420px] rounded-surface" />
-      <div className="flex gap-4">
-        <Skeleton className="h-60 flex-1 rounded-surface" />
-        <Skeleton className="h-60 flex-1 rounded-surface" />
+      <div className="rounded-surface bg-card px-surface py-3">
+        {[0, 1, 2, 3, 4, 5].map((row) => (
+          <div key={row} className="flex h-16 items-center gap-3.5 border-t border-border first:border-t-0">
+            <Skeleton className="size-9 rounded-control" />
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="ms-auto h-4 w-28" />
+            <Skeleton className="h-4 w-20" />
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -25,6 +25,33 @@ const KINDS: ("all" | CompanyActivityKind)[] = [
 const PAGE = 50;
 const MAX = 200;
 
+function ActivityRowsSkeleton() {
+  return ["w-3/5", "w-2/5", "w-1/2", "w-3/5", "w-1/3", "w-1/2", "w-2/5", "w-3/5"].map((width, index) => (
+    <div key={index} className="flex h-[45px] items-center gap-4 border-t border-border">
+      <Skeleton className="size-6 shrink-0 rounded-full" />
+      <Skeleton className={`h-4 ${width}`} />
+      <Skeleton className="ms-auto h-3.5 w-16" />
+    </div>
+  ));
+}
+
+/** Activity's own shape: the title, the company and kind filters, then the lines. */
+export function ActivitySkeleton() {
+  const t = useTranslations("home.activity");
+  return (
+    <div aria-busy className="mx-auto grid w-full max-w-[960px] content-start gap-[22px] px-10 pt-[30px] pb-14">
+      <h1 className="type-moment">{t("title")}</h1>
+      <section className="rounded-surface bg-card px-6 pb-[18px]">
+        <div className="flex h-[60px] items-center gap-2.5">
+          <Skeleton className="h-8 w-[250px]" />
+          <Skeleton className="h-8 w-[430px] max-w-full" />
+        </div>
+        <ActivityRowsSkeleton />
+      </section>
+    </div>
+  );
+}
+
 /** Everything Fusion did to and saw happen at every company, newest first, narrowed by company and kind. */
 export function ActivityPage() {
   const t = useTranslations("home.activity");
@@ -89,9 +116,7 @@ export function ActivityPage() {
             onRetry={() => void activity.refetch()}
           />
         ) : !activity.data ? (
-          Array.from({ length: 8 }).map((_, index) => (
-            <Skeleton key={index} className="my-3 h-5" />
-          ))
+          <ActivityRowsSkeleton />
         ) : activity.data.length === 0 ? (
           <p className="border-t border-border py-2.5 type-body text-muted-foreground">
             {t("empty")}

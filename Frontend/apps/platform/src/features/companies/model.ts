@@ -303,6 +303,9 @@ export function weekStartOf(weeks: string[], at: number): number | null {
   return index === null ? null : localDay(weeks[index]!);
 }
 
+/** What a company without its own colour wears: Fusion's accent, the design system's `--primary` as a hex. */
+const FUSION_ACCENT = "#FFE600";
+
 /** Readable ink on a company's colour. */
 export function inkOn(hex: string): string {
   const value = parseInt(hex.replace("#", "").slice(0, 6), 16);
@@ -312,9 +315,9 @@ export function inkOn(hex: string): string {
   return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? "#2E2E38" : "#FFFFFF";
 }
 
-/** The company's own colour, or Fusion's neutral ink when it hasn't chosen one. */
+/** The company's own colour, or Fusion's yellow when it hasn't chosen one. */
 export function colourOf(company: Pick<CompanySummary, "brandColor">): string {
   return company.brandColor && /^#[0-9a-f]{6}$/i.test(company.brandColor)
     ? company.brandColor
-    : "#2E2E38";
+    : FUSION_ACCENT;
 }

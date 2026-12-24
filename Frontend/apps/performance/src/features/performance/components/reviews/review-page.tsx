@@ -4,7 +4,8 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { PerformanceReviewDto } from "@repo/api";
 import { useRecentRecord } from "@repo/api/react";
-import { PageContainer, EmptyPage, PagePermissionNotice, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
+import { PageContainer, EmptyPage, PagePermissionNotice, useBreadcrumbLabel } from "@repo/ds/shell";
+import { ReviewPageSkeleton } from "@/shell/workspace-skeletons";
 import { useReview } from "../../api/use-reviews";
 import { RecordCycleScope, useWorkspaceContext } from "../../api/use-workspace";
 import { ContentUnavailable } from "../content-unavailable";
@@ -27,7 +28,7 @@ export function ReviewPage() {
     ? { label: t("recent", { name: review.data.subjectDisplayName }), kind: review.data.reviewRoundName, href: `/performance/reviews/${review.data.id}` }
     : null);
   useBreadcrumbLabel(reviewId, review.data?.subjectDisplayName);
-  if (context.isLoading || (context.data && review.isLoading)) return <PageSkeleton rows={7} width="wide" label={t("loading")} />;
+  if (context.isLoading || (context.data && review.isLoading)) return <ReviewPageSkeleton label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
   if (review.error) return <ContentUnavailable list="reviews" error={review.error} onRetry={review.refetch} />;
   if (!review.data) return <PagePermissionNotice title={t("unavailable")} description={t("unavailableDetail")} />;

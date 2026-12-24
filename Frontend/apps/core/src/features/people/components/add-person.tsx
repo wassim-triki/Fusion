@@ -946,7 +946,7 @@ export default function AddPerson() {
         />
       ) : (
         // Before a manager: the same stage, an empty leader's seat to fill and the new person waiting under it.
-        <div className="org-stage-frame rounded-inset bg-section p-4">
+        <div className="rounded-inset bg-section p-4">
           <div className="oc-stage grid cursor-default justify-items-center py-6">
             <button type="button" onClick={() => setOpen("manager")}
               className="grid w-64 justify-items-center gap-1.5 rounded-surface border-[1.5px] border-dashed border-muted-foreground/45 bg-card px-5 pt-5 pb-4 text-center outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">

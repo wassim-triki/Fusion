@@ -101,7 +101,7 @@ export function Passport({
         {stamps.map((stamp, index) => (
           <li key={stamp.key} style={{ "--r": tilt[index] } as CSSProperties}
             className={cn("grid h-24 w-[8.5rem] rotate-[var(--r)] place-items-center rounded-control border-[2.5px] p-2 text-center font-mono uppercase tracking-[0.04em]",
-              stamp.done ? "border-success text-success" : index === next ? "animate-pulse border-primary text-primary" : "border-dashed border-muted-foreground/40 text-muted-foreground/60")}>
+              stamp.done ? "border-success text-success" : index === next ? cn("animate-pulse border-primary", company.brandColor ? "text-primary" : "text-primary-ink") : "border-dashed border-muted-foreground/40 text-muted-foreground/60")}>
             <span className="grid gap-0.5">
               <b className="text-xs">{stamp.title}</b>
               {stamp.big ? <span className="font-editorial text-[1.375rem] normal-case tracking-normal">{stamp.big}</span> : null}

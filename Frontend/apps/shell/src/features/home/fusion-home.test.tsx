@@ -219,7 +219,7 @@ describe("FusionHome", () => {
     mocks.remind.mockReset();
     mocks.react.mockClear();
     mocks.upcoming = { items: [], modules: [{ key: "performance", label: "Performance", status: "ready" }] };
-    mocks.summary = null;
+    mocks.summary = { currentCycle: null, reviews: null } as PersonPerformanceSummaryDto;
     mocks.guideEnabled = [];
     mocks.guide = { pending: false, steps: [], doneCount: 0, open: null, people: 1, faces: [] };
   });
@@ -230,7 +230,7 @@ describe("FusionHome", () => {
     expect(screen.getByRole("link", { name: /set up.*year/i }).getAttribute("href")).toBe("/performance/year/setup");
   });
 
-  it("renders the frame, the greeting, and every piece of work in Needs you in the order it's due", () => {
+  it("renders the frame, the greeting, and every piece of work in Needs you in the order it's due", async () => {
     mocks.work = {
       modules: ready,
       items: [
@@ -240,7 +240,7 @@ describe("FusionHome", () => {
       ],
     };
     render(<FusionHome />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/, Nour$/);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/, Nour$/);
     expect(screen.getByText("Fusion")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
     const needs = screen.getByRole("region", { name: "Needs you" });
@@ -298,7 +298,7 @@ describe("FusionHome", () => {
     expect(mocks.hideSetup).toHaveBeenCalledOnce();
   });
 
-  it("leads the band with the first thing in Needs you, and its row steps back to an outline (B-821)", () => {
+  it("leads the band with the first thing in Needs you, and its row steps back to an outline (B-821)", async () => {
     mocks.work = {
       modules: ready,
       items: [
@@ -307,7 +307,7 @@ describe("FusionHome", () => {
       ],
     };
     render(<FusionHome />);
-    const [main, row] = screen.getAllByRole("link", { name: "Write the team's goal" });
+    const [main, row] = await screen.findAllByRole("link", { name: "Write the team's goal" });
     expect(main!.closest("section")!.getAttribute("aria-labelledby")).toBe("home-band-title");
     expect(main!.getAttribute("href")).toBe("/performance/goals?write=1");
     expect(main!.dataset.variant).toBe("default");
@@ -354,7 +354,7 @@ describe("FusionHome", () => {
     expect(mocks.requested).toEqual(["core"]);
   });
 
-  it("shows the company's week and its praise beside the work, each answered in place (D-114)", () => {
+  it("shows the company's week and its praise beside the work, each answered in place (D-114)", async () => {
     mocks.work = { modules: ready, items: [] };
     mocks.around = [
       { kind: "Joins", date: "2099-01-05", employeeId: "rs", employeeKey: "E-RS", displayName: "Rania Sahli", jobTitle: "Product Analyst", photoUrl: null, years: null, daysOff: null },
@@ -373,7 +373,7 @@ describe("FusionHome", () => {
       error: null,
     };
     render(<FusionHome />);
-    expect(screen.getByRole("heading", { name: "Around Carthage Digital Group" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Around Carthage Digital Group" })).toBeTruthy();
     expect(screen.getByText("Rania Sahli")).toBeTruthy();
     expect(screen.getByText(/^4 years here/)).toBeTruthy();
     expect(screen.getByText("Khaled Sassi")).toBeTruthy();

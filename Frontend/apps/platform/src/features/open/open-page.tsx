@@ -356,7 +356,11 @@ export function OpenSkeleton() {
             <Skeleton className="h-10 w-48 rounded-control" />
           </div>
         </div>
-        <Skeleton className="h-[640px] rounded-surface" />
+        {/* The preview: its three views, then the picture. */}
+        <div className="grid gap-3.5">
+          <Skeleton className="h-8 w-full rounded-control" />
+          <Skeleton className="aspect-[16/10] w-full rounded-surface" />
+        </div>
       </div>
     </div>
   );

@@ -117,29 +117,34 @@ export function CompanyPage({ tenantId }: { tenantId: string }) {
 export function CompanySkeleton() {
   return (
     <div aria-busy className="grid gap-[22px] px-10 pt-[30px] pb-14">
-      <div className="flex items-center justify-between gap-5">
-        <Skeleton className="h-5 w-64" />
-        <div className="flex gap-2"><Skeleton className="h-9 w-24 rounded-control" /><Skeleton className="size-9 rounded-control" /></div>
-      </div>
-      {/* The passport: identity, then its stamps (B-611). */}
-      <div className="grid gap-6 rounded-surface bg-card px-7 pt-6 pb-7">
-        <div className="flex gap-6">
+      {/* The passport a company opens on: identity and actions, then its stamps (B-611). */}
+      <div className="grid h-[302px] content-center gap-7 rounded-surface bg-card px-9">
+        <div className="flex items-center gap-6">
           <Skeleton className="size-24 rounded-surface" />
-          <div className="grid content-start gap-2.5"><Skeleton className="h-3 w-32" /><Skeleton className="h-8 w-64" />{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-3.5 w-56" />)}</div>
+          <div className="grid flex-1 gap-3"><Skeleton className="h-3.5 w-28" /><Skeleton className="h-8 w-[28rem] max-w-full" /><Skeleton className="h-7 w-80 max-w-full rounded-full" /></div>
+          <div className="flex gap-2 self-start"><Skeleton className="h-9 w-24 rounded-control" /><Skeleton className="size-9 rounded-control" /></div>
         </div>
-        <div className="flex flex-wrap gap-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-[8.5rem] rounded-control" />)}</div>
+        <div className="flex gap-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-[8.5rem] rounded-control" />)}</div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-7">
         <div className="grid gap-[22px]">
           <div className="grid gap-3 rounded-surface bg-card p-surface">
             <Skeleton className="h-6 w-32" />
-            <div className="grid gap-2.5 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-inset" />)}</div>
+            <div className="grid gap-2.5 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="flex h-[76px] items-center gap-3 rounded-inset bg-inlay px-4 [&_[data-slot=skeleton]]:bg-foreground/10">
+                <Skeleton className="size-8 rounded-full" /><Skeleton className="h-4 w-24" /><Skeleton className="ms-auto h-5 w-9 rounded-full" />
+              </div>
+            ))}</div>
           </div>
-          <Skeleton className="h-48 rounded-surface" />
+          <div className="grid gap-5 rounded-surface bg-card p-surface">
+            <Skeleton className="h-6 w-40" />
+            <div className="flex items-center gap-3"><Skeleton className="size-9 rounded-full" /><div className="grid gap-1.5"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-48" /></div><Skeleton className="ms-auto h-6 w-28 rounded-full" /></div>
+          </div>
         </div>
         <div className="grid content-start gap-4">
-          <Skeleton className="h-52 rounded-surface" />
-          <Skeleton className="h-36 rounded-surface" />
+          <Skeleton className="h-4 w-24" />
+          <div className="grid h-[102px] content-center gap-2.5 rounded-surface bg-card px-surface"><Skeleton className="h-9 w-32" /><Skeleton className="h-3.5 w-44" /></div>
+          <div className="flex gap-2"><Skeleton className="h-7 w-20 rounded-full" /><Skeleton className="h-7 w-24 rounded-full" /></div>
         </div>
       </div>
     </div>
@@ -1141,12 +1146,12 @@ function Rail({ company, movingIn }: { company: CompanySummary; movingIn: boolea
             <Clock24 timeZone={detail.timeZone} now={now} reader={reader} />
             <div className="flex flex-wrap gap-2 pt-1">
               <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card px-3 type-meta">
-                <Languages className="size-3.5 text-primary" aria-hidden />
+                <Languages className={cn("size-3.5", company.brandColor ? "text-primary" : "text-primary-ink")} aria-hidden />
                 {languageName(detail.locale, reader)}
               </span>
               {detail.industry ? (
                 <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card px-3 type-meta">
-                  <Briefcase className="size-3.5 text-primary" aria-hidden />
+                  <Briefcase className={cn("size-3.5", company.brandColor ? "text-primary" : "text-primary-ink")} aria-hidden />
                   {industryLabel(detail.industry, sayProvisioning)}
                 </span>
               ) : null}

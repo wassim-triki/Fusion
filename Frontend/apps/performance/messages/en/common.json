@@ -1,7 +1,4 @@
 {
-  "PagesLoading": {
-    "loading": "Loading"
-  },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "Checking Performance access",
     "performanceIsNotAvailableTo": "Performance is not available to Platform Administrators",

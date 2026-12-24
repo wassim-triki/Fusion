@@ -752,7 +752,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
     const tip = tipRef.current;
     const face = (event.target as Element).closest<HTMLElement>(".oc-face");
     const name = face?.getAttribute("aria-label");
-    if (!tip || !stage || !face || !name || stage.hasAttribute("data-carrying") || stage.hasAttribute("data-panning")) return;
+    if (!tip || !stage || !face || !name || stage.hasAttribute("data-panning")) return;
     const box = face.getBoundingClientRect();
     const rect = stage.getBoundingClientRect();
     tip.textContent = name;
@@ -919,7 +919,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
       {searchTarget ? createPortal(searchField, searchTarget) : null}
       <div
         ref={stageRef}
-        className="oc-stage flex-1 bg-section"
+        className="oc-stage chart-dots flex-1 bg-section"
         onPointerDownCapture={() => { holdStill(); hideTip(); }}
         onWheelCapture={() => { holdStill(); hideTip(); }}
         onPointerDown={onPointerDown}

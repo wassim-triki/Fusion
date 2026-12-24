@@ -1,7 +1,4 @@
 {
-  "PagesLoading": {
-    "loading": "Chargement"
-  },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "Vérification de l’accès à Performance",
     "performanceIsNotAvailableTo": "Performance n’est pas disponible pour les administrateurs Platform",

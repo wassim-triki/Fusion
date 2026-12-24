@@ -1,7 +1,6 @@
 "use client";
 
-import { Skeleton } from "@repo/ds";
-import { PageContainer } from "@repo/ds/shell";
+import { InsightsPageSkeleton } from "@/shell/insights-skeletons";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { InsightsFrame, useInsightsTabs } from "./insights-frame";
@@ -15,9 +14,5 @@ export function InsightsLanding() {
     if (first) router.replace(`/insights/${first}`);
   }, [first, router]);
   if (!pending && !first) return <InsightsFrame tab="people">{null}</InsightsFrame>;
-  return (
-    <PageContainer width="wide">
-      <Skeleton className="h-9 w-40" />
-    </PageContainer>
-  );
+  return <InsightsPageSkeleton tab={first ?? "people"} />;
 }

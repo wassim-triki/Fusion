@@ -5,7 +5,6 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageContainer } from "@repo/ds/shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import "./import-chart.css";
 import { useBreadcrumbLabel } from "@repo/ds/shell";
 
 // Presentation only: the route loading boundary renders this before the import is fetched,
@@ -55,6 +54,19 @@ function Rows({ count }: { count: number }) {
   ));
 }
 
+/** A leader on the chart, as its card is drawn there. */
+function LeadCard({ className }: { className: string }) {
+  return (
+    <div className={`rounded-surface bg-card p-[7px] shadow-raised ${className}`}>
+      <div className="flex h-[5.25rem] items-center gap-4 px-2">
+        <Skeleton className="size-[3.875rem] shrink-0 rounded-full" />
+        <div className="grid flex-1 gap-2"><Skeleton className="h-4 w-4/5" /><Skeleton className="h-3 w-3/5" /></div>
+      </div>
+      <div className="flex h-[2.375rem] items-center rounded-control bg-inlay px-2.5"><Skeleton className="h-3 w-20 bg-foreground/10" /></div>
+    </div>
+  );
+}
+
 /** The shape of one import step before its data arrives: each step's own frame. */
 export function ImportSkeleton({ step }: { step: ImportStep }) {
   const t = useTranslations("companyImport");
@@ -62,7 +74,7 @@ export function ImportSkeleton({ step }: { step: ImportStep }) {
     return (
       <PageContainer width="wide" className="pb-8">
         {/* Bringing in and done share one frame (B-604): the title, the middle, the line at the foot. */}
-        <div role="status" aria-label={t("loading")} className="imp-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6">
+        <div role="status" aria-label={t("loading")} className="chart-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6">
           <div className="grid gap-2.5"><Skeleton className="h-10 w-[26rem] max-w-full" /><Skeleton className="h-4 w-64" /></div>
           <div className="flex items-center justify-center gap-10">
             {[9, 13, 7].map((size, i) => <Skeleton key={i} className="rounded-full" style={{ width: `${size}rem`, height: `${size}rem` }} />)}
@@ -80,32 +92,20 @@ export function ImportSkeleton({ step }: { step: ImportStep }) {
       <PageContainer width="wide" className="pb-8">
         <div role="status" aria-label={t("loading")}>
           <Head />
-          <div className="imp-dots relative h-[calc(100dvh-13.5rem)] min-h-[34rem] overflow-hidden rounded-surface bg-section">
+          <div className="chart-dots relative h-[calc(100dvh-13.5rem)] min-h-[34rem] overflow-hidden rounded-surface bg-section">
             <div className="absolute start-3.5 top-3.5 flex gap-2">
               <Skeleton className="h-10 w-72 rounded-control" />
               <Skeleton className="h-10 w-80 rounded-control" />
             </div>
             <Skeleton className="absolute end-3.5 top-3.5 h-24 w-[2.125rem] rounded-control" />
-            {/* The opening frame, before the camera pulls back: the top person up close, the rail, leaders cut by the edge. */}
-            <div className="absolute inset-x-0 top-[calc(17%+2.75rem)] grid justify-items-center">
-              <div className="grid w-[17rem] justify-items-center gap-2.5 rounded-surface border border-border bg-card px-2 pt-3 pb-2">
-                <Skeleton className="-mt-12 size-20 rounded-full" />
-                <Skeleton className="mt-1 h-6 w-44" />
-                <Skeleton className="h-3.5 w-28" />
-                <div className="flex gap-1.5"><Skeleton className="h-5 w-24 rounded-full" /><Skeleton className="h-5 w-14 rounded-full" /></div>
-                <Skeleton className="mt-6 h-11 w-full rounded-control" />
+            {/* The head over their leaders, on the chart's own cards: a face beside the name, the team's strip under them. */}
+            <div className="absolute inset-x-0 top-[18%] grid justify-items-center">
+              <LeadCard className="w-[18rem]" />
+              <div className="h-7 w-px bg-border" />
+              <div className="h-px w-[54rem] bg-border" />
+              <div className="mt-7 flex gap-6">
+                {[0, 1, 2, 3].map((lead) => <LeadCard key={lead} className="w-[16.5rem] shrink-0" />)}
               </div>
-            </div>
-            <div className="absolute inset-x-0 top-[calc(17%+18.5rem)] h-px bg-border" />
-            <div className="absolute inset-x-0 top-[calc(17%+22.5rem)] flex justify-center gap-[21rem]">
-              {[0, 1].map((i) => (
-                <div key={i} className="grid w-[14.5rem] shrink-0 justify-items-center gap-2 rounded-surface border border-border bg-card px-3 pt-3 pb-12">
-                  <Skeleton className="-mt-10 size-16 rounded-full" />
-                  <Skeleton className="mt-1 h-5 w-32" />
-                  <Skeleton className="h-3.5 w-24" />
-                  <div className="flex gap-1.5"><Skeleton className="h-5 w-20 rounded-full" /><Skeleton className="h-5 w-14 rounded-full" /></div>
-                </div>
-              ))}
             </div>
             <Skeleton className="absolute bottom-4 start-1/2 h-12 w-[22rem] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full rtl:translate-x-1/2" />
           </div>

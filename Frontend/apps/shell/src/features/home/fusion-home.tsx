@@ -137,7 +137,7 @@ function LeadButton({ item, label }: { item: FusionWorkItem; label: string }) {
  * welcome's band every day, its lead for the person (the administrator's year, the employee's goals, the joiner's first
  * week), the thing that leads Needs you as its button (B-821) and their corner of the org chart, then Needs you, This week
  * (D-151) and Around the company. Your year sits under the band once its plan is approved, under Needs you before. HR
- * gets the next 30 days on one line (D-149); a manager their people on the org chart's dot grid (D-150).
+ * gets the next 30 days on one line (D-149); a manager their people (D-150).
  */
 export function FusionHomeContent() {
   const t = useTranslations("home");
@@ -168,10 +168,10 @@ export function FusionHomeContent() {
   // A manager's everyday Home opens whole: the year decides whether their team shows under the band, and the corner draws
   // the team, so neither pops in after the page.
   const myTeam = useMyTeam(team && employee && !administrator);
-  // Everyone's band leads with what's most urgent (B-821), so it waits for the work: its button never changes once shown.
+  // Everyone's band leads with what's most urgent (B-821), so it waits for the work: its button never changes once shown. It waits for their year too, whose card's place depends on it.
   const everydayWaits = employee && !administrator && (
     (team && (lead.pending || welcome.isLoading || (myTeam.isLoading && !myTeam.data)))
-    || (layout === "today" && work.modules.some((module) => module.status === "loading"))
+    || (layout === "today" && (work.modules.some((module) => module.status === "loading") || (performance && myYear.isPending)))
   );
   // Opening their profile ends the welcome, but it stays on screen while the browser leaves for the profile.
   const [leaving, setLeaving] = useState(false);

@@ -229,7 +229,7 @@ export default function OrganizationPlace() {
   const lensBar = view === "chart" && canPeople && canStructure && !settling;
   const time = canMoveTime && established && !timeLoading ? (
     <TimePill
-      panelWidth={lens === "people" ? panelWidth : 0}
+      panelWidth={panelWidth}
       span={span}
       date={date}
       planned={planned.map((item) => ({ day: item.day, title: `${item.title} · ${item.meta}` }))}
@@ -294,7 +294,7 @@ export default function OrganizationPlace() {
         </div>
       </header>
 
-      <div data-tour="organization.chart" data-lens-bar={lensBar ? "" : undefined} className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
+      <div data-tour="organization.chart" data-lens-bar={lensBar ? "" : undefined} className="relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
         {/* The chart's own choice, on the chart: people or units, top right above the zoom. */}
         {lensBar ? (
           <span data-tour="organization.lens" className="absolute end-3.5 top-3.5 z-20 inline-flex rounded-control border bg-popover p-1 shadow-overlay select-none">
@@ -340,6 +340,7 @@ export default function OrganizationPlace() {
               unitDays={unitDays}
               searchTarget={searchTarget}
               command={command}
+              onPanel={setPanelWidth}
             />
             {time}
           </>

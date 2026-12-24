@@ -1,17 +1,18 @@
-import { Skeleton } from "@repo/ds";
-import type { CSSProperties, ReactNode } from "react";
+import { Skeleton, cn } from "@repo/ds";
+import { chartBar } from "@repo/ds/chart";
+import type { ReactNode } from "react";
 
 /* Each Organization view's own loading shape (D-121): the same frames as the loaded view, with bars where words go.
    `place` adds what the place draws over the stage itself (the People/Units switch and the time slider). */
 
 /** A floating control over the stage, drawn as the control's own frame with bars where its words go. */
-function Float({ className, style, children }: { className: string; style?: CSSProperties; children?: ReactNode }) {
-  return <div className={`absolute flex items-center gap-2 border bg-popover shadow-overlay ${className}`} style={style}>{children}</div>;
+function Float({ className, children }: { className: string; children?: ReactNode }) {
+  return <div className={`absolute flex items-center gap-2 border bg-popover shadow-overlay [&_[data-slot=skeleton]]:bg-foreground/10 ${className}`}>{children}</div>;
 }
 
 function Slider() {
   return (
-    <Float className="end-3.5 bottom-3.5 h-11 w-[464px] rounded-full px-2">
+    <Float className="bottom-3.5 left-1/2 h-11 w-[464px] -translate-x-1/2 rounded-full px-2">
       <Skeleton className="size-7 rounded-full" />
       <Skeleton className="h-2.5 w-8" />
       <Skeleton className="h-1 flex-1 rounded-full" />
@@ -30,71 +31,58 @@ function StageChrome({ place }: { place?: boolean }) {
           <Skeleton className="mx-3 h-3 w-12" />
         </Float>
       ) : null}
-      <Float className="end-3.5 top-[68px] h-24 w-9 flex-col justify-around rounded-control py-2">
-        <Skeleton className="size-3.5" />
-        <Skeleton className="size-3.5" />
-        <Skeleton className="size-3.5" />
-      </Float>
+      <div className={cn(chartBar, "[&_[data-slot=skeleton]]:bg-foreground/10 start-3.5 bottom-3.5 w-36 justify-center")}><Skeleton className="h-3 w-10" /></div>
       {place ? <Slider /> : null}
     </>
   );
 }
 
-function LeadCard({ root }: { root?: boolean }) {
+function PersonLine() {
   return (
-    <div className={`relative mt-2 flex flex-col items-center gap-1 rounded-detail bg-card px-1.5 pt-3.5 pb-1.5 ${root ? "h-[60px] w-[76px]" : "h-[56px] w-16"}`}>
-      <Skeleton className="absolute -top-2 size-4 rounded-full" />
-      <Skeleton className="h-1.5 w-4/5" />
-      <Skeleton className="h-1 w-3/5" />
-      <Skeleton className="mt-auto h-2 w-full rounded-detail" />
+    <div className="flex h-[62px] items-center gap-3 px-3">
+      <Skeleton className="size-9 shrink-0 rounded-full" />
+      <div className="grid grow gap-2"><Skeleton className="h-3.5 w-3/5" /><Skeleton className="h-2.5 w-4/5" /></div>
     </div>
   );
 }
 
-const line = "bg-border";
-
-/** The People chart: the toolbar and the colour key over the stage, then the company fitted to the stage. */
-export function PeopleChartSkeleton({ place }: { place?: boolean }) {
+/** A lead's card with their team's faces, or only the lead. */
+function TeamCard({ faces = 0 }: { faces?: number }) {
   return (
-    <div className="org-dots relative size-full overflow-hidden bg-section" aria-busy>
-      <Float className="start-3.5 top-3.5 h-11 w-[516px] rounded-control px-1.5">
-        <Skeleton className="ms-2.5 h-3 w-20" />
-        <Skeleton className="h-8 w-[140px] rounded-control-sm" />
-        <Skeleton className="ms-4 h-3 w-40" />
-      </Float>
-      <div className="absolute start-3.5 top-[66px] flex gap-2">
-        {[124, 112, 180, 186, 140, 152].map((width, i) => (
-          <div key={i} className="flex h-7 items-center gap-2 rounded-full border bg-popover px-3" style={{ width }}>
-            <Skeleton className="size-2 rounded-full" />
-            <Skeleton className="h-2.5 flex-1" />
-          </div>
-        ))}
-      </div>
-      <StageChrome place={place} />
-      <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center">
-        <LeadCard root />
-        <div className={`h-4 w-px ${line}`} />
-        <div className={`h-px w-[920px] max-w-[85%] ${line}`} />
-        <div className="flex gap-10">
-          {[0, 1, 2, 3, 4, 5].map((column) => (
+    <div className="w-60 rounded-surface bg-card shadow-raised">
+      <PersonLine />
+      {faces ? (
+        <div className="grid animate-pulse grid-cols-6 gap-2 px-3 pb-3">
+          {Array.from({ length: faces }, (_, face) => <span key={face} className="size-7 rounded-full bg-muted" />)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The People chart: its bar over the stage, then the company's head, the directors, and their teams. */
+export function PeopleChartSkeleton({ place }: { place?: boolean }) {
+  const columns = [[18, 12], [24, 12], [], [24, 18], [12, 24]];
+  return (
+    <div className="chart-dots relative size-full overflow-hidden bg-section" aria-busy>
+      <div className="absolute left-1/2 top-[104px] flex -translate-x-1/2 flex-col items-center">
+        <TeamCard />
+        <div className="h-5 w-px bg-border" />
+        <div className="h-px w-[1088px] bg-border" />
+        <div className="flex gap-8">
+          {columns.map((teams, column) => (
             <div key={column} className="flex flex-col items-center">
-              <div className={`h-3 w-px ${line}`} />
-              <LeadCard />
-              <div className={`h-3 w-px ${line}`} />
-              <div className={`h-px w-20 ${line}`} />
-              <div className="flex gap-4">
-                {[0, 1].map((leaf) => (
-                  <div key={leaf} className="flex flex-col items-center"><div className={`h-2 w-px ${line}`} /><LeadCard /></div>
-                ))}
-              </div>
+              <div className="h-5 w-px bg-border" />
+              <TeamCard faces={teams.length ? 0 : 6} />
+              <div className="mt-4 grid gap-3">{teams.map((faces, team) => <TeamCard key={team} faces={faces} />)}</div>
             </div>
           ))}
         </div>
       </div>
-      <Float className="start-3.5 bottom-3.5 h-8 w-28 rounded-full px-3">
-        <Skeleton className="h-2.5 flex-1" />
-        <Skeleton className="h-2.5 w-6" />
-      </Float>
+      <div className={cn(chartBar, "[&_[data-slot=skeleton]]:bg-foreground/10 start-3.5 top-3.5 gap-4 px-4")}>
+        {["w-20", "w-24", "w-16"].map((width) => <Skeleton key={width} className={cn("h-3", width)} />)}
+      </div>
+      <StageChrome place={place} />
     </div>
   );
 }
@@ -113,13 +101,17 @@ function UnitCard({ root }: { root?: boolean }) {
   );
 }
 
-/** The Units chart: the company, its business units, and their departments, with the filters bottom left. */
+/** The Units chart: the company, its business units, and their departments, fitted to the stage. */
 export function UnitsChartSkeleton({ place }: { place?: boolean }) {
   const columns = [2, 3, 2];
   return (
-    <div className="org-dots relative size-full overflow-hidden bg-section" aria-busy>
+    <div className="chart-dots relative size-full overflow-hidden bg-section" aria-busy>
       <StageChrome place={place} />
-      <div className="absolute inset-x-0 top-9 flex flex-col items-center">
+      <div className="absolute start-3.5 top-3.5 flex items-center gap-2 [&_[data-slot=skeleton]]:bg-foreground/10">
+        <Skeleton className="h-control-sm w-44 rounded-control" />
+        {["w-20", "w-20", "w-24"].map((width, i) => <Skeleton key={i} className={cn("h-control-sm rounded-control", width)} />)}
+      </div>
+      <div className="absolute inset-x-0 top-[72px] flex flex-col items-center">
         <UnitCard root />
         <div className="h-4 w-px bg-border" />
         <div className="h-px w-[760px] max-w-[70%] bg-border" />
@@ -134,16 +126,6 @@ export function UnitsChartSkeleton({ place }: { place?: boolean }) {
           ))}
         </div>
       </div>
-      <Float className="start-3.5 bottom-3.5 h-9 w-48 rounded-control p-1">
-        <Skeleton className="h-full flex-1 rounded-control-sm" />
-        <Skeleton className="mx-3 h-3 w-14" />
-      </Float>
-      {[66, 68, 80].map((width, i) => (
-        <Float key={i} className="bottom-3.5 h-9 rounded-control px-3" style={{ width, insetInlineStart: 214 + [0, 74, 150][i]! }}>
-          <Skeleton className="size-3" />
-          <Skeleton className="h-2.5 flex-1" />
-        </Float>
-      ))}
     </div>
   );
 }

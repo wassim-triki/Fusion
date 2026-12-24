@@ -63,7 +63,7 @@ export function ImportUnits({ data }: { data: CompanyImportDto }) {
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
-    <div className="org-stage-frame relative flex h-[calc(100dvh-16.5rem)] min-h-[30rem] flex-col overflow-hidden rounded-surface bg-section">
+    <div className="relative flex h-[calc(100dvh-16.5rem)] min-h-[30rem] flex-col overflow-hidden rounded-surface bg-section">
       <OrganizationChart
         model={model}
         staffing={staffing}

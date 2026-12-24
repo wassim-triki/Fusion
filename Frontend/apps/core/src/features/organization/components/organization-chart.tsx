@@ -3,7 +3,7 @@
 import { ChartZoomControls, useChartCamera, fitTo, type Bounds, type Camera, type Viewport } from "@repo/ds/chart";
 import { useSay } from "@repo/ds/lib/say";
 import { useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ChevronDown, ChevronUp, GripVertical, Plus } from "@repo/ds/icons";
 import type { UnitStaffingDto } from "@repo/api";
 import { Button, cn } from "@repo/ds";
@@ -27,6 +27,8 @@ export interface OrganizationChartProps {
   matching?: ReadonlySet<string> | null;
   /** Changes when the toolbar reshapes the chart (depth, filters): the camera frames again, on the matches if any. */
   frameKey?: string;
+  /** Height the toolbar over the stage (top) and the time slider (foot) take: the camera frames the units between them. */
+  room?: { top: number; foot: number };
   /** Each unit's people and head on the chart's date, when the viewer may read them. */
   staffing?: ReadonlyMap<string, UnitStaffingDto>;
   canManage: boolean;
@@ -38,6 +40,7 @@ export interface OrganizationChartProps {
 }
 
 const EMPTY_IDS: ReadonlySet<string> = new Set();
+const FULL_STAGE = { top: 0, foot: 0 };
 
 type Point = { x: number; y: number };
 type UnitDrag = { id: string; dx: number; dy: number; over: string | null };
@@ -75,6 +78,7 @@ export default function OrganizationChart({
   revealedIds = EMPTY_IDS,
   matching = null,
   frameKey = "",
+  room = FULL_STAGE,
   staffing,
   canManage,
   readOnly,
@@ -86,6 +90,14 @@ export default function OrganizationChart({
   const t = useTranslations("organization");
   const say = useSay("organization");
   const { stageRef, worldRef, cam, zoomLabel, dragged, flyTo, jumpTo, zoomBy, viewport, startPan, startDrag } = useChartCamera(0);
+
+  const { top, foot } = room;
+  /** The camera a framing gives on the free part of the stage. */
+  const framedBy = useCallback((frame: (v: Viewport) => Camera): Camera => {
+    const v = viewport();
+    const camera = frame({ ...v, height: Math.max(1, v.height - top - foot) });
+    return { ...camera, y: camera.y + top };
+  }, [viewport, top, foot]);
 
   const { ids, edges, positions } = useMemo(() => {
     const visible: string[] = [];
@@ -126,10 +138,10 @@ export default function OrganizationChart({
     if (framed.current === dataKey) return;
     framed.current = dataKey;
     const matches = matching ? [...matching].filter((id) => positions.has(id)) : [];
-    jumpTo(entryCamera(boundsOf(positions, matches.length ? matches : undefined), viewport()));
+    jumpTo(framedBy((v) => entryCamera(boundsOf(positions, matches.length ? matches : undefined), v)));
     // The matches are read when the frame key changes, which is when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [positions, dataKey, flyTo, jumpTo, viewport, cam]);
+  }, [positions, dataKey, flyTo, jumpTo, framedBy, cam]);
 
   const toggle = (id: string) => {
     const p = positions.get(id);
@@ -157,7 +169,7 @@ export default function OrganizationChart({
     if (!revealKey) return;
     const present = revealKey.split(",").filter((id) => positions.has(id));
     if (present.length === 0) return;
-    flyTo(fitTo(boundsOf(positions, present), viewport(), Math.min(1, cam.current.s * 1.5)), 420);
+    flyTo(framedBy((v) => fitTo(boundsOf(positions, present), v, Math.min(1, cam.current.s * 1.5))), 420);
     // Once per revealed set; the highlight fades on its own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealKey]);
@@ -201,7 +213,7 @@ export default function OrganizationChart({
     <div
       ref={stageRef}
       dir="ltr"
-      className="oc-stage h-full min-h-[520px] bg-section"
+      className="oc-stage chart-dots h-full min-h-[520px] bg-section"
       onPointerDown={(event) => {
         if (event.button !== 0 || (event.target as HTMLElement).closest("[data-oc-overlay], [data-unit-id]")) return;
         startPan(event);
@@ -353,7 +365,7 @@ export default function OrganizationChart({
         })}
       </div>
 
-      <ChartZoomControls label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(positions), viewport()))} />
+      <ChartZoomControls label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(framedBy((v) => fitTo(boundsOf(positions), v)))} />
     </div>
   );
 }

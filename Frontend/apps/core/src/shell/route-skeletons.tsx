@@ -19,6 +19,7 @@ import { InviteSkeleton } from "@/features/people/components/invite-people";
 import { AddPersonSkeleton } from "@/features/people/components/add-person";
 import { ImportDropSkeleton, ImportRouteSkeleton } from "@/features/company-import/components/import-skeleton";
 import { sectionShape } from "@/features/settings/section-skeletons";
+import { InsightsPageSkeleton } from "./insights-skeletons";
 import { cn } from "@repo/ds";
 
 // ── Route skeleton registry ─────────────────────────────────────────────────
@@ -88,9 +89,27 @@ export function OverviewPageSkeleton() {
 
 export function OverviewContentSkeleton() {
   return <>
-    <Skeleton className="h-[420px] w-full rounded-surface" />
-    <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-      {[0, 1, 2].map(i => <Skeleton key={i} className="h-60 rounded-surface" />)}
+    <div aria-hidden="true" className="grid gap-5 rounded-surface bg-section px-7 pt-6 pb-3">
+      <div className="flex items-end justify-between gap-5">
+        <div className="grid gap-2.5"><Skeleton className="h-10 w-40" /><Skeleton className="h-3.5 w-64" /></div>
+        <Skeleton className="h-9 w-48" />
+      </div>
+      <Skeleton className="h-72 w-full rounded-inset" />
+      <div className="flex h-[74px] items-center gap-5 border-t border-border">
+        <Skeleton className="size-9 rounded-full" />
+        <Skeleton className="h-1.5 flex-1 rounded-full" />
+        <Skeleton className="h-4 w-24" />
+      </div>
+    </div>
+    <div aria-hidden="true" className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+      {[0, 1, 2, 3, 4, 5].map(i => (
+        <div key={i} className="grid gap-4 rounded-surface bg-card px-5 pt-5">
+          <div className="flex items-start justify-between"><div className="grid gap-2"><Skeleton className="h-5 w-36" /><Skeleton className="h-3.5 w-24" /></div><Skeleton className="h-8 w-10" /></div>
+          <div className="flex items-center gap-2.5"><Skeleton className="size-10 rounded-full" /><div className="grid gap-2"><Skeleton className="h-3.5 w-28" /><Skeleton className="h-3 w-36" /></div></div>
+          <div className="flex -space-x-1.5">{[0, 1, 2, 3, 4, 5].map(face => <Skeleton key={face} className="size-7 rounded-full ring-2 ring-card" />)}</div>
+          <div className="flex h-14 items-center border-t border-border"><Skeleton className="h-3.5 w-44" /></div>
+        </div>
+      ))}
     </div>
   </>;
 }
@@ -111,10 +130,26 @@ export function MyProfilePageSkeleton() {
   return <WorkerProfileSkeleton />;
 }
 
-export function TeamPageSkeleton() {
+/** The Team page: the band, then what is coming up and two cards, or the chart. */
+export function TeamPageSkeleton({ chart }: { chart?: boolean }) {
   return (
     <PageContainer width="wide" className="max-w-6xl pb-16">
       <TeamBandSkeleton />
+      {chart ? <div className="mt-8 h-[clamp(520px,calc(100dvh-8rem),880px)] overflow-hidden rounded-surface"><PeopleChartSkeleton /></div> : (
+        <div className="mt-8 grid gap-5">
+          <div className="grid gap-12 rounded-surface bg-card p-surface pb-10">
+            <div className="flex items-center justify-between"><Skeleton className="h-6 w-28" /><Skeleton className="h-3.5 w-24" /></div>
+            <div className="flex items-center justify-between border-t border-border pt-3">{[0, 1, 2, 3, 4].map((day) => <Skeleton key={day} className="h-3 w-14" />)}</div>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">{[0, 1].map((card) => (
+            <div key={card} className="grid gap-4 rounded-surface bg-card p-surface">
+              <Skeleton className="h-6 w-36" />
+              <div className="flex items-center gap-3"><Skeleton className="size-10 rounded-full" /><div className="grid gap-2"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-24" /></div></div>
+              <Skeleton className="h-3.5 w-3/5" />
+            </div>
+          ))}</div>
+        </div>
+      )}
     </PageContainer>
   );
 }
@@ -126,13 +161,13 @@ export function OrganizationPageSkeleton({ view = "chart", lens = "people" }: { 
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-[600px] flex-col gap-4 px-6 pt-5 pb-6" aria-label={t("organization")}>
       <div className="flex shrink-0 items-center gap-3">
-        <Skeleton className="me-2 h-8 w-40" />
+        <h1 className="type-page-title me-2">{t("organization")}</h1>
         <Skeleton className="h-9 w-[320px] rounded-control" />
         <Skeleton className="h-9 w-[252px] rounded-control" />
         <Skeleton className="ms-auto h-9 w-[88px] rounded-control" />
         <Skeleton className="size-9 rounded-control" />
       </div>
-      <div className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
         {view === "plan" ? <PlanSkeleton />
           : view === "list" ? <ListSkeleton place />
           : lens === "units" ? <UnitsChartSkeleton place />
@@ -154,9 +189,12 @@ export function SettingsPageSkeleton({ section, studio }: { section?: string; st
 }
 
 /** The dedicated loading skeleton for a core route (module-relative path). */
-export function getRoutePageSkeleton(corePath: string): ReactNode {
+export function getRoutePageSkeleton(corePath: string, params?: URLSearchParams | null): ReactNode {
   if (corePath.startsWith("/insights/reports/"))
     return <ReportsPageSkeleton />;
+  if (corePath === "/insights" || corePath.startsWith("/insights/"))
+    return <InsightsPageSkeleton tab={corePath.endsWith("/reports") ? "reports" : corePath.endsWith("/performance") ? "performance" : "people"} />;
+  if (corePath === "/changes") return <ChangesPageSkeleton />;
   if (corePath === "/") return <CoreHomeSkeleton />;
   if (corePath === "/people") return <EmployeesPageSkeleton />;
   if (corePath.startsWith("/import/")) return <ImportRouteSkeleton />;
@@ -165,9 +203,12 @@ export function getRoutePageSkeleton(corePath: string): ReactNode {
   if (corePath === "/people/add") return <AddPersonSkeleton />;
   if (corePath.startsWith("/people/")) return <EmployeeProfilePageSkeleton />;
   if (corePath === "/profile") return <MyProfilePageSkeleton />;
-  if (corePath === "/team" || corePath.startsWith("/team/"))
-    return <TeamPageSkeleton />;
-  if (corePath === "/organization") return <OrganizationPageSkeleton />;
+  if (corePath === "/team") return <TeamPageSkeleton />;
+  if (corePath === "/team/org-chart") return <TeamPageSkeleton chart />;
+  if (corePath === "/organization") {
+    const view = params?.get("view");
+    return <OrganizationPageSkeleton view={view === "list" || view === "plan" ? view : "chart"} lens={params?.get("lens") === "units" ? "units" : "people"} />;
+  }
   if (corePath.startsWith("/organization/units/"))
     return <UnitPageSkeleton />;
   if (corePath === "/org-chart") return <OrganizationPageSkeleton />;
@@ -182,9 +223,58 @@ export function UnitPageSkeleton() {
   return (
     <PageContainer width="wide" className="max-w-6xl">
       <Skeleton className="mb-4 h-5 w-32 rounded-detail" />
-      <Skeleton className="h-44 w-full rounded-surface" />
-      <Skeleton className="mt-8 h-64 w-full rounded-surface" />
+      <div className="rounded-surface bg-section px-6 py-6 sm:px-8 sm:py-8">
+        <div className="flex items-start justify-between gap-4">
+          <div className="grid gap-2.5"><Skeleton className="h-10 w-72 max-w-full" /><Skeleton className="h-4 w-48" /></div>
+          <Skeleton className="h-9 w-36" />
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-x-10 gap-y-4">
+          <div className="flex items-center gap-2.5"><Skeleton className="size-10 rounded-full" /><div className="grid gap-2"><Skeleton className="h-3 w-12" /><Skeleton className="h-3.5 w-28" /></div></div>
+          {[0, 1, 2].map((fact) => <div key={fact} className="grid gap-2"><Skeleton className="h-3 w-14" /><Skeleton className="h-3.5 w-10" /></div>)}
+        </div>
+      </div>
+      <div className="mt-8 rounded-surface bg-card p-surface">
+        <Skeleton className="h-6 w-24" />
+        <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
+          {Array.from({ length: 12 }, (_, person) => (
+            <div key={person} className="flex items-center gap-3 rounded-control bg-inlay px-3 py-2.5">
+              <Skeleton className="size-10 shrink-0 rounded-full bg-foreground/10" />
+              <div className="grid grow gap-2"><Skeleton className="h-3.5 w-3/4 bg-foreground/10" /><Skeleton className="h-3 w-1/2 bg-foreground/10" /></div>
+            </div>
+          ))}
+        </div>
+      </div>
     </PageContainer>
+  );
+}
+
+/** Changes and approvals: the search and filters, then the requests waiting. */
+export function ChangesPageSkeleton() {
+  const t = useTranslations("changes.requests");
+  return (
+    <PageContainer width="wide" className="space-y-6 pb-12">
+      <PageHeader title={t("title")} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Skeleton className="h-9 w-[270px]" />
+        {[136, 116, 104].map((width) => <Skeleton key={width} className="h-9" style={{ width }} />)}
+      </div>
+      <RequestCardsSkeleton />
+    </PageContainer>
+  );
+}
+
+/** Two requests: who, from and to, then who asks and the answers. */
+export function RequestCardsSkeleton() {
+  return (
+    <div aria-busy className="grid gap-5 lg:grid-cols-2">
+      {[0, 1].map((request) => (
+        <div key={request} className="grid gap-4 rounded-surface bg-card px-6 py-[22px]">
+          <div className="flex items-center gap-3.5"><Skeleton className="size-11 rounded-full" /><div className="grid grow gap-2"><Skeleton className="h-5 w-3/5" /><Skeleton className="h-3.5 w-2/5" /></div></div>
+          <div className="flex items-center gap-2.5"><Skeleton className="h-8 w-32" /><Skeleton className="h-8 w-36" /></div>
+          <div className="mt-4 flex items-center gap-2 border-t pt-3.5"><Skeleton className="size-6 rounded-full" /><Skeleton className="h-3.5 w-28" /><Skeleton className="ms-auto h-9 w-20" /><Skeleton className="h-9 w-36" /></div>
+        </div>
+      ))}
+    </div>
   );
 }
 

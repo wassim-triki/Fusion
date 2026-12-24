@@ -6,11 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "@repo/ds/toast";
 import { ArrowRight, Check, Search, TriangleAlert } from "@repo/ds/icons";
 import type { ChangeRequestDto, PeopleHomeAddressDto } from "@repo/api";
-import { Button, Input, Skeleton, Textarea } from "@repo/ds";
+import { Button, Input, Textarea } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
 import { PageContainer, PageHeader, Said } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { PageFailure } from "@repo/auth";
+import { RequestCardsSkeleton } from "@/shell/route-skeletons";
 import { useRefusal } from "@/i18n/words";
 import { useChangeRequests, useChangeRights, useRequestDecisions } from "@/features/people/changes/use-changes";
 import { RequestSheet, RequestStatus } from "./request-sheet";
@@ -266,7 +267,7 @@ export function ChangesPage() {
       {list.error && !list.data ? (
         <PageFailure error={list.error} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
-        <div className="grid gap-5 lg:grid-cols-2"><Skeleton className="h-64 rounded-surface" /><Skeleton className="h-64 rounded-surface" /></div>
+        <RequestCardsSkeleton />
       ) : view === "answered" ? (
         answered.length ? (
           <div className="rounded-surface bg-card px-6 py-3">{answeredList(answered)}</div>

@@ -12,7 +12,8 @@ import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { Bell, Check, Clock, FastForward, Target } from "@repo/ds/icons";
-import { AsyncButton, InPlacePreview, PageContainer, PageSkeleton, PreviewRow } from "@repo/ds/shell";
+import { AsyncButton, InPlacePreview, PageContainer, PreviewRow } from "@repo/ds/shell";
+import { YearPageSkeleton } from "@/shell/workspace-skeletons";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useWorkspaceContext, useYear, useYearCommands } from "../../api/use-workspace";
@@ -60,11 +61,11 @@ export function YearPage() {
     router.replace(cycle ? `/goals?cycle=${encodeURIComponent(cycle)}` : "/goals");
   }, [elsewhere, params, router]);
 
-  if (context.isLoading || elsewhere || (cycleId && year.isLoading)) return <PageSkeleton rows={4} label={t("loading")} />;
+  if (context.isLoading || elsewhere || (cycleId && year.isLoading)) return <YearPageSkeleton label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
   if (!selected || selected.state === "Draft") return <NoYear draftName={selected?.name ?? null} administers={administers} />;
   if (year.error) return <ContentUnavailable error={year.error} onRetry={year.refetch} />;
-  if (!year.data || (!chosen && landsOnInsights(year.data, administers))) return <PageSkeleton rows={4} label={t("loading")} />;
+  if (!year.data || (!chosen && landsOnInsights(year.data, administers))) return <YearPageSkeleton label={t("loading")} />;
   return <TheYear year={year.data} refetch={year.refetch} />;
 }
 

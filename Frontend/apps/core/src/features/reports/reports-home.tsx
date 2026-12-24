@@ -6,8 +6,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { createCoreReportsApi, createPlatformApiClient, type ReportAnswersDto, type ReportFieldDto, type ReportRunDto, type ReportSummaryDto } from "@repo/api";
 import { useApiQuery } from "@repo/api/query";
 import { canBuildCoreReports, useAuth } from "@repo/auth";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Skeleton, cn } from "@repo/ds";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, cn } from "@repo/ds";
 import { ChevronDown, ChevronRight, Plus } from "@repo/ds/icons";
+import { QuestionsSkeleton, SavedReportsRows } from "@/shell/insights-skeletons";
 import { figureAt, flowsOf, questions, tenureBands, topGroup } from "./report-questions";
 import { MiniBands, MiniFlows, Spark } from "./report-visuals";
 import { usePeriodLabel, useReportWords } from "./report-words";
@@ -58,15 +59,6 @@ export function ReportsHome() {
     <div className="space-y-[18px]">
       {answers.data ? <Questions data={answers.data} /> : <QuestionsSkeleton />}
       <Saved fields={fields.data} list={list.data} build={canBuildCoreReports(user)} />
-    </div>
-  );
-}
-
-function QuestionsSkeleton() {
-  const t = useTranslations("reports");
-  return (
-    <div role="status" aria-label={t("loadingReport")} className="grid gap-[18px] lg:grid-cols-6">
-      {[4, 2, 2, 2, 2].map((span, i) => <Skeleton key={i} className={cn("h-[270px] rounded-surface", span === 4 ? "lg:col-span-4" : "lg:col-span-2")} />)}
     </div>
   );
 }
@@ -165,7 +157,7 @@ function Saved({ list, build, fields }: { list: ReportSummaryDto[] | undefined; 
     <section className="rounded-surface bg-card px-surface pt-surface pb-5">
       <h2 className="mb-3 type-section-title">{t("saved")}</h2>
       {!list ? (
-        <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
+        <SavedReportsRows />
       ) : list.length === 0 ? (
         <p className="py-2 type-body">{t(build ? "saveHint" : "noSavedReports")}</p>
       ) : (

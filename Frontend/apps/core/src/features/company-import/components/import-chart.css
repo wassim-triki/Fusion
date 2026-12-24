@@ -1,9 +1,5 @@
 /* The import's chart (B-602): the org chart's canvas (org-chart.css) plus what only an import has: the amber tab of
    a question on a card's top edge, opposite the chart's own badge, and the tick once it's answered. */
-.imp-dots {
-  background-image: radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 22%, transparent) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-}
 /* Amber is the same in both themes, so the ink on it is fixed too. */
 .imp-on-warning { color: oklch(0.3 0.06 70); }
 .imp-ask {

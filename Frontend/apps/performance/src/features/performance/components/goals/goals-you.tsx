@@ -10,6 +10,7 @@ import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { ArrowUp, Send, TrendingUp } from "@repo/ds/icons";
 import { AsyncButton, Said } from "@repo/ds/shell";
+import { GoalsTabSkeleton } from "@/shell/workspace-skeletons";
 import { chainHues, CompanyGoal, PersonInitials, PlanChain, planShares, TeamHead, type TeamGoal } from "@repo/performance-ui";
 import { useAlignmentTargets, useMyPlan, useObjectiveProgress, usePlanMutations } from "../../api/use-performance";
 import { useUpdateRequests } from "../../api/use-update-requests";
@@ -75,7 +76,7 @@ export function GoalsYou({ cycle, header, team }: {
   const drafting = Boolean(state.data) && !plan?.isLocked && plan?.state !== "Submitted" && (plan ? plan.canAuthor : state.data!.participatesInCycle);
   const starters = usePlanStarters(cycle.id, drafting);
 
-  if (state.isLoading) return <>{header()}<YouGhost /></>;
+  if (state.isLoading) return <>{header()}<GoalsTabSkeleton tab="you" /></>;
   if (state.error || !state.data) return <>{header()}<PageFailure error={state.error} onRetry={state.refetch} /></>;
 
   const preview = state.data.preview;
@@ -442,39 +443,3 @@ function Lane({ goal, cycleId, share, hue, today, open, requests, serves, onOpen
   );
 }
 
-/** The plan card's shape while it loads (B-753): title, bar, the team's goal with its slot, then the goals. */
-function YouGhost() {
-  const bone = "animate-pulse rounded-full bg-muted-foreground/15";
-  return (
-    <div aria-hidden className="grid gap-5 rounded-surface bg-card px-6 py-[22px]">
-      <div className="grid gap-2">
-        <span className={cn(bone, "h-5 w-44")} />
-        <span className={cn(bone, "h-3.5 w-36")} />
-      </div>
-      <div className="grid gap-2">
-        <span className={cn(bone, "h-3.5 w-full")} />
-        <div className="flex justify-between"><span className={cn(bone, "h-3 w-32")} /><span className={cn(bone, "h-3 w-24")} /></div>
-      </div>
-      <div className="grid gap-4 rounded-inset bg-inlay p-5">
-        <div className="flex items-center gap-5">
-          <span className={cn(bone, "h-10 w-16")} />
-          <div className="grid grow gap-2"><span className={cn(bone, "h-3 w-36")} /><span className={cn(bone, "h-5 w-2/3")} /><span className={cn(bone, "h-3 w-1/2")} /></div>
-        </div>
-        <span className="ms-[106px] h-12 animate-pulse rounded-inset bg-muted-foreground/10" />
-      </div>
-      {[58, 46].map((width) => (
-        // One per group under the team's goal: its label, a goal and its add row.
-        <div key={width} className="grid gap-3">
-          <span className={cn(bone, "h-3.5 w-40")} />
-          <div className="flex items-center gap-3.5 border-b border-border pb-4">
-            <span className={cn(bone, "size-2.5")} />
-            <div className="grid grow gap-2"><span className={cn(bone, "h-4")} style={{ width: `${width}%` }} /><span className={cn(bone, "h-3 w-32")} /></div>
-            <span className={cn(bone, "h-1.5 w-16")} />
-            <span className={cn(bone, "h-4 w-9")} />
-          </div>
-          <div className="flex items-center gap-3"><span className={cn(bone, "size-7")} /><span className={cn(bone, "h-3.5 w-48")} /></div>
-        </div>
-      ))}
-    </div>
-  );
-}

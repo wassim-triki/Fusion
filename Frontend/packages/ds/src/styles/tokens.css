@@ -447,6 +447,11 @@
        adding the bar again sat everything 49px low (B-637). */
     top: --spacing(--value(integer));
 }
+/* A chart's canvas: a quiet dot grid, always there, under every chart that moves by hand and its loading shape. */
+@utility chart-dots {
+    background-image: radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 22%, transparent) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+}
 @utility bar-stripes {
     background: repeating-linear-gradient(135deg, var(--inlay) 0 8px, color-mix(in oklab, var(--inlay) 60%, var(--card)) 8px 16px);
 }

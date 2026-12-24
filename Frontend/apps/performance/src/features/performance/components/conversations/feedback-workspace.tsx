@@ -1,6 +1,6 @@
 "use client";
 
-import { FeedSkeleton } from "@/shell/workspace-skeletons";
+import { FeedSkeleton, PeopleRowsSkeleton } from "@/shell/workspace-skeletons";
 
 import { useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -142,7 +142,7 @@ export function FeedbackWorkspace() {
                   {team.error ? (
                     <div className="px-6"><ContentUnavailable error={team.error} onRetry={team.refetch} /></div>
                   ) : !team.data ? (
-                    <div className="px-6"><FeedSkeleton /></div>
+                    <PeopleRowsSkeleton rows={6} className="px-6" />
                   ) : (
                     <Team people={reports} entries={teamEntries} onOpen={open} onPraise={praise} onFeedback={(id) => setComposing({ kind: "feedback", to: id })} />
                   )}

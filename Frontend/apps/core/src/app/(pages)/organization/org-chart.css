@@ -18,12 +18,6 @@
 .oc-stage > aside { user-select: text; }
 .oc-stage[data-panning] { cursor: grabbing; }
 .oc-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-/* The dot grid shows the canvas moving, and only then. */
-.oc-stage::before {
-  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 250ms; pointer-events: none;
-  background: radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 38%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px;
-}
-.oc-stage[data-panning]::before, .oc-stage[data-carrying]::before { opacity: 1; }
 
 /* Edges */
 .oc-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; transition: opacity var(--duration-reveal); }

@@ -178,7 +178,7 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
     ];
     return (
       <PageContainer width="wide" className="pb-8">
-        <section className="imp-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6">
+        <section className="chart-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className={enter(0).className} style={enter(0).style}>
               <h1 className="text-balance font-editorial text-[2.5rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground">{title}</h1>
@@ -217,7 +217,7 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
   // their part is done; the foot keeps the line's height, where the numbers land once it's in.
   return (
     <PageContainer width="wide" className="pb-8">
-      <section className="imp-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6" aria-busy={!stopped}>
+      <section className="chart-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6" aria-busy={!stopped}>
         <div>
           <h1 className="text-balance font-editorial text-[2.5rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground">{title}</h1>
           {stopped ? <div className="mt-3"><Stopped data={data} stopped={stopped} /></div> : <p className="mt-2 type-body text-muted-foreground">{t("leave")}</p>}

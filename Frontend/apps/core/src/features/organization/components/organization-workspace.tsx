@@ -86,6 +86,11 @@ function topLevelsFold(model: OrganizationHierarchyModel) {
     .map((unit) => unit.id));
 }
 
+const PANEL_WIDTH = 452;
+
+/** What the chart's bar and the time slider cover, as on the People chart. */
+const CHART_ROOM = { top: 36, foot: 54 };
+
 function StructureSkeleton({ list }: { list: boolean }) {
   return list ? <ListSkeleton /> : <UnitsChartSkeleton />;
 }
@@ -452,6 +457,7 @@ export default function OrganizationWorkspace({
   unitDays,
   searchTarget = null,
   command = null,
+  onPanel,
 }: {
   staffing?: ReadonlyMap<string, UnitStaffingDto>;
   /** The whole company's chart on the date: staffing and the List's people come from it, with no request per date (B-420). */
@@ -462,6 +468,8 @@ export default function OrganizationWorkspace({
   /** The page header's search slot. */
   searchTarget?: HTMLElement | null;
   command?: OrganizationCommand | null;
+  /** The open panel's width, so the time slider keeps clear of it. */
+  onPanel?: (width: number) => void;
 }) {
   const { user, isLoading: authLoading } = useAuth();
   const t = useTranslations("organization");
@@ -678,6 +686,10 @@ export default function OrganizationWorkspace({
   // ── List: a person dropped on someone (or a unit's head) opens Make a change with that manager ──
   const movesPeople = (canManageCoreEmployees(user) || canManageCoreReporting(user)) && !readOnly && Boolean(chart);
   const [personChange, setPersonChange] = useState<{ key: string; managerKey: string } | null>(null);
+  const panelOpen = editor !== null || personChange !== null || Boolean(urlState.selectedId && inspectorOpen);
+  const panelWidth = model && panelOpen ? PANEL_WIDTH : 0;
+  useEffect(() => { onPanel?.(panelWidth); }, [onPanel, panelWidth]);
+  useEffect(() => () => { onPanel?.(0); }, [onPanel]);
 
   // The header's Add a unit and Unit types, once each.
   const [ran, setRan] = useState(0);
@@ -892,7 +904,7 @@ export default function OrganizationWorkspace({
               aria-label={t("workspaceLabel")}
             >
             {urlState.representation === "chart" && model ? (
-              <div data-oc-overlay className="absolute bottom-3.5 start-3.5 z-10 flex max-w-[calc(100%-30rem)] flex-wrap items-center gap-2">
+              <div data-oc-overlay className={cn("absolute top-3.5 start-3.5 z-10 flex flex-wrap items-center gap-2", panelOpen ? "max-w-[calc(100%-31rem)]" : "max-w-[calc(100%-14rem)]")}>
                 <Segmented
                   label={t("depth.label")}
                   value={depth}
@@ -953,6 +965,7 @@ export default function OrganizationWorkspace({
                   !folded ? <StructureSkeleton list={false} /> : <OrganizationChart
                     model={model}
                     matching={matching}
+                    room={CHART_ROOM}
                     frameKey={`${depth}|${JSON.stringify(structureFilters)}`}
                     staffing={staffing}
                     collapsed={collapsed}
@@ -990,12 +1003,12 @@ export default function OrganizationWorkspace({
                 </div>
               )}
             </main>
-            {model &&
-            (editor !== null || personChange !== null || (urlState.selectedId && inspectorOpen)) ? (
+            {model && panelWidth ? (
               // The entity panel floats over the stage (D-122), as on the people chart.
               <aside
                 data-oc-overlay
-                className="absolute inset-y-3 end-3 z-20 flex w-[452px] min-h-0 flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay"
+                className="absolute inset-y-3 end-3 z-20 flex min-h-0 flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay"
+                style={{ width: PANEL_WIDTH }}
                 aria-label={t("panelLabel")}
               >
                 {personChange ? (

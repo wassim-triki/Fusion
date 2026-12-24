@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
+import { Button, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@repo/ds";
 import { Building2, CalendarDays } from "@repo/ds/icons";
 import { Section } from "@repo/ds/shell";
+import { InsightsYearSkeleton } from "@/shell/insights-skeletons";
 import {
   ApiError,
   createPerformanceApi,
@@ -86,10 +87,7 @@ export function PerformanceInsights() {
   return (
     <InsightsFrame tab="performance" controls={controls}>
       {query.isLoading && !data ? (
-        <div className="space-y-4">
-          <Skeleton className="h-[30rem] rounded-surface" />
-          <Skeleton className="h-72 rounded-surface" />
-        </div>
+        <InsightsYearSkeleton tab="performance" />
       ) : noYear ? (
         <Section title={t("noYear.title")}>
           <div className="px-5 pb-5">

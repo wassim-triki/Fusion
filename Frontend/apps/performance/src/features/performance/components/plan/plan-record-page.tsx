@@ -4,7 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRecentRecord } from "@repo/api/react";
-import { PageSkeleton } from "@repo/ds/shell";
+import { GoalsPageSkeleton } from "@/shell/workspace-skeletons";
 import { GoalsPlace } from "../goals/goals-place";
 import { usePlanDetail } from "../../api/use-performance";
 import { PlanPanel } from "@repo/performance-ui";
@@ -20,7 +20,7 @@ import { ExceptionalApproval } from "./plan-decision";
 export function PlanRecordPage({ cycleId, planId }: { cycleId: string; planId: string }) {
   return (
     <>
-      <Suspense fallback={<PageSkeleton rows={4} />}>
+      <Suspense fallback={<GoalsPageSkeleton tab="unit" />}>
         <GoalsPlace tab="unit" />
       </Suspense>
       <PlanPanelHost cycleId={cycleId} planId={planId} direct />

@@ -325,7 +325,7 @@ export function ImportChart({ data, change, settle, views, ask, onJobs }: {
     <div className="relative h-[calc(100dvh-13.5rem)] min-h-[34rem] overflow-hidden rounded-surface bg-section">
       <div
         ref={stageRef}
-        className="oc-stage imp-dots h-full w-full"
+        className="oc-stage chart-dots h-full w-full"
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest(".oc-node, [data-oc-overlay]")) return;
           startPan(event);

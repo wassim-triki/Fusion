@@ -37,23 +37,31 @@ export function HomeSkeleton({ setup = false }: { setup?: boolean }) {
         </div>
         <CircleSkeleton />
       </div>
-      {/* The cards under it: a title, then tiles three across (the team, the company's moments). */}
-      {[6, 3].map((tiles) => (
-        <div key={tiles} className="grid gap-5 rounded-surface bg-card p-8" aria-hidden="true">
-          <Skeleton className="h-6 w-32" />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: tiles }, (_, i) => (
-              <div key={i} className={`grid content-start gap-3 rounded-inset bg-inlay p-5 ${tiles === 3 ? "h-[68px] py-3" : "h-36"}`}>
-                <div className="flex items-center gap-3">
-                  <Skeleton className="size-10 shrink-0 rounded-full bg-card" />
-                  <div className="grid flex-1 gap-1.5"><Skeleton className="h-3.5 w-2/3 bg-card" /><Skeleton className="h-3 w-1/2 bg-card" /></div>
-                </div>
-                {tiles === 6 ? <Skeleton className="h-3.5 w-11/12 bg-card" /> : null}
-              </div>
-            ))}
-          </div>
+      {/* Their year: three goals side by side, each its figure, its line and its update. */}
+      <div className="grid gap-4 rounded-surface bg-card p-7" aria-hidden="true">
+        <Skeleton className="h-6 w-32" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((goal) => (
+            <div key={goal} className="flex h-60 flex-col gap-3 rounded-inset bg-inlay p-5 [&_[data-slot=skeleton]]:bg-foreground/10">
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="my-auto h-1 w-full" />
+              <div className="flex items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-28" /></div>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+      {/* What needs them: a title, then a person, their matter and its action per row. */}
+      <div className="rounded-surface bg-card px-8 py-6" aria-hidden="true">
+        <Skeleton className="mb-4 h-6 w-32" />
+        {["w-64", "w-48", "w-56", "w-52", "w-60"].map((width) => (
+          <div key={width} className="flex items-center gap-4 border-t border-border py-4">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="grid gap-2"><Skeleton className={`h-3.5 ${width}`} /><Skeleton className="h-3 w-32" /></div>
+            <Skeleton className="ms-auto h-8 w-28" />
+          </div>
+        ))}
+      </div>
     </PageContainer>
   );
 }

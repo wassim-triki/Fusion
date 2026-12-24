@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@repo/auth";
-import { PageSkeleton } from "@repo/ds/shell";
+import { GoalsPageSkeleton } from "@/shell/workspace-skeletons";
 import { useSay } from "@repo/ds/lib/say";
 import { withCycle } from "@/lib/performance-routes";
 import { useGoal } from "../../api/use-performance";
@@ -43,5 +43,5 @@ export function RecordLanding({ reference }: { reference: ObjectiveRef }) {
     router.replace(`${path}${withObjectiveRef(new URLSearchParams(query), reference, parseObjectiveMode(params))}`, { scroll: false });
   }, [router, home, reference, params]);
 
-  return <PageSkeleton rows={4} />;
+  return <GoalsPageSkeleton tab="company" />;
 }

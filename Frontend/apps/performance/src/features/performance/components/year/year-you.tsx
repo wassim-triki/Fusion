@@ -4,6 +4,7 @@ import { objectiveHref } from "@/lib/performance-routes";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { CyclePhase, ObjectiveStatus, PlanObjectiveDto } from "@repo/api";
+import { Skeleton } from "@repo/ds";
 import { CornerLeftUp } from "@repo/ds/icons";
 import { Bar, type BarTone } from "@repo/ds/shell";
 import { PraiseCard } from "@repo/performance-ui";
@@ -27,7 +28,20 @@ export function YearYou({ cycleId, phase, employeeId }: { cycleId: string; phase
   const approved = plan.data?.plan?.state === "Approved";
   const latest = praise.data?.items[0];
 
-  if (plan.isLoading) return null;
+  if (plan.isLoading)
+    return (
+      <section aria-busy className="grid gap-3.5 rounded-surface bg-card px-6 py-[22px]">
+        <h2 className="type-section-title text-foreground">{t("yourGoals")}</h2>
+        <div className="grid divide-y divide-border">
+          {["w-72", "w-60", "w-80"].map((width) => (
+            <div key={width} className="flex items-center gap-6 py-4">
+              <div className="grid flex-1 gap-2.5"><Skeleton className={`h-4 ${width}`} /><Skeleton className="h-3.5 w-44" /></div>
+              <Skeleton className="h-2 w-[220px] rounded-full" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
   return (
     <>
       <section className="grid gap-3.5 rounded-surface bg-card px-6 py-[22px]">

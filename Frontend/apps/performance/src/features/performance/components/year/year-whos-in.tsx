@@ -449,7 +449,7 @@ function TreeView({ people, focus, ...common }: Common & { people: Person[]; foc
   return (
     <div ref={stageRef} onPointerDown={(event) => { if (!(event.target as HTMLElement).closest("button,[role=button]")) startPan(event); }}
       onClickCapture={(event) => { if (dragged.current) { event.stopPropagation(); dragged.current = false; } }}
-      className="relative h-full cursor-grab touch-none overflow-hidden rounded-nested bg-section select-none data-panning:cursor-grabbing">
+      className="relative h-full cursor-grab touch-none overflow-hidden rounded-nested bg-section chart-dots select-none data-panning:cursor-grabbing">
       <div ref={worldRef} className="absolute start-0 top-0 origin-top-left" style={{ width: bounds.x1, height: bounds.y1 }}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={bounds.x1} height={bounds.y1} aria-hidden>
           {lines.map((d, i) => (

@@ -1,7 +1,4 @@
 {
-  "PagesLoading": {
-    "loading": "جارٍ التحميل"
-  },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "جارٍ التحقق من الوصول إلى الأداء",
     "performanceIsNotAvailableTo": "الأداء غير متاح لمسؤولي المنصة",

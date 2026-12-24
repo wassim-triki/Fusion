@@ -239,9 +239,19 @@ export function TeamBandSkeleton({ cards = 5 }: { cards?: number }) {
       <Skeleton className="h-9 w-56" />
       <Skeleton className="mt-2 h-4 w-40" />
       <div className="mt-2 flex flex-col items-center">
-        <Skeleton className="h-14 w-56 rounded-control" />
+        <div className="flex h-14 w-56 items-center gap-2.5 rounded-control border border-border bg-card px-3">
+          <Skeleton className="size-9 rounded-full" />
+          <div className="grid gap-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-2.5 w-32" /></div>
+        </div>
         <div className="mt-10 flex gap-4">
-          {Array.from({ length: cards }, (_, index) => <Skeleton key={index} className="h-[156px] w-[138px] rounded-control" />)}
+          {Array.from({ length: cards }, (_, index) => (
+            <div key={index} className="flex h-[156px] w-[138px] flex-col items-center gap-2 rounded-control border border-border bg-card pt-4">
+              <Skeleton className="size-12 rounded-full" />
+              <Skeleton className="mt-1 h-3 w-24" />
+              <Skeleton className="h-2.5 w-20" />
+              <div className="mt-auto grid h-8 w-full place-items-center border-t border-border"><Skeleton className="h-2.5 w-20" /></div>
+            </div>
+          ))}
         </div>
       </div>
       <Skeleton className="mt-5 h-9 w-72 rounded-full" />

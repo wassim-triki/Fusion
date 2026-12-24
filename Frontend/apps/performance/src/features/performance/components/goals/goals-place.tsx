@@ -7,7 +7,8 @@ import { PageFailure } from "@repo/auth";
 import { teamGoalOf } from "@repo/performance-ui";
 import { Button } from "@repo/ds/components/ui/button";
 import { Landmark, Plus, User, Users } from "@repo/ds/icons";
-import { LinkTabs, PageContainer, EmptyPage, PageSkeleton, type LinkTab } from "@repo/ds/shell";
+import { LinkTabs, PageContainer, EmptyPage, type LinkTab } from "@repo/ds/shell";
+import { GoalsPageSkeleton, goalsShape, GoalsTabSkeleton } from "@/shell/workspace-skeletons";
 import { useAlignmentMap, useCurrentCycle, useGoals, useTeamYear } from "../../api/use-performance";
 import { useWorkforceMe } from "../../api/use-workforce-me";
 import { useWorkspaceContext } from "../../api/use-workspace";
@@ -62,7 +63,7 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
   const tree = useMemo(() => goalTree(map.data?.nodes ?? [], unit?.orgUnitId ?? null), [map.data, unit?.orgUnitId]);
 
 
-  if (context.isLoading || detail.isLoading) return <PageSkeleton rows={4} label={t("loading")} />;
+  if (context.isLoading || detail.isLoading) return <GoalsPageSkeleton tab={goalsShape(params.get("tab") ?? asked, context.data ? participates : true)} label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
   if (detail.error) return <ContentUnavailable error={detail.error} onRetry={detail.refetch} />;
   if (!running) {
@@ -123,7 +124,7 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
       <>
         {header(add ?? undefined)}
         {map.isLoading ? (
-          <PageSkeleton rows={3} label={t("loading")} />
+          <GoalsTabSkeleton tab={tab} label={t("loading")} />
         ) : map.error || !map.data ? (
           <PageFailure error={map.error} onRetry={map.refetch} />
         ) : tab === "unit" && unit ? (

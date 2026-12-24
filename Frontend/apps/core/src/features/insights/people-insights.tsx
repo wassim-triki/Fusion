@@ -1,9 +1,10 @@
 "use client";
 
-import { Button, cn, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
+import { Button, cn, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@repo/ds";
 import { Building2, CalendarDays } from "@repo/ds/icons";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { Section } from "@repo/ds/shell";
+import { InsightsYearSkeleton } from "@/shell/insights-skeletons";
 import { createCoreReportsApi, createPlatformApiClient, type FrontPageDto } from "@repo/api";
 import { useApiQuery } from "@repo/api/query";
 import { useAuth } from "@repo/auth";
@@ -128,13 +129,7 @@ export function PeopleInsights() {
   return (
     <InsightsFrame tab="people" controls={controls}>
       {query.isLoading && !query.data ? (
-        <div className="space-y-4">
-          <Skeleton className="h-[26rem] rounded-surface" />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Skeleton className="h-72 rounded-surface" />
-            <Skeleton className="h-72 rounded-surface" />
-          </div>
-        </div>
+        <InsightsYearSkeleton tab="people" />
       ) : query.error ? (
         <Section title={t("unavailable")}>
           <div className="px-5 pb-5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@repo/ds";
+import { Button, cn } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { Bell, Check } from "@repo/ds/icons";
 import { useFormat } from "@repo/ds/lib/use-format";
@@ -344,7 +344,7 @@ function YearLine({
       months.push(m.toISOString().slice(0, 10));
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
-    <div ref={box} className="relative" style={{ aspectRatio: `${W} / ${H}` }}>
+    <div ref={box} className="relative max-sm:h-60 max-sm:aspect-auto!" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
@@ -450,7 +450,7 @@ function YearLine({
         </span>
       ))}
       <span
-        className="pointer-events-none absolute whitespace-nowrap type-label font-semibold opacity-80"
+        className="pointer-events-none absolute whitespace-nowrap type-label font-semibold opacity-80 max-sm:hidden"
         style={{
           left: pct(x(data.startDate) + (W - left - right) * 0.27, W),
           top: pct(y(27) - 26, H),
@@ -460,10 +460,10 @@ function YearLine({
       >
         {t("clock")}
       </span>
-      {months.map((m) => (
+      {months.map((m, i) => (
         <span
           key={m}
-          className="absolute -translate-x-1/2 type-meta font-medium"
+          className={cn("absolute -translate-x-1/2 type-meta font-medium", i % 3 !== 0 && "max-sm:hidden")}
           style={{
             left: pct(x(m), W),
             top: pct(bot + 10, H),
@@ -862,14 +862,16 @@ function Ratings({ end, open }: { end: InsightsEndDto; open: Open }) {
           }));
     const groupOf = (p: InsightsRatedDto) =>
       split === "department" ? p.department : (p.bucket ?? "");
-    const labelW = 190,
-      shareW = 90,
+    // On a phone the names and shares give way to the dots, and the level names stay with the undivided view.
+    const narrow = width < 480;
+    const labelW = narrow ? 104 : 190,
+      shareW = narrow ? 48 : 90,
       binW = (width - labelW - shareW) / n,
       d = 7,
       g = 3,
       per = Math.max(3, Math.floor((binW - 14) / (d + g)));
     let y = 44;
-    levels.forEach((l, i) =>
+    if (!narrow) levels.forEach((l, i) =>
       marks.push(
         <span
           key={`h${l.value}`}
@@ -888,7 +890,7 @@ function Ratings({ end, open }: { end: InsightsEndDto; open: Open }) {
       marks.push(
         <span
           key="hs"
-          className="absolute end-0 top-0 w-[90px] text-end type-meta-strong"
+          className="absolute end-0 top-0 w-[90px] text-end max-sm:w-auto type-meta-strong"
         >
           {t("strongOrAbove", { level: end.strongLabel! })}
         </span>
@@ -910,8 +912,8 @@ function Ratings({ end, open }: { end: InsightsEndDto; open: Open }) {
       marks.push(
         <span
           key={`n${group.key}`}
-          className="absolute start-0 w-[180px]"
-          style={{ top: y - 2 }}
+          className="absolute start-0"
+          style={{ top: y - 2, width: labelW - 10 }}
         >
           <span className="block truncate type-label font-semibold">
             {group.label}
@@ -1079,7 +1081,7 @@ function GoalsGot({
               key={BIN_LABELS[i]}
               type="button"
               disabled
-              className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+              className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
             >
               <span className="type-meta-strong tabular-nums">{count}</span>
               <span
@@ -1092,7 +1094,7 @@ function GoalsGot({
                       : `color-mix(in oklab, var(--primary) ${28 + i * 5}%, transparent)`,
                 }}
               />
-              <span className="whitespace-nowrap type-meta-strong">
+              <span className={cn("whitespace-nowrap type-meta-strong", i % 5 !== 0 && "max-sm:invisible")}>
                 {BIN_LABELS[i]}
                 {i === 0 ? "%" : ""}
               </span>
@@ -1122,7 +1124,7 @@ function GoalsGot({
                 onClick={() =>
                   open(row.name, { metric: "people", departmentId: row.unitId })
                 }
-                className="grid grid-cols-[minmax(120px,190px)_minmax(0,1fr)_64px] items-center gap-4 rounded-control px-2 py-3 text-start outline-none hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid grid-cols-[minmax(120px,190px)_minmax(0,1fr)_64px] items-center gap-4 max-sm:grid-cols-[104px_minmax(0,1fr)_44px] max-sm:gap-3 rounded-control px-2 py-3 text-start outline-none hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="truncate type-label font-semibold">
                   {row.name}

@@ -70,9 +70,9 @@ export function HomePage() {
 /** Home while it loads; also what the route shows while Platform access is checked, so nothing jumps. */
 export function HomeSkeleton() {
   return (
-    <div aria-busy className="grid gap-7 px-11 pt-9 pb-16">
+    <div aria-busy className="grid gap-7 px-11 pt-9 pb-16 max-sm:grid-cols-1 max-sm:gap-5 max-sm:px-4 max-sm:pt-5">
       <section className="grid gap-6 rounded-surface bg-card p-surface">
-        <div className="flex items-center gap-6 ps-2">
+        <div className="flex items-center gap-6 ps-2 max-sm:gap-4 max-sm:ps-0">
           <Skeleton className="size-[88px] shrink-0 rounded-full" />
           <div className="grid gap-2">
             <Skeleton className="h-4 w-40" />
@@ -167,7 +167,7 @@ function Home({ companies }: { companies: CompanySummary[] }) {
 
   if (companies.length === 0)
     return (
-      <div className="px-11 pt-9 pb-16">
+      <div className="px-11 pt-9 pb-16 max-sm:px-4 max-sm:pt-5">
         <EmptyPage
           headingLevel={1}
           title={t("empty.title")}
@@ -182,10 +182,10 @@ function Home({ companies }: { companies: CompanySummary[] }) {
     );
 
   return (
-    <div className="grid content-start gap-7 px-11 pt-9 pb-16">
+    <div className="grid content-start gap-7 px-11 pt-9 pb-16 max-sm:grid-cols-1 max-sm:gap-5 max-sm:px-4 max-sm:pt-5">
       <section className="grid gap-6 rounded-surface bg-card p-surface">
       <header className="flex items-center gap-8">
-        <div className="flex min-w-0 items-center gap-6 ps-2">
+        <div className="flex min-w-0 items-center gap-6 ps-2 max-sm:gap-4 max-sm:ps-0">
           <WeekRing share={people > 0 ? thisWeek / people : 0} />
           <div className="grid min-w-0 gap-1">
             <span className="type-body-secondary text-muted-foreground">
@@ -766,7 +766,7 @@ function CompaniesTable({
 
   return (
     <section className="flex flex-col overflow-hidden rounded-surface bg-card">
-      <div className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border px-6 py-3">
+      <div className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border px-6 py-3 max-sm:px-4">
         <h2 className="type-section-title me-2">{t("title")}</h2>
         <Segmented<Tab>
           size="md"
@@ -787,7 +787,7 @@ function CompaniesTable({
             })
           )}
         />
-        <label className="ms-auto inline-flex h-9 w-60 items-center gap-2 rounded-control bg-inlay px-2.5 text-muted-foreground">
+        <label className="ms-auto inline-flex h-9 w-60 max-sm:w-full items-center gap-2 rounded-control bg-inlay px-2.5 text-muted-foreground">
           <Search className="size-[15px]" />
           <input
             value={query}
@@ -800,10 +800,10 @@ function CompaniesTable({
       </div>
       <TooltipProvider delayDuration={200}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] border-collapse type-body">
+        <table className="w-full min-w-[900px] border-collapse type-body max-sm:block max-sm:[&>tbody]:block max-sm:[&>thead]:hidden max-sm:min-w-0 max-sm:[&_:is(th,td):nth-child(n+3)]:hidden">
           <thead>
             <tr className="text-start type-meta whitespace-nowrap text-muted-foreground">
-              <th className="px-3 pt-3.5 pb-2.5 ps-6 text-start font-normal">
+              <th className="px-3 pt-3.5 pb-2.5 ps-6 text-start font-normal max-sm:ps-4">
                 {t("company")}
               </th>
               <th className="px-3 pt-3.5 pb-2.5 text-start font-normal">
@@ -931,11 +931,11 @@ function CompanyRow({
   return (
     <tr
       className={cn(
-        "border-t border-border hover:bg-inlay/40",
+        "border-t border-border hover:bg-inlay/40 max-sm:flex max-sm:items-center",
         company.standing !== "Active" && "opacity-70"
       )}
     >
-      <td className="min-w-[240px] py-3 ps-6 pe-4">
+      <td className="min-w-[240px] py-3 ps-6 pe-4 max-sm:min-w-0 max-sm:flex-1 max-sm:ps-4 max-sm:pe-1">
         <Link
           href={companyHref(company.tenantId)}
           className="flex items-center gap-3 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -1137,7 +1137,7 @@ function AroundPanel({
 
   return (
     <div className="flex min-w-0 flex-[3_1_560px] flex-wrap rounded-surface bg-card">
-      <div className="flex min-w-[260px] flex-1 flex-col gap-4 p-7">
+      <div className="flex min-w-[260px] flex-1 flex-col gap-4 p-7 max-sm:p-surface">
         <h2 className="type-section-title">{t("comingUp")}</h2>
         {soon.length === 0 ? (
           <p className="type-body-secondary text-muted-foreground">
@@ -1156,7 +1156,7 @@ function AroundPanel({
           </ul>
         )}
       </div>
-      <div className="flex min-w-[260px] flex-1 flex-col gap-4 border-s border-border p-7">
+      <div className="flex min-w-[260px] flex-1 flex-col gap-4 border-s border-border p-7 max-sm:border-s-0 max-sm:border-t max-sm:p-surface">
         <h2 className="type-section-title">{t("latest")}</h2>
         {activity.error ? (
           <PageFailure

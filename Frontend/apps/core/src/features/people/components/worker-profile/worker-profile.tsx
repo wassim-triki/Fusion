@@ -75,7 +75,7 @@ export function WorkerProfile({
     <PageContainer width="wide" className="max-w-6xl pb-16">
       {backLink ? <div className="mb-4">{backLink}</div> : null}
 
-      <section aria-labelledby="profile-name" className="relative z-10 rounded-surface bg-card px-6 pt-6 sm:px-8 sm:pt-7">
+      <section aria-labelledby="profile-name" className="relative z-10 rounded-surface bg-card px-4 pt-5 sm:px-8 sm:pt-7">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <div data-tour={FIRST_WEEK_SPOTS.photo} className="relative shrink-0 rounded-full">
             <PersonAvatar
@@ -88,11 +88,11 @@ export function WorkerProfile({
             {view.leave?.now ? <LeaveMark className="absolute -start-1 -bottom-1 size-9 ring-4 ring-card" /> : null}
           </div>
 
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <h1 id="profile-name" ref={headingRef} tabIndex={-1} className="type-display min-w-0 max-w-full truncate outline-none sm:text-[2.125rem]">
+                  <h1 id="profile-name" ref={headingRef} tabIndex={-1} className="type-display min-w-0 max-w-full truncate outline-none max-sm:whitespace-normal sm:text-[2.125rem]">
                     {view.displayName}
                   </h1>
                   {view.status.tone !== "success" ? (
@@ -120,7 +120,7 @@ export function WorkerProfile({
         </div>
 
         {tabs?.length ? (
-          <div data-tour={CORE_SPOTS.personTabs} className="mt-6 -mx-6 border-t border-border px-6 py-3 sm:-mx-8 sm:px-8">
+          <div data-tour={CORE_SPOTS.personTabs} className="mt-6 -mx-4 border-t border-border px-4 py-3 sm:-mx-8 sm:px-8">
             <LinkTabs label={t("tabs.label")} tabs={tabs} current={currentTab ?? tabs[0]!.key} />
           </div>
         ) : (

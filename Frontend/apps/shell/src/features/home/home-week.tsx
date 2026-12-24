@@ -112,23 +112,23 @@ export function HomeWeek({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <ol className="relative grid min-w-[640px] grid-cols-7 pb-1">
-            <span aria-hidden className="absolute inset-x-0 top-[34px] h-0.5 rounded-full bg-muted" />
+          <ol className="relative grid min-w-[640px] grid-cols-7 pb-1 max-sm:min-w-0 max-sm:grid-cols-1 max-sm:gap-4">
+            <span aria-hidden className="absolute inset-x-0 top-[34px] h-0.5 rounded-full bg-muted max-sm:hidden" />
             {days.map((day, index) => {
               const moments = byDay.get(isoDay(day)) ?? [];
               const label = index === 0 ? t("today") : `${weekday.format(day)} ${day.getDate()}`;
               return (
-                <li key={index} className="relative grid justify-items-center content-start" aria-label={moments.length ? label : undefined}>
+                <li key={index} className={cn("relative grid justify-items-center content-start max-sm:grid-cols-[52px_minmax(0,1fr)] max-sm:justify-items-start max-sm:gap-x-3", !moments.length && "max-sm:hidden")} aria-label={moments.length ? label : undefined}>
                   <span className={cn("h-[22px] text-[11.5px] whitespace-nowrap", index === 0 ? "font-semibold text-primary-ink" : "text-muted-foreground")}>
                     {label}
                   </span>
                   {index === 0 ? (
-                    <span aria-hidden className="relative z-10 mt-[7px] size-2.5 rounded-full bg-primary shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_22%,transparent)]" />
+                    <span aria-hidden className="relative z-10 mt-[7px] size-2.5 rounded-full bg-primary max-sm:hidden shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_22%,transparent)]" />
                   ) : (
-                    <span aria-hidden className="h-3 w-px bg-border" />
+                    <span aria-hidden className="h-3 w-px bg-border max-sm:hidden" />
                   )}
                   {moments.length ? (
-                    <ul className={cn("grid justify-items-center gap-3", index === 0 ? "mt-1.5" : "mt-0")}>
+                    <ul className={cn("grid justify-items-center gap-3 max-sm:mt-0 max-sm:w-full max-sm:justify-items-start", index === 0 ? "mt-1.5" : "mt-0")}>
                       {moments.map((moment, at) => (
                         <WeekPin key={moment.id} moment={moment} stem={at === 0} />
                       ))}
@@ -170,9 +170,9 @@ function WeekPin({ moment, stem }: { moment: HomeMoment; stem: boolean }) {
   const Icon = ICONS[moment.kind] ?? CalendarDays;
   const when = [moment.at ? time.format(new Date(moment.at)) : null, moment.context].filter(Boolean)[0];
   return (
-    <li className="grid max-w-[150px] justify-items-center text-center">
-      {stem ? <span aria-hidden className="h-3.5 w-[1.5px] bg-muted" /> : null}
-      <a href={moment.href} className="mt-1.5 grid justify-items-center gap-1.5 rounded-inset px-1 text-foreground outline-none hover:text-primary-ink focus-visible:ring-2 focus-visible:ring-ring">
+    <li className="grid max-w-[150px] justify-items-center text-center max-sm:max-w-full max-sm:justify-items-start max-sm:text-start">
+      {stem ? <span aria-hidden className="h-3.5 w-[1.5px] bg-muted max-sm:hidden" /> : null}
+      <a href={moment.href} className="mt-1.5 grid justify-items-center gap-1.5 rounded-inset px-1 max-sm:mt-0 max-sm:flex max-sm:items-center max-sm:gap-3 max-sm:px-0 text-foreground outline-none hover:text-primary-ink focus-visible:ring-2 focus-visible:ring-ring">
         {moment.subject ? (
           <Face name={moment.subject.displayName} photoUrl={moment.subject.photoUrl ?? null} employeeId={moment.subject.employeeId ?? null} />
         ) : (
@@ -183,7 +183,7 @@ function WeekPin({ moment, stem }: { moment: HomeMoment; stem: boolean }) {
         <span className="grid gap-0.5">
           <span className="line-clamp-2 text-[13px] font-semibold leading-tight">{moment.title}</span>
           {when ? (
-            <span className="inline-flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center justify-center gap-1 text-xs max-sm:justify-start text-muted-foreground">
               <Icon aria-hidden className="size-3 shrink-0" />
               <span className="truncate">{when}</span>
             </span>

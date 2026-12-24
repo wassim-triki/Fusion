@@ -532,6 +532,8 @@
     "roleSentence": "Rôle des nouveaux comptes modifié",
     "none": "Aucun",
     "otherSentence": "{name} modifié",
+    "fieldAdded": "Champ {field} ajouté",
+    "fieldRemoved": "Champ {field} supprimé",
     "roles": {
       "gave": "A attribué le rôle « {role} » à {person}",
       "took": "A retiré le rôle « {role} » à {person}",

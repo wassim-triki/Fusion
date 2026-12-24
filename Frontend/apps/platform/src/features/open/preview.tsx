@@ -85,7 +85,7 @@ function Invitation({ draft, first }: { draft: OpenDraft; first: string }) {
   const t = useTranslations("provisioning.preview");
   const name = companyName(draft, t("yourCompany"));
   return (
-    <div className="grid h-[420px] content-start gap-3.5 bg-card px-9 py-7">
+    <div className="grid h-[420px] content-start gap-3.5 bg-card px-9 py-7 max-sm:h-auto max-sm:px-5">
       <div className="flex items-center gap-2.5 border-b border-border pb-3.5">
         <b className="truncate">{name}</b>
         <span className="type-meta ms-auto text-muted-foreground">{t("via")}</span>

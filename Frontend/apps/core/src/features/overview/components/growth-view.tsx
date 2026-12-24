@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FrontPageDto } from "@repo/api";
 import { useFormat } from "@repo/ds/lib/use-format";
@@ -12,10 +12,11 @@ import {
   growthMonths,
 } from "../model/front-page";
 
-const W = 1028,
+const WIDE = 1028,
+  /** On a phone the drawing is as wide as the screen, so its words keep their size. */
+  NARROW = 340,
   H = 250,
   X0 = 30,
-  X1 = 1024,
   Y0 = 10,
   Y1 = 214;
 
@@ -38,6 +39,19 @@ export function GrowthView({
   const format = useFormat();
   const locale = useLocale();
   const [hover, setHover] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setNarrow(element.clientWidth > 0 && element.clientWidth < 480)
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const W = narrow ? NARROW : WIDE;
+  const X1 = W - 4;
   const months = useMemo(() => growthMonths(data), [data]);
   const events = useMemo(() => frontEvents(data.people), [data.people]);
   const range = Math.max(
@@ -77,7 +91,7 @@ export function GrowthView({
     ].join(" ");
   const years = [...new Set(months.map((m) => Number(m.date.slice(0, 4))))];
   const tickYears = years.filter(
-    (_, i) => i % Math.max(1, Math.ceil(years.length / 10)) === 0
+    (_, i) => i % Math.max(1, Math.ceil(years.length / (narrow ? 4 : 10))) === 0
   );
   const shown = months.find((m) => m.date === hover);
   const joined = shown
@@ -89,7 +103,7 @@ export function GrowthView({
     : [];
   const number = (value: number) => new Intl.NumberFormat(locale).format(value);
   const readoutPosition = shown
-    ? Math.max(2, Math.min(74, (x(shown.date) / W) * 100 - 12))
+    ? Math.max(2, Math.min(narrow ? 24 : 74, (x(shown.date) / W) * 100 - 12))
     : 2;
   /** Hovering only reads a month; a click moves the whole page to it (D-141). */
   const monthAt = (clientX: number, element: HTMLElement) => {
@@ -105,7 +119,7 @@ export function GrowthView({
   };
 
   return (
-    <div className="relative" onPointerLeave={() => setHover(null)}>
+    <div ref={box} className="relative" onPointerLeave={() => setHover(null)}>
       <div
         tabIndex={0}
         role="group"

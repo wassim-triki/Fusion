@@ -21,7 +21,7 @@ export interface AppShellProps {
  */
 export function AppShell({ sidebar, header, banner, notice, children, contentClassName }: AppShellProps) {
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       {sidebar}
       <div className="flex min-w-0 flex-1 flex-col">
         {notice}
@@ -29,7 +29,7 @@ export function AppShell({ sidebar, header, banner, notice, children, contentCla
           {header ? (
             // Glass: the page scrolls under the bar, which blurs it. The bar is 3rem plus its hairline (--top-bar).
             // eslint-disable-next-line no-restricted-syntax -- the glass bar blurs what scrolls under it, so it is translucent at rest
-            <header className="absolute inset-x-0 top-0 z-20 border-b border-border/60 bg-background/65 backdrop-blur-xl backdrop-saturate-150">
+            <header className="absolute inset-x-0 top-0 z-30 border-b border-border/60 bg-background/65 backdrop-blur-xl backdrop-saturate-150">
               {header}
             </header>
           ) : null}

@@ -430,14 +430,14 @@ export function YearWhen({
         }}
         style={{ "--c": phase.hue } as CSSProperties}
         className={cn(
-          "grid h-[58px] grid-cols-[150px_minmax(0,1fr)] items-center rounded-inset transition-colors",
+          "grid h-[58px] grid-cols-[150px_minmax(0,1fr)] max-sm:grid-cols-[96px_minmax(0,1fr)] items-center rounded-inset transition-colors",
           hot === phase.key &&
             "bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]"
         )}
       >
         <span
           className={cn(
-            "flex items-center gap-2.5 ps-1.5 type-section-title",
+            "flex items-center gap-2.5 ps-1.5 type-section-title max-sm:gap-1.5 max-sm:ps-0 max-sm:text-[15px] max-sm:whitespace-nowrap",
             !shown && "text-muted-foreground"
           )}
         >
@@ -779,15 +779,15 @@ export function YearWhen({
         </span>
       </div>
 
-      <div className="select-none rounded-surface bg-card px-[22px] pb-2.5 pt-3.5">
-        <div className="grid grid-cols-[150px_minmax(0,1fr)]">
+      <div className="select-none rounded-surface bg-card px-[22px] pb-2.5 pt-3.5 max-sm:px-4">
+        <div className="grid grid-cols-[150px_minmax(0,1fr)] max-sm:grid-cols-[96px_minmax(0,1fr)]">
           <span />
           <div className="relative h-[22px] type-meta text-muted-foreground">
-            {months.map((m) => (
+            {months.map((m, index) => (
               <span
                 key={m.iso}
                 aria-hidden
-                className="absolute -translate-x-1/2 rtl:translate-x-1/2"
+                className={cn("absolute -translate-x-1/2 rtl:translate-x-1/2", index % 3 !== 0 && "max-sm:hidden")}
                 style={{ insetInlineStart: `${m.label}%` }}
               >
                 {monthName.format(new Date(`${m.iso}T12:00:00Z`))}
@@ -808,7 +808,7 @@ export function YearWhen({
         {PHASES.map(lane)}
       </div>
 
-      <div className="grid grid-cols-3 items-start gap-[18px]">
+      <div className="grid grid-cols-3 items-start gap-[18px] max-sm:grid-cols-1">
         {PHASES.map((phase) => (
           <Fragment key={phase.key}>{chapter(phase)}</Fragment>
         ))}

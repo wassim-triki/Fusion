@@ -143,7 +143,7 @@ function FrontHeader({ meta, end }: { meta: ReactNode; end: ReactNode }) {
           (company.data?.name?.charAt(0) ?? "")
         )}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-5rem)]">
         <h1 className="type-page-title">{company.data?.name ?? t("title")}</h1>
         {meta}
       </div>
@@ -296,7 +296,7 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
         }
       />
       <section
-        className="grid gap-5 rounded-surface bg-section px-7 pt-6 pb-3"
+        className="grid gap-5 rounded-surface bg-section px-7 pt-6 pb-3 max-sm:px-4"
         aria-label={t("history")}
       >
         <div className="flex flex-wrap items-end justify-between gap-5">

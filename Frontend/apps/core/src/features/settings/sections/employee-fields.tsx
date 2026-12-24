@@ -61,9 +61,9 @@ function Band({ area }: { area: EmployeeFieldArea }) {
   );
 }
 
-const COLUMNS = "grid grid-cols-[minmax(0,1fr)_170px_170px_88px_40px] items-center gap-4";
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_170px_170px_88px_40px] items-center gap-4 max-sm:grid-cols-[11rem_minmax(0,1fr)_2rem] max-sm:gap-x-2 max-sm:gap-y-1.5 max-sm:py-2.5";
 
-function audienceOf(field: EmployeeFieldDefinitionDto): Audience {
+export function audienceOf(field: EmployeeFieldDefinitionDto): Audience {
   if (!field.visible) return "Hidden";
   if (field.visibleToEmployee && field.visibleToManager) return "Everyone";
   if (field.visibleToManager) return "ManagersAndHr";
@@ -136,7 +136,7 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
       action={editable ? { label: t("addField"), icon: <Plus aria-hidden className="size-4" />, onClick: () => setAdding(true) } : undefined}
     >
       <div className="overflow-hidden rounded-surface bg-card" {...staged.saveOn}>
-        <div className={`${COLUMNS} h-12 px-surface type-label text-muted-foreground`}>
+        <div className={`${COLUMNS} h-12 px-surface type-label text-muted-foreground max-sm:hidden`}>
           <span>{t("field")}</span>
           <span>{t("seenBy")}</span>
           <span>{t("changedBy")}</span>
@@ -155,7 +155,7 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
         ))}
         <Band area="Job" />
         <div className={`${COLUMNS} min-h-14 px-surface`}>
-          <span className="flex items-center gap-3 type-label text-foreground"><LockKeyhole aria-hidden className="size-4 text-muted-foreground" />{t("jobRow")}</span>
+          <span className="flex items-center gap-3 type-label text-foreground max-sm:col-span-3"><LockKeyhole aria-hidden className="size-4 text-muted-foreground" />{t("jobRow")}</span>
           <span className="flex items-center gap-2 type-body text-muted-foreground"><Eye aria-hidden className="size-4" />{t("audience.Everyone")}</span>
           <span className="type-body text-muted-foreground">{t("jobEditors")}</span>
           <span />
@@ -209,8 +209,8 @@ function FieldRow({ field, fresh, onSettled, editable, onChange, onRemove }: {
     return () => window.clearTimeout(timer);
   }, [fresh, onSettled]);
   return (
-    <li ref={row} className={cn(COLUMNS, "min-h-14 px-surface transition-colors duration-700", fresh && "bg-primary-tint")}>
-      <span className="flex min-w-0 items-center gap-3">
+    <li ref={row} className={cn(COLUMNS, "max-sm:[&>*:nth-child(4)]:hidden max-sm:[&>*:nth-child(5)]:-order-1 max-sm:[&>*:nth-child(1)]:order-first min-h-14 px-surface transition-colors duration-700", fresh && "bg-primary-tint")}>
+      <span className="flex min-w-0 items-center gap-3 max-sm:col-span-2">
         <TypeIcon aria-label={t(`types.${field.type}`)} className={cn("size-4 shrink-0", fresh ? "text-primary-ink" : "text-muted-foreground")} />
         <span className="truncate type-label text-foreground">{field.label}</span>
       </span>

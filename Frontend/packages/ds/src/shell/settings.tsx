@@ -207,8 +207,8 @@ export function SettingsHistory({ href, children }: { href?: string; children: R
 export function SettingsPage({ title, lastChange, setUpAt, note, viewOnly, aside, action, wide, studio, loading, skeleton, children }: SettingsPageProps) {
   const historyHref = useContext(SettingsHistoryContext);
   return (
-    <div className={cn("mx-auto w-full px-6 pt-10 pb-16", studio ? "max-w-[1240px]" : wide ? "max-w-[960px]" : "max-w-[760px]")}>
-      <header className="mb-10 flex items-center justify-between gap-4">
+    <div className={cn("mx-auto w-full px-6 pt-10 pb-16 max-sm:px-4 max-sm:pt-6", studio ? "max-w-[1240px]" : wide ? "max-w-[960px]" : "max-w-[760px]")}>
+      <header className="mb-10 flex items-center justify-between gap-4 max-sm:mb-6 max-sm:flex-wrap">
         <div data-tour={loading ? undefined : "settings.page"} className="flex min-w-0 flex-col gap-2.5">
           <h1 className="type-display">{title}</h1>
           {note ? (
@@ -303,12 +303,12 @@ export interface SettingsRowProps {
 export function SettingsRow({ label, description, children, htmlFor, className }: SettingsRowProps) {
   const Label = htmlFor ? "label" : "div";
   return (
-    <div className={cn("flex min-h-[62px] items-center gap-6 px-surface py-3", className)}>
-      <Label htmlFor={htmlFor} className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div className={cn("flex min-h-[62px] items-center gap-6 px-surface py-3 max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-2", className)}>
+      <Label htmlFor={htmlFor} className="flex min-w-0 flex-1 flex-col gap-0.5 max-sm:min-w-32">
         <span className="type-label font-semibold text-foreground">{label}</span>
         {description ? <span className="type-meta text-muted-foreground">{description}</span> : null}
       </Label>
-      {children !== undefined ? <div className="flex shrink-0 items-center gap-2.5">{children}</div> : null}
+      {children !== undefined ? <div className="flex shrink-0 items-center gap-2.5 max-sm:max-w-full">{children}</div> : null}
     </div>
   );
 }

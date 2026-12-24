@@ -58,7 +58,7 @@ export function HomeCard({
     >
       <div
         className={cn(
-          "flex min-w-0 items-baseline gap-2.5",
+          "flex min-w-0 items-baseline gap-2.5 max-sm:flex-wrap max-sm:gap-y-1",
           flush &&
             (size === "lg"
               ? "mx-surface border-b border-border pt-5 pb-3"

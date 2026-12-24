@@ -299,7 +299,7 @@
        row actions, pagination) `h-control-sm`; a card's inner edge is `p-surface`, which tables and sections share. */
     --spacing-control: 2.25rem;
     --spacing-control-sm: 1.875rem;
-    --spacing-surface: 1.5rem;
+    --spacing-surface: var(--surface-padding);
     --radius-control: var(--corner-control);
     --radius-surface: var(--corner-surface);
     --radius-inset: var(--corner-inset);
@@ -325,6 +325,8 @@
  * (p-1) in both tiers so nested corners stay concentric.
  */
 :root {
+  /* A card's inner edge (`p-surface`); a phone gives the words more room. */
+  --surface-padding: 1.5rem;
   --corner-control: 0.75rem;
   --corner-surface: 1.25rem;
   /* Concentric children: parent radius minus the parent's padding. */
@@ -335,6 +337,12 @@
   --corner-nested: calc(var(--corner-control) - 3px); /* inside p-[3px] controls */
   /* Controls under 32px tall would clamp into pills; they step down. */
   --corner-control-sm: calc(var(--corner-control) - 0.25rem);
+}
+
+@media (width < 40rem) {
+  :root {
+    --surface-padding: 1rem;
+  }
 }
 @supports (corner-shape: squircle) {
   :root {

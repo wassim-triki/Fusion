@@ -122,7 +122,9 @@ export function Segmented<T extends string>({
               size === "sm" ? "rounded-control-sm" : "rounded-control",
               // Heights add up to the control roles: 30 + 3 + 3 = `h-control`, 24 + 3 + 3 = `h-control-sm`; the field's
               // border takes one of the three.
-              variant === "field" ? "border border-input bg-field p-[2px]" : "bg-secondary p-[3px]"
+              variant === "field" ? "border border-input bg-field p-[2px]" : "bg-secondary p-[3px]",
+              // More options than a phone is wide scroll inside the control.
+              "max-sm:overflow-x-auto max-sm:[scrollbar-width:none]"
             ),
         fill ? "flex w-full" : "inline-flex",
         className

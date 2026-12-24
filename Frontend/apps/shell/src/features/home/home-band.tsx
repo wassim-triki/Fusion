@@ -30,7 +30,7 @@ export function HomeBand({
   corner?: ReactNode;
 }) {
   return (
-    <section data-tour={AROUND_SPOTS.today} aria-labelledby="home-band-title" className={cn("grid gap-10 rounded-surface bg-card px-8 py-8 lg:ps-11", corner && "lg:grid-cols-[minmax(0,1fr)_440px]")}>
+    <section data-tour={AROUND_SPOTS.today} aria-labelledby="home-band-title" className={cn("grid gap-10 rounded-surface bg-card px-8 py-8 max-sm:px-4 max-sm:py-6 lg:ps-11", corner && "lg:grid-cols-[minmax(0,1fr)_440px]")}>
       <div className="flex min-w-0 flex-col gap-8">
         <CompanyLine sub={sub} />
         <div className="my-auto grid gap-3">
@@ -150,10 +150,10 @@ function Circle({ you, manager, people, moreHref }: {
   const cell = (person: CirclePerson | "more") =>
     person === "more" ? <More key="more" count={rest} label={t("more", { count: rest })} href={moreHref} /> : <Spot key={person.key} person={person} />;
   const half = (list: (CirclePerson | "more")[]) => Math.floor(list.length / 2);
-  const row = "flex items-center justify-center gap-x-3";
+  const row = "flex items-center justify-center gap-x-3 max-sm:gap-x-1";
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="my-auto grid gap-y-5 duration-500 animate-in fade-in-0 zoom-in-95">
+      <div data-dense={rows.middle.length > 2 || undefined} className="group/circle my-auto grid gap-y-5 duration-500 animate-in fade-in-0 zoom-in-95">
         {manager || rows.top.length ? (
           <div className={row}>
             {rows.top.slice(0, half(rows.top)).map(cell)}
@@ -173,9 +173,9 @@ function Circle({ you, manager, people, moreHref }: {
 }
 
 const SPOT = {
-  team: { box: "w-[72px]", face: "size-[60px] text-[17px]" },
-  manager: { box: "w-[168px]", face: "size-[68px] text-[19px]" },
-  you: { box: "w-[116px]", face: "size-[104px] text-[30px]" },
+  team: { box: "w-[72px] max-sm:group-data-dense/circle:w-[52px]", face: "size-[60px] text-[17px] max-sm:group-data-dense/circle:size-[46px]" },
+  manager: { box: "w-[168px] max-sm:w-[140px]", face: "size-[68px] text-[19px]" },
+  you: { box: "w-[116px] max-sm:group-data-dense/circle:w-[96px]", face: "size-[104px] text-[30px] max-sm:group-data-dense/circle:size-[84px]" },
 } as const;
 
 function Spot({ person, size = "team" }: { person: CirclePerson; size?: keyof typeof SPOT }) {
@@ -210,13 +210,13 @@ function Spot({ person, size = "team" }: { person: CirclePerson; size?: keyof ty
 function More({ count, label, href }: { count: number; label: string; href: string | null }) {
   const body = (
     <>
-      <span aria-hidden className="grid size-[60px] place-items-center rounded-full bg-inlay text-[17px] font-semibold text-foreground transition-transform duration-200 group-hover:scale-105">+{count}</span>
+      <span aria-hidden className="grid size-[60px] place-items-center rounded-full bg-inlay text-[17px] max-sm:group-data-dense/circle:size-[46px] font-semibold text-foreground transition-transform duration-200 group-hover:scale-105">+{count}</span>
       <span className="sr-only">{label}</span>
       {/* Keeps the count level with the faces beside it, which have a name under them. */}
       <span aria-hidden className="text-[13px] leading-tight">&nbsp;</span>
     </>
   );
-  const className = "group grid w-[72px] shrink-0 justify-items-center gap-2 rounded-inset";
+  const className = "group grid w-[72px] shrink-0 justify-items-center gap-2 rounded-inset max-sm:group-data-dense/circle:w-[52px]";
   return href ? <a href={href} className={cn(className, "outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{body}</a> : <span className={className}>{body}</span>;
 }
 

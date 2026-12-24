@@ -78,7 +78,7 @@ export function ChangeForm({ card, actions, onPick, onCancel }: {
   };
   return (
     <div className="grid gap-4 animate-in fade-in-0 duration-200">
-      <div role="group" aria-label={t("ratingFor", { name: card.name })} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${actions.scale.length}, minmax(0, 1fr))` }}>
+      <div role="group" aria-label={t("ratingFor", { name: card.name })} className="grid gap-1.5 max-sm:grid-cols-1!" style={{ gridTemplateColumns: `repeat(${actions.scale.length}, minmax(0, 1fr))` }}>
         {actions.scale.map((l) => (
           // eslint-disable-next-line no-restricted-syntax -- the manager's level stays marked while another is picked, which Segmented can't show
           <button key={l.value} type="button" aria-pressed={pick === l.value} onClick={() => choose(l.value)}

@@ -134,9 +134,9 @@ export function ReleaseMoment({ release, yearName, affected, roundId, resuming, 
 
   return (
     <div className="grid gap-3">
-      <section aria-live="polite" className="relative grid gap-[26px] rounded-surface bg-card px-9 pt-8 pb-7 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
+      <section aria-live="polite" className="relative grid gap-[26px] rounded-surface bg-card px-9 pt-8 pb-7 max-sm:px-5 max-sm:py-5 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
         {caret}
-        <div className="flex items-start gap-7">
+        <div className="flex items-start gap-7 max-sm:flex-col max-sm:gap-4">
           <div className="grid flex-1 gap-2.5">
             <span className="type-eyebrow text-primary-ink">
               {phase === "after" ? released!.when : phase === "running" ? t("releasing") : t("eyebrow", { day: today })}
@@ -176,13 +176,13 @@ export function ReleaseMoment({ release, yearName, affected, roundId, resuming, 
         </div>
 
         {phase === "after" ? (
-          <div className="grid grid-cols-3 border-t border-border">
+          <div className="grid grid-cols-3 border-t border-border max-sm:grid-cols-1">
             <Column first number={released!.count} label={t("released")} when={t("toldByEmail")}><Bar share={1} /></Column>
             <Column number={acknowledged.count} label={t("acknowledgedSoFar")}>
               <Bar share={acknowledged.count / Math.max(1, released!.count)} />
               <Faces people={acknowledged.faces} />
             </Column>
-            <div className="grid content-start gap-1.5 border-s border-border ps-7 pt-[22px] pb-1">
+            <div className="grid content-start gap-1.5 border-s border-border ps-7 pt-[22px] pb-1 max-sm:border-s-0 max-sm:ps-0">
               <span className="type-moment text-foreground">{next ?? t("nextYear")}</span>
               <b className="mt-1 type-subsection-title text-foreground">{t("yourNextStep")}</b>
               <span className="type-body text-muted-foreground">{t("setUpNext")}</span>
@@ -191,7 +191,7 @@ export function ReleaseMoment({ release, yearName, affected, roundId, resuming, 
           </div>
         ) : (
           <>
-            <div className="grid border-t border-border" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
+            <div className="grid border-t border-border max-sm:grid-cols-2!" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
               {columns.map((c, i) => (
                 <Column key={c.key} first={i === 0} number={c.number} label={c.label} when={c.when}>
                   {c.bar ? <Bar share={share} /> : null}

@@ -459,13 +459,13 @@ export function TopBarSearch() {
   );
 
   return (
-    <div ref={wrapRef} data-tour={AROUND_SPOTS.search} className="relative">
+    <div ref={wrapRef} data-tour={AROUND_SPOTS.search} className={cn("relative", open && "max-sm:absolute max-sm:inset-x-2 max-sm:top-2 max-sm:z-50")}>
       <label
         className={cn(
           "flex h-8 cursor-text items-center gap-2 rounded-control border bg-card px-2.5 text-sm text-muted-foreground transition-[width,border-color] duration-[var(--duration-normal)] ease-emphasized",
           open
-            ? "w-[40rem] border-primary/30 max-xl:w-[min(40rem,calc(100vw-22rem))]"
-            : "w-[300px] border-border hover:text-foreground max-lg:w-[200px]",
+            ? "w-[40rem] border-primary/30 max-xl:w-[min(40rem,calc(100vw-22rem))] max-sm:w-full"
+            : "w-[300px] border-border hover:text-foreground max-lg:w-[200px] max-sm:relative max-sm:w-8 max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:px-0",
         )}
       >
         <SearchMark busy={Boolean(q.trim()) && (q.trim() !== settled.trim() || search.core.isFetching || search.performance.isFetching)} className="size-4 shrink-0" />
@@ -489,9 +489,9 @@ export function TopBarSearch() {
             if (!open) openSearch();
           }}
           onKeyDown={onKeyDown}
-          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+          className={cn("min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground max-sm:text-base", !open && "max-sm:absolute max-sm:inset-0 max-sm:opacity-0")}
         />
-        <Kbd className="ms-auto">{mac ? "⌘ K" : "Ctrl K"}</Kbd>
+        <Kbd className="ms-auto max-sm:hidden">{mac ? "⌘ K" : "Ctrl K"}</Kbd>
       </label>
 
       {open ? (
@@ -549,7 +549,7 @@ export function TopBarSearch() {
             )}
           </div>
 
-          <div className="flex items-center gap-4 border-t border-border px-2.5 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-4 border-t border-border px-2.5 py-2 text-xs text-muted-foreground max-sm:hidden">
             <span className="inline-flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> {t("keys.move")}</span>
             <span className="inline-flex items-center gap-1.5"><Kbd>↵</Kbd> {current?.kind === "ask" ? t("keys.ask") : t("keys.open")}</span>
             {currentActions.length ? <span className="inline-flex items-center gap-1.5"><Kbd>→</Kbd> {t("keys.actions")}</span> : null}

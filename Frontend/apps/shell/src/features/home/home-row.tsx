@@ -274,8 +274,8 @@ export function Lines({ lines }: { lines: FusionWorkLine[] }) {
   return (
     <ul className="grid gap-1.5">
       {lines.map((line, index) => (
-        <li key={index} className="flex min-w-0 items-center gap-2.5">
-          <span className="min-w-0 truncate font-editorial text-[15.5px] text-foreground">
+        <li key={index} className="flex min-w-0 items-center gap-2.5 max-sm:flex-wrap max-sm:gap-y-1">
+          <span className="min-w-0 truncate font-editorial text-[15.5px] text-foreground max-sm:whitespace-normal">
             {line.text}
           </span>
           {line.meta ? (

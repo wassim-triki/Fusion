@@ -53,7 +53,7 @@ export function YearTimeline({
           return (
             <span
               key={step.phase}
-              className={cn("absolute top-0 whitespace-nowrap type-control", on ? "font-semibold text-foreground" : "text-muted-foreground", last && "-translate-x-full")}
+              className={cn("absolute top-0 whitespace-nowrap type-control", on ? "font-semibold text-foreground" : "text-muted-foreground", last && "-translate-x-full", !on && "max-sm:hidden", on && !last && pos(step.start) > 0.7 && "max-sm:-translate-x-1/2")}
               style={{ insetInlineStart: `${(last ? 1 : pos(step.start)) * 100}%` }}
             >
               {phaseWord(step.phase)}
@@ -87,8 +87,8 @@ export function YearTimeline({
         </span>
       </div>
       <div className="relative mt-10 h-4" aria-hidden>
-        {months.map((month) => (
-          <span key={month} className="absolute -translate-x-1/2 type-meta text-muted-foreground" style={{ insetInlineStart: `${pos(month) * 100}%` }}>
+        {months.map((month, index) => (
+          <span key={month} className={cn("absolute -translate-x-1/2 type-meta whitespace-nowrap text-muted-foreground", index % 3 !== 1 && "max-sm:hidden")} style={{ insetInlineStart: `${pos(month) * 100}%` }}>
             {monthLabel(month)}
           </span>
         ))}

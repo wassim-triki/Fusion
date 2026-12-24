@@ -245,7 +245,7 @@ function UnitOutline({ unit, cycleId }: { unit: UnitWithoutGoalDto; cycleId: str
 function Outline({ label, action }: { label: string; action?: ReactNode }) {
   return (
     <section aria-label={label} className="grid gap-4 rounded-surface px-6 py-[22px] ring-[1.5px] ring-inset ring-border">
-      <div className="grid grid-cols-[minmax(0,1fr)_240px] items-center gap-[22px]">
+      <div className="grid grid-cols-[minmax(0,1fr)_240px] items-center gap-[22px] max-sm:grid-cols-1">
         <div className="grid gap-2">
           <span className="type-body text-muted-foreground">{label}</span>
           <span aria-hidden className="h-2.5 w-[46%] rounded-full bg-muted-foreground/15" />

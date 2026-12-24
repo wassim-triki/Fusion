@@ -193,13 +193,13 @@ export function LevelCards({
   const t = useTranslations("reviews.LevelCards");
   return (
     // eslint-disable-next-line no-restricted-syntax -- the rating scale shows each level's number and the reviewer's marker; a scale, not a few options
-    <div role="radiogroup" aria-label={label} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${levels.length}, minmax(0, 1fr))` }}>
+    <div role="radiogroup" aria-label={label} className="grid gap-2 max-sm:grid-cols-1!" style={{ gridTemplateColumns: `repeat(${levels.length}, minmax(0, 1fr))` }}>
       {levels.map((level) => {
         const selected = value === level.value;
         return (
           <button key={level.value} type="button" role="radio" aria-checked={selected} disabled={disabled || !onChange}
             onClick={() => onChange?.(level.value)}
-            className={cn("relative rounded-control border px-3 py-2.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            className={cn("relative rounded-control border px-3 py-2.5 text-start transition-colors max-sm:flex max-sm:items-baseline max-sm:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               selected ? "border-primary bg-primary-tint text-primary-ink" : "border-transparent bg-inlay text-foreground hover:border-border",
               "disabled:cursor-default")}>
             <span className="block type-label tabular-nums">{level.value}</span>

@@ -93,7 +93,7 @@ export function HelpMenu({ collapsed, triggerRef }: { collapsed: boolean; trigge
         side="top"
         align="start"
         sideOffset={8}
-        className="grid max-h-[min(42rem,calc(100vh-6rem))] w-93 gap-1.5 overflow-auto px-4 pt-2.5 pb-3"
+        className="grid max-h-[min(42rem,calc(100vh-6rem))] w-93 max-w-[calc(100vw-1rem)] gap-1.5 overflow-auto px-4 pt-2.5 pb-3"
         aria-label={t("help")}
       >
         {open ? <HelpBody onDone={() => setOpen(false)} /> : null}

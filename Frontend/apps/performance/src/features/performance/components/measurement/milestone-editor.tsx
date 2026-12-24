@@ -275,7 +275,7 @@ function SortableMilestoneRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "flex items-center gap-2.5 rounded-control",
+        "flex items-center gap-2.5 rounded-control max-sm:flex-wrap max-sm:gap-y-1.5 max-sm:pb-2",
         isDragging && "relative z-10 bg-card shadow-overlay"
       )}
     >
@@ -292,7 +292,7 @@ function SortableMilestoneRow({
         value={row.title}
         onChange={(event) => onTitle(event.target.value)}
         placeholder={t("milestone", { value: index + 1 })}
-        className="min-w-0 flex-1"
+        className="min-w-0 flex-1 max-sm:basis-[calc(100%-2.375rem)]"
       />
       <MilestoneDueDate
         label={row.title.trim() || `milestone ${index + 1}`}
@@ -302,7 +302,7 @@ function SortableMilestoneRow({
         max={maxDate}
         onChange={onDueDate}
       />
-      <ButtonGroup className="w-28 shrink-0">
+      <ButtonGroup className="w-28 shrink-0 max-sm:w-20">
         <Input
           type="number"
           value={row.weight}
@@ -388,7 +388,7 @@ function MilestoneDueDate({
           }
           title={outside ? t("outsideTheObjectivesDates") : undefined}
           className={cn(
-            "w-36 shrink-0 justify-start gap-2 px-2.5 font-normal tabular-nums",
+            "w-36 shrink-0 justify-start gap-2 px-2.5 font-normal tabular-nums max-sm:ms-[2.375rem] max-sm:w-auto max-sm:min-w-0 max-sm:flex-1",
             !selected && "text-muted-foreground",
             outside && "border-destructive text-destructive"
           )}

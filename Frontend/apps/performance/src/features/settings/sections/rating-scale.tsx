@@ -172,7 +172,7 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
             <p className="mb-5 type-page-title italic text-muted-foreground">{t("opening")}</p>
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={move}>
               <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-                <ol className="-mx-5 flex flex-col gap-1">
+                <ol className="-mx-5 max-sm:-mx-3 flex flex-col gap-1">
                   {levels.map((item, index) => (
                     <LevelRow
                       key={ids[index] ?? index}
@@ -225,7 +225,7 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
 
 /** Row actions: shown on the row's hover, or when one is focused. */
 const ROW_ACTION =
-  "grid size-11 shrink-0 place-items-center rounded-control text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/level:opacity-100";
+  "grid size-11 shrink-0 place-items-center rounded-control text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/level:opacity-100 max-sm:opacity-100";
 
 /** One level: its number doubles as the handle to drag it up or down; add a level after it, or remove it. */
 function LevelRow({
@@ -263,7 +263,7 @@ function LevelRow({
       onClick={onPick}
       onFocus={onPick}
       className={cn(
-        "group/level flex cursor-pointer items-center gap-5 rounded-surface px-5 py-3.5 transition-colors",
+        "group/level flex cursor-pointer items-center gap-5 rounded-surface px-5 py-3.5 transition-colors max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-0 max-sm:px-3",
         on ? "bg-card" : "hover:bg-card/60",
         isDragging && "relative z-10 bg-card shadow-overlay"
       )}
@@ -302,7 +302,7 @@ function LevelRow({
               placeholder={t("namePlaceholder")}
               value={level.label}
               onChange={(event) => onChange({ label: event.target.value })}
-              className="w-full bg-transparent type-display text-foreground outline-none placeholder:text-muted-foreground/60"
+              className="w-full bg-transparent type-display max-sm:text-2xl! text-foreground outline-none placeholder:text-muted-foreground/60"
             />
             <input
               aria-label={t("levelDescription", { value: level.value })}
@@ -320,7 +320,7 @@ function LevelRow({
         )}
       </span>
       {editable ? (
-        <span className="flex shrink-0 items-center">
+        <span className={cn("flex shrink-0 items-center max-sm:basis-full max-sm:justify-end", !on && "max-sm:hidden")}>
           {canAdd ? (
             <button
               type="button"

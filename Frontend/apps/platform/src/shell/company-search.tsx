@@ -57,8 +57,13 @@ export function CompanySearch() {
   };
 
   return (
-    <div className="relative w-72">
-      <label className="flex h-9 items-center gap-2 rounded-control border border-border bg-card px-3 text-muted-foreground">
+    <div className={cn("relative w-72", open ? "max-sm:absolute max-sm:inset-x-2 max-sm:top-1.5 max-sm:z-10 max-sm:w-auto" : "max-sm:w-8")}>
+      <label
+        className={cn(
+          "flex h-9 items-center gap-2 rounded-control border border-border bg-card px-3 text-muted-foreground",
+          !open && "max-sm:relative max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:px-0"
+        )}
+      >
         <Search aria-hidden="true" className="size-4 shrink-0" />
         <input
           ref={input}
@@ -88,15 +93,18 @@ export function CompanySearch() {
               setOpen(false);
             }
           }}
-          className="w-full border-0 bg-transparent type-control text-foreground outline-none placeholder:text-muted-foreground"
+          className={cn(
+            "w-full border-0 bg-transparent type-control text-foreground outline-none placeholder:text-muted-foreground",
+            !open && "max-sm:absolute max-sm:inset-0 max-sm:opacity-0"
+          )}
         />
-        <Kbd className="shrink-0">{mac ? "⌘ K" : "Ctrl K"}</Kbd>
+        <Kbd className="shrink-0 max-sm:hidden">{mac ? "⌘ K" : "Ctrl K"}</Kbd>
       </label>
       {open && (q || matches.length > 0) ? (
         <ul
           id="company-search-list"
           role="listbox"
-          className="absolute end-0 top-11 z-50 grid w-[26rem] max-w-[calc(100vw-2rem)] gap-0.5 rounded-surface border border-border bg-popover p-1.5 shadow-lg"
+          className="absolute end-0 top-11 z-50 grid w-[26rem] max-w-[calc(100vw-1rem)] gap-0.5 rounded-surface border border-border bg-popover p-1.5 shadow-lg"
         >
           {matches.length === 0 ? (
             <li className="px-2.5 py-2 type-body-secondary text-muted-foreground">

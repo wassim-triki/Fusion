@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft } from "../icons";
+import { ChevronLeft, Menu } from "../icons";
 import { cn } from "../lib/utils";
+import { Button } from "../components/ui/button";
 import { Kbd } from "../components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../components/ui/tooltip";
 
@@ -94,6 +95,24 @@ function FoldHint({ label }: { label: string }) {
   );
 }
 
+const OPEN_MENU_EVENT = "fusion:open-menu";
+
+/** On a phone the sidebar is out of the way; this button in the top bar opens it over the page (B-871). */
+export function PhoneMenuButton() {
+  const t = useTranslations("ds.sidebar");
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={t("expand")}
+      className="-ms-1 shrink-0 text-muted-foreground sm:hidden"
+      onClick={() => window.dispatchEvent(new Event(OPEN_MENU_EVENT))}
+    >
+      <Menu aria-hidden className="size-5" />
+    </Button>
+  );
+}
+
 export interface SidebarFrameProps {
   /** What fills the square at the top: a company's logo or initial, or Fusion's own symbol. */
   mark: ReactNode;
@@ -111,7 +130,8 @@ export interface SidebarFrameProps {
 
 /**
  * Every app's sidebar frame: the graphite panel, the mark and name at the top, the fold tab and Ctrl+B, the rail
- * below 1024px, and the folded choice remembered across apps. The app brings its own rows (B-595).
+ * below 1024px, and the folded choice remembered across apps. On a phone it opens over the page from the top bar's
+ * menu button instead. The app brings its own rows (B-595).
  */
 export function SidebarFrame({ mark, markClassName, title, subtitle, label, children, foot }: SidebarFrameProps) {
   const t = useTranslations("ds.sidebar");
@@ -119,6 +139,8 @@ export function SidebarFrame({ mark, markClassName, title, subtitle, label, chil
   const [collapsed, setCollapsed] = useState(false);
   // The width animates only for a click, not when a page opens already collapsed.
   const [animate, setAnimate] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const panel = useRef<HTMLElement>(null);
 
   // Ctrl+B (⌘B) folds or opens it from anywhere but a text field, where the keys belong to the writing.
   const collapsedRef = useRef(collapsed);
@@ -138,11 +160,35 @@ export function SidebarFrame({ mark, markClassName, title, subtitle, label, chil
     // At tablet widths a full navigation column turns a record into a narrow reading pane; the rail keeps
     // every destination with a dedicated expand control.
     const query = window.matchMedia("(max-width: 1023px)");
-    if (query.matches || readCollapsed()) setCollapsed(true);
-    const handleChange = (event: MediaQueryListEvent) => setCollapsed(event.matches || readCollapsed());
+    // On a phone the menu opens over the page, always whole.
+    const phone = window.matchMedia("(max-width: 639px)");
+    const handleChange = () => {
+      setCollapsed(!phone.matches && (query.matches || readCollapsed()));
+      if (!phone.matches) setPhoneOpen(false);
+    };
+    handleChange();
     query.addEventListener("change", handleChange);
-    return () => query.removeEventListener("change", handleChange);
+    phone.addEventListener("change", handleChange);
+    return () => {
+      query.removeEventListener("change", handleChange);
+      phone.removeEventListener("change", handleChange);
+    };
   }, []);
+
+  useEffect(() => {
+    const open = () => setPhoneOpen(true);
+    window.addEventListener(OPEN_MENU_EVENT, open);
+    return () => window.removeEventListener(OPEN_MENU_EVENT, open);
+  }, []);
+  useEffect(() => {
+    if (!phoneOpen) return;
+    panel.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPhoneOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phoneOpen]);
 
   // Anyone can keep the navigation as icons (D-04); the choice follows them from page to page and app to app.
   const choose = (next: boolean) => {
@@ -161,14 +207,23 @@ export function SidebarFrame({ mark, markClassName, title, subtitle, label, chil
 
   return (
     <TooltipProvider delayDuration={300}>
+      {phoneOpen ? <div aria-hidden className="fixed inset-0 z-[60] animate-in bg-black/40 fade-in-0 sm:hidden" onClick={() => setPhoneOpen(false)} /> : null}
       <aside
+        ref={panel}
+        tabIndex={-1}
+        // Going somewhere puts the phone's menu away.
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("a")) setPhoneOpen(false);
+        }}
         data-collapsed={collapsed}
         lang={locale}
         aria-label={label}
         className={cn(
-          "graphite-panel dark relative flex h-screen shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground",
+          "graphite-panel dark relative flex h-dvh shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground outline-none",
           animate && "transition-[width] duration-200",
           collapsed ? "w-[68px]" : "w-[264px]",
+          "max-sm:fixed max-sm:inset-y-0 max-sm:start-0 max-sm:z-[60] max-sm:w-[248px]",
+          phoneOpen ? "max-sm:animate-in max-sm:slide-in-from-left-10 max-sm:fade-in-0 rtl:max-sm:slide-in-from-right-10" : "max-sm:hidden",
         )}
       >
         {/* The mark and name. Open, a tab on the sidebar's edge folds it; folded, the mark opens it (B-250). */}
@@ -209,7 +264,7 @@ export function SidebarFrame({ mark, markClassName, title, subtitle, label, chil
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    onClick={() => choose(true)}
+                    onClick={() => (phoneOpen ? setPhoneOpen(false) : choose(true))}
                     aria-label={t("collapse")}
                     aria-expanded
                     className="group/tab grid h-[30px] w-[22px] shrink-0 place-items-center rounded-s-control border border-e-0 border-border bg-inlay text-muted-foreground transition-[width,color] duration-150 hover:w-[26px] hover:text-foreground focus-visible:w-[26px] focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

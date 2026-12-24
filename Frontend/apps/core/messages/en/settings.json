@@ -532,6 +532,8 @@
     "roleSentence": "Role for new accounts changed",
     "none": "None",
     "otherSentence": "{name} changed",
+    "fieldAdded": "Added the {field} field",
+    "fieldRemoved": "Removed the {field} field",
     "roles": {
       "gave": "Gave {person} the {role} role",
       "took": "Took the {role} role from {person}",

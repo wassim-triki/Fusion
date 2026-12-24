@@ -113,12 +113,12 @@ export function ManagerReview({ record, readOnly }: { record: PerformanceReviewD
           {goals.map((item) => {
             const said = item.selfReflection?.trim();
             return (
-              <article key={item.itemId} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2.5 border-t border-border py-4 first:border-t-0">
+              <article key={item.itemId} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2.5 border-t border-border py-4 first:border-t-0 max-sm:grid-cols-[56px_minmax(0,1fr)] max-sm:gap-x-4 max-sm:[&>:nth-child(3)]:col-start-2 max-sm:[&>:nth-child(3)]:justify-self-start">
                 <GoalRing goal={item} grade={grade(item)} />
                 <GoalGlance goal={item} grade={grade(item)} title={item.title} />
                 <GradeChange item={item} readOnly={readOnly} value={form.draft.grades[item.itemId] ?? null}
                   onChange={(next) => form.change((d) => ({ ...d, grades: { ...d.grades, [item.itemId]: next } }))} />
-                {said ? <div className="col-span-2 col-start-2"><WordsBlock text={said} person={her} clamp /></div> : null}
+                {said ? <div className="col-span-2 col-start-2 max-sm:col-span-1"><WordsBlock text={said} person={her} clamp /></div> : null}
               </article>
             );
           })}

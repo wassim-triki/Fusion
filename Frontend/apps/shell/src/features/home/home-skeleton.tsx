@@ -22,7 +22,7 @@ export function HomeSkeleton({ setup = false }: { setup?: boolean }) {
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]" aria-busy aria-label={t("loadingPage")}>
       {/* The band: the company and the day, the greeting, its one line and the actions, the year; your people beside it. */}
-      <div className="grid gap-10 rounded-surface bg-card px-8 py-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:ps-11" aria-hidden="true">
+      <div className="grid gap-10 rounded-surface bg-card px-8 py-8 max-sm:px-4 max-sm:py-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:ps-11" aria-hidden="true">
         <div className="flex min-w-0 flex-col gap-8">
           <div className="flex items-center gap-3">
             <Skeleton className="size-9 rounded-detail" />

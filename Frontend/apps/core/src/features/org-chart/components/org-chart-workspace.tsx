@@ -27,7 +27,7 @@ import {
   cn,
 } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
-import { PagePermissionNotice } from "@repo/ds/shell";
+import { PagePermissionNotice, recordPanelFloating } from "@repo/ds/shell";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
 import { useOrgChart, useOrgChartBranches, useOrgChartChanges, useOrgChartSearch, useReviewProgress, type ChartHistoryWindow } from "../api/use-org-chart";
 import { changesBetween, coversDay } from "../model/org-chart-history";
@@ -70,6 +70,8 @@ import { useOrganizationSearch } from "@/features/organization/api/use-organizat
 import { useInvitationMutations } from "@/features/people/api/use-people-directory";
 
 const CHANGE_PANEL_WIDTH = 452;
+/** Its foot keeps its button clear of the round Ask Fusion button in the corner (B-847); on a phone the form takes the whole stage, above that button. */
+const CHANGE_PANEL = cn(recordPanelFloating, "max-sm:h-[calc(100%-1rem)] sm:[&_footer]:pe-[4.75rem]");
 
 /** A change open in the panel slot: who, which kind, and (from a drop) the new manager, or the change being edited. */
 type OpenChange = { id: string; kind: ChangeKind; managerKey: string | null; editing: WorkforceChangeDto | null };
@@ -89,6 +91,8 @@ type FitRequest = { mode: "fit" | "top" } | { mode: "whole"; id: string; viewer?
   | { mode: "arrive"; id: string } | { mode: "center"; id: string; preferAround?: boolean }
   | { mode: "ids"; ids: string[] } | null;
 type WorkspaceView = "company" | "focus";
+/** What a phone frames around you: your card and your manager's. */
+const nearby = (tree: Parameters<typeof parentOf>[0], id: string) => [id, parentOf(tree, id)].filter((key): key is string => Boolean(key));
 
 /** The dock's populations (D-130): picking one dims the rest and frames its people. */
 type Population = "everyone" | "joining" | "leave" | "roles" | "uninvited";
@@ -296,7 +300,9 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const linked = requested && tree.people.has(requested) ? requested : null;
   const viewerKey = tree.viewerKey && tree.people.has(tree.viewerKey) ? tree.viewerKey : null;
   const viewer = requested === null ? viewerKey : null;
-  const [chosenView, setView] = useState<WorkspaceView>("company");
+  // A phone is too small for the whole company at once: it opens on the people around you, their panel closed.
+  const [phone] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
+  const [chosenView, setView] = useState<WorkspaceView>(phone && viewer ? "focus" : "company");
   const view = viewerKey ? chosenView : "company";
   const [folded, setFolded] = useState<Set<string>>(() => new Set());
   const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set());
@@ -307,7 +313,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   // A legend filter belongs to the lens it was picked in.
   const filter = lensKey === chosenLens ? chosenFilter : null;
   const reviewByKey = useMemo(() => new Map(progress.data?.people.map((p) => [p.employeeKey, p]) ?? []), [progress.data]);
-  const [selected, setSelected] = useState<string | null>(viewer);
+  const [selected, setSelected] = useState<string | null>(phone ? null : viewer);
   // Someone a link opened on: outlined among their own people until their card is clicked.
   const [spot, setSpot] = useState<string | null>(null);
   // Whole company keeps a link or a person hidden behind "+N" among the visible faces.
@@ -316,7 +322,8 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const [animate, setAnimate] = useState(!linked && !viewer);
   const [fitRequest, setFitRequest] = useState<FitRequest>(() => {
     if (linked) return { mode: "whole", id: linked };
-    if (viewer) return { mode: "whole", id: viewer, viewer: true };
+    if (viewer && !phone) return { mode: "whole", id: viewer, viewer: true };
+    if (viewer) return { mode: "ids", ids: nearby(tree, viewer) };
     return { mode: "fit" };
   });
 
@@ -633,7 +640,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
     setView(next);
     setSpot(null);
     setLit(null);
-    relayout({ mode: next === "focus" ? "top" : "fit" });
+    relayout(phone && viewerKey && next === "focus" ? { mode: "ids", ids: nearby(tree, viewerKey) } : { mode: next === "focus" ? "top" : "fit" });
   };
   // Replay (Organization's time bar): the whole company, the camera fitting it as it grows at each step.
   useEffect(() => {
@@ -844,7 +851,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const units = useOrganizationSearch(term, today, findsUnits && term.length >= 2);
   const unitHits = findsUnits && term.length >= 2 ? (units.data ?? []).slice(0, 5) : [];
   const searchField = (
-        <div className="relative w-[320px] max-w-full">
+        <div className="relative w-[320px] max-w-full max-sm:w-full">
           <SearchMark busy={searching || units.isFetching} className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -995,7 +1002,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
         </div>
         <div ref={tipRef} className="oc-tip" hidden aria-hidden />
 
-        <div data-oc-overlay className={cn(chartBar, "top-3.5 start-3.5")}>
+        <div data-oc-overlay className={cn(chartBar, "top-3.5 start-3.5 max-sm:h-auto max-sm:max-w-[calc(100%-1.75rem)] max-sm:flex-wrap")}>
           <Segmented
             label={t("views.label")}
             value={view}
@@ -1006,7 +1013,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
               { value: "company" as const, label: t("views.company") },
             ]}
           />
-          <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+          <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border max-sm:hidden" />
           {hr && populations.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -1055,7 +1062,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
           </div>
         )}
         {legendShown ? (
-          <div data-oc-overlay role="group" aria-label={t("lens.legend")} className={cn("absolute start-3.5 z-10 flex max-w-[calc(100%-1.75rem)] flex-wrap gap-1.5", searchBelowBar ? "top-[108px]" : "top-[66px]")}>
+          <div data-oc-overlay role="group" aria-label={t("lens.legend")} className={cn("absolute start-3.5 z-10 flex max-w-[calc(100%-1.75rem)] flex-wrap gap-1.5", searchBelowBar ? "top-[108px]" : "top-[66px]", "max-sm:top-[104px]")}>
             {legend.length ? legend.map(({ key, label, color, n }) => (
               <button key={key} type="button"
                 // eslint-disable-next-line no-restricted-syntax -- a legend chip toggles its own filter
@@ -1102,7 +1109,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
           <aside
             data-oc-overlay
             aria-label={roleEdit.editing?.jobTitle ?? t("role.new")}
-            className="absolute inset-y-3 end-3 z-20 flex cursor-default flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay"
+            className={CHANGE_PANEL}
             style={{ width: CHANGE_PANEL_WIDTH }}
           >
             <OpenRolePanel
@@ -1118,7 +1125,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
           <aside
             data-oc-overlay
             aria-label={tree.people.get(change.id)?.displayName}
-            className="absolute inset-y-3 end-3 z-20 flex cursor-default flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay"
+            className={CHANGE_PANEL}
             style={{ width: CHANGE_PANEL_WIDTH }}
           >
             <ChangePanel

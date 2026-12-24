@@ -11,9 +11,9 @@ export function OpenCompanyButton() {
   const t = useTranslations("frame.nav");
   return (
     <Button size="sm" asChild>
-      <Link href={OPEN_COMPANY_HREF}>
+      <Link href={OPEN_COMPANY_HREF} aria-label={t("open")}>
         <Plus data-icon="inline-start" />
-        {t("open")}
+        <span className="max-sm:hidden">{t("open")}</span>
       </Link>
     </Button>
   );

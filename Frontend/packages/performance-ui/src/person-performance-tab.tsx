@@ -22,7 +22,7 @@ import { usePerformanceWords } from "./use-words";
 import { PerformanceStarts } from "./summary-glance";
 
 const TONE: Record<ObjectiveStatus, StateTone> = { OnTrack: "ok", AtRisk: "warn", OffTrack: "bad" };
-const LANE = "grid grid-cols-[minmax(0,220px)_minmax(0,1fr)_120px] items-center gap-6";
+const LANE = "grid grid-cols-[minmax(0,220px)_minmax(0,1fr)_120px] items-center gap-6 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-4 max-sm:gap-y-2";
 const linkClass = "type-meta text-foreground hover:underline";
 const first = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] ?? "";
 
@@ -241,6 +241,7 @@ function Lane({ goal, share, running, today }: { goal: PersonSummaryObjectiveDto
         today={today}
         updates={goal.line.map((point) => ({ recordedAt: point.at, resultingProgress: point.progress, status: null }))}
         status={goal.status}
+        className="max-sm:order-last max-sm:col-span-2"
         height={44}
         dots={false}
         ghost={!running}

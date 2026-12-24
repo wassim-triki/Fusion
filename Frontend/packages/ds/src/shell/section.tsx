@@ -39,7 +39,7 @@ export function Section({ title, meta, action, flush, as: Heading = "h2", size =
       className={cn("overflow-hidden rounded-surface bg-card", className)}
     >
       {title || action ? (
-        <div className={cn("flex min-h-7 items-center justify-between gap-3 px-surface pt-surface", flush ? "border-b border-border pb-4" : "pb-4")}>
+        <div className={cn("flex min-h-7 items-center justify-between gap-3 px-surface pt-surface max-sm:flex-wrap", flush ? "border-b border-border pb-4" : "pb-4")}>
           {title ? (
             <Heading id={headingId} className={cn("min-w-0 text-foreground", size === "card" ? "type-subsection-title" : "type-section-title")}>
               {title}

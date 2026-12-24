@@ -38,7 +38,7 @@ const SHARE: Record<FlowTone, string> = { ok: "bg-success", pr: "bg-primary", wa
 /** A titled section of a flow's steps side by side, the way the Year page draws a phase. */
 export function FlowSection({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <section className="grid gap-3.5 rounded-surface bg-card px-6 py-[22px]">
+    <section className="grid gap-3.5 rounded-surface bg-card px-6 py-[22px] max-sm:px-5">
       <div className="flex items-center">
         <h2 className="type-section-title text-foreground">{title}</h2>
         {right ? <span className="ms-auto type-body text-muted-foreground">{right}</span> : null}
@@ -56,7 +56,7 @@ export function StepFlow({ columns, total, named = false, arrows = true }: {
   arrows?: boolean;
 }) {
   return (
-    <div className="grid auto-cols-[minmax(0,1fr)] grid-flow-col">
+    <div className="grid auto-cols-[minmax(0,1fr)] grid-flow-col max-sm:grid-flow-row max-sm:grid-cols-2 max-sm:gap-y-5">
       {columns.map((column, index) => (
         <StepColumn key={column.key} column={column} total={total} first={index === 0} named={named} arrow={arrows} />
       ))}
@@ -71,7 +71,7 @@ function StepColumn({ column, total, first, named, arrow }: { column: FlowColumn
   const more = column.count - column.people.length;
   const ink = column.here ? "text-primary-ink" : ghost ? "text-muted-foreground/70" : null;
   return (
-    <div className={cn("relative grid content-start gap-3 px-[18px] pb-1 pt-0.5", !first && "shadow-[-1px_0_0_var(--border)]")}>
+    <div className={cn("relative grid content-start gap-3 px-[18px] pb-1 pt-0.5", !first && "shadow-[-1px_0_0_var(--border)]", "max-sm:pe-3 max-sm:odd:ps-0 max-sm:odd:shadow-none max-sm:odd:[&>svg]:hidden")}>
       {!first && arrow ? (
         <span aria-hidden className="absolute -start-[5px] top-3.5 size-2 rotate-45 border-e-[1.5px] border-t-[1.5px] border-muted-foreground bg-card opacity-80 rtl:-rotate-[135deg]" />
       ) : null}

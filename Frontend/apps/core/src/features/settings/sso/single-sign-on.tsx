@@ -57,9 +57,9 @@ function problemCode(error: unknown): string | null {
 /** A row of the block: what it is, its state, and its actions (the explorer's three columns). */
 function Row({ label, children, actions, top }: { label: ReactNode; children?: ReactNode; actions?: ReactNode; top?: boolean }) {
   return (
-    <div className={cn("grid grid-cols-[200px_minmax(0,1fr)_auto] gap-6 px-5 py-3.5", top ? "items-start" : "items-center")}>
-      <div className="type-label font-semibold text-foreground">{label}</div>
-      <div className="grid min-w-0 gap-1">{children}</div>
+    <div className={cn("grid grid-cols-[200px_minmax(0,1fr)_auto] gap-6 px-5 py-3.5 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-4 max-sm:gap-y-1.5 max-sm:px-4", top ? "items-start" : "items-center")}>
+      <div className={cn("type-label font-semibold text-foreground", children && "max-sm:col-span-2")}>{label}</div>
+      <div className={cn("grid min-w-0 gap-1", !children && "max-sm:hidden")}>{children}</div>
       <div className="flex items-center justify-end gap-2">{actions}</div>
     </div>
   );
@@ -69,7 +69,7 @@ function Row({ label, children, actions, top }: { label: ReactNode; children?: R
 function CopyValue({ say, label, value }: { say: Say; label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-3">
+    <div className="grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-3 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-1 max-sm:[&>span:first-child]:col-span-2">
       <span className="type-meta text-muted-foreground">{label}</span>
       <Input readOnly aria-label={label} value={value} className="h-8 font-mono text-[0.8125rem]" />
       <Button

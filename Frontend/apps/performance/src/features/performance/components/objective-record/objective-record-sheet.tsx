@@ -119,7 +119,7 @@ function RecordLoading() {
           <div className="flex items-center gap-3"><Skeleton className="size-11 rounded-control" /><div className="grid gap-1.5"><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-20" /></div></div>
           <div className="grid grid-cols-2 gap-3"><Skeleton className="h-16 rounded-surface" /><Skeleton className="h-16 rounded-surface" /></div>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_11rem] gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_11rem] gap-3 max-sm:grid-cols-1">
           <div className="grid gap-4 rounded-surface bg-popover p-4 dark:bg-card">
             <div className="flex items-center gap-3"><Skeleton className="size-11 rounded-control" /><div className="grid gap-1.5"><Skeleton className="h-4 w-24" /><Skeleton className="h-3 w-16" /></div></div>
             <Skeleton className="h-2 w-full rounded-full" />

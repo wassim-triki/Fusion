@@ -83,16 +83,9 @@ function OpenForm({
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const companies = useCompanies();
   const catalogue = useProvisionableModules();
-  const known = companies.data ?? [];
 
   const name = draft.name.trim();
   const first = splitName(draft.admin).first;
-  const found = validate(draft, known);
-  const errors: OpenErrors = { ...refused };
-  for (const field of Object.keys(touched) as (keyof OpenErrors)[])
-    if (found[field]) errors[field] = found[field];
-  const taken = isTaken(name, known);
-
   const provision = useProvisionTenant(onOpened, (error) => {
     const field = FIELD_OF[failureCode(error) ?? ""];
     if (field) {
@@ -103,6 +96,15 @@ function OpenForm({
     }
     toast.error(t("failed", { name }));
   });
+
+  // Opening or opened: the list already holds this very company, so its name isn't checked against it (B-858).
+  const opening = provision.isLoading || Boolean(provision.data);
+  const known = opening ? [] : companies.data ?? [];
+  const found = validate(draft, known);
+  const errors: OpenErrors = { ...refused };
+  for (const field of Object.keys(touched) as (keyof OpenErrors)[])
+    if (found[field]) errors[field] = found[field];
+  const taken = isTaken(name, known);
 
   const offered = MODULES.filter((module) =>
     catalogue.data?.some((entry) => entry.module === module.module)
@@ -122,7 +124,7 @@ function OpenForm({
   }
 
   function submit() {
-    if (provision.isLoading) return;
+    if (opening) return;
     const problems = validate(draft, known);
     setTouched({ name: true, admin: true, email: true });
     if (Object.keys(problems).length > 0 || !catalogue.data) return;
@@ -150,9 +152,9 @@ function OpenForm({
     ) : null;
 
   return (
-    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14">
+    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14 max-sm:grid-cols-1 max-sm:px-4 max-sm:pt-5">
       <h1 className="type-page-title">{t("title")}</h1>
-      <div className="grid grid-cols-[560px_minmax(0,1fr)] items-start gap-8">
+      <div className="grid grid-cols-[560px_minmax(0,1fr)] items-start gap-8 max-sm:grid-cols-1">
         <form
           noValidate
           className="grid rounded-surface bg-card"
@@ -214,7 +216,7 @@ function OpenForm({
                 })}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 max-sm:grid-cols-1">
               {offered.map((module) => {
                 const fixed = mandatory(module.module);
                 const on = fixed || draft.modules.includes(module.module);
@@ -266,7 +268,7 @@ function OpenForm({
 
           <Group>
             <span className="type-control-strong">{t("admin")}</span>
-            <div className="grid grid-cols-[1fr_1.4fr] gap-2.5">
+            <div className="grid grid-cols-[1fr_1.4fr] gap-2.5 max-sm:grid-cols-1">
               <Input
                 aria-label={t("adminName")}
                 placeholder={t("adminName")}
@@ -298,12 +300,12 @@ function OpenForm({
             {problem("email")}
           </Group>
 
-          <div className="flex items-center gap-3 border-t border-border px-6 py-[18px]">
+          <div className="flex items-center gap-3 border-t border-border px-surface py-[18px] max-sm:flex-wrap">
             <AsyncButton
               type="submit"
-              pending={provision.isLoading} disabled={taken || !catalogue.data}
+              pending={opening} disabled={taken || !catalogue.data}
             >
-              {provision.isLoading
+              {opening
                 ? t("opening", { name })
                 : name && first
                   ? t("open", { name, first })
@@ -320,7 +322,7 @@ function OpenForm({
 
 function Group({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-3 border-t border-border px-6 py-5 first:border-t-0">
+    <div className="grid gap-3 border-t border-border px-surface py-5 first:border-t-0 max-sm:grid-cols-1">
       {children}
     </div>
   );
@@ -329,9 +331,9 @@ function Group({ children }: { children: ReactNode }) {
 /** The route's pending shape: the form's groups on the left, the preview on the right. */
 export function OpenSkeleton() {
   return (
-    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14">
+    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14 max-sm:grid-cols-1 max-sm:px-4 max-sm:pt-5">
       <Skeleton className="h-10 w-64" />
-      <div className="grid grid-cols-[560px_minmax(0,1fr)] items-start gap-8">
+      <div className="grid grid-cols-[560px_minmax(0,1fr)] items-start gap-8 max-sm:grid-cols-1">
         <div className="grid rounded-surface bg-card">
           <Group>
             <Skeleton className="h-4 w-28" />
@@ -339,7 +341,7 @@ export function OpenSkeleton() {
           </Group>
           <Group>
             <Skeleton className="h-4 w-24" />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 max-sm:grid-cols-1">
               {[0, 1, 2, 3, 4, 5].map((tile) => (
                 <Skeleton key={tile} className="h-[60px] rounded-control" />
               ))}
@@ -347,12 +349,12 @@ export function OpenSkeleton() {
           </Group>
           <Group>
             <Skeleton className="h-4 w-36" />
-            <div className="grid grid-cols-[1fr_1.4fr] gap-2.5">
+            <div className="grid grid-cols-[1fr_1.4fr] gap-2.5 max-sm:grid-cols-1">
               <Skeleton className="h-10 rounded-control" />
               <Skeleton className="h-10 rounded-control" />
             </div>
           </Group>
-          <div className="flex items-center gap-3 border-t border-border px-6 py-[18px]">
+          <div className="flex items-center gap-3 border-t border-border px-surface py-[18px] max-sm:flex-wrap">
             <Skeleton className="h-10 w-48 rounded-control" />
           </div>
         </div>

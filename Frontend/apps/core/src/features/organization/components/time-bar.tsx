@@ -42,7 +42,7 @@ export function TimePill({
   return (
     // Centred between the zoom control and an open panel; the track gives way when room is short.
     <div
-      className="pointer-events-none absolute bottom-3.5 z-10 flex justify-center transition-[inset-inline-end] duration-(--duration-reveal) ease-emphasized"
+      className="pointer-events-none absolute bottom-3.5 z-10 flex max-sm:inset-x-3.5! max-sm:bottom-16 justify-center transition-[inset-inline-end] duration-(--duration-reveal) ease-emphasized"
       style={{ insetInlineStart: ZOOM_ROOM, insetInlineEnd: Math.max(ZOOM_ROOM, panelWidth + 26) }}
     >
       <div
@@ -60,7 +60,7 @@ export function TimePill({
         >
           {replaying ? <Square /> : <Play />}
         </button>
-        <span className="type-meta tabular-nums text-muted-foreground">{span.lo.slice(0, 4)}</span>
+        <span className="type-meta tabular-nums text-muted-foreground max-sm:hidden">{span.lo.slice(0, 4)}</span>
         <div className="relative h-5 w-[190px] min-w-20">
           <span aria-hidden className="absolute inset-x-0 top-2 h-1 rounded-full bg-inlay" />
           <span aria-hidden className={cn("absolute inset-s-0 top-2 h-1 rounded-full bg-primary/60", !dragging && "transition-[width] duration-300")} style={{ width: pct(Math.min(at, now)) }} />
@@ -98,7 +98,7 @@ export function TimePill({
             style={{ insetInlineStart: pct(at) }}
           />
         </div>
-        <span className="type-meta tabular-nums text-muted-foreground">{span.hi.slice(0, 4)}</span>
+        <span className="type-meta tabular-nums text-muted-foreground max-sm:hidden">{span.hi.slice(0, 4)}</span>
         <span className="type-label font-semibold whitespace-nowrap" aria-live="polite">
           {date === span.today ? t("todayOn", { date: shown }) : shown}
         </span>
@@ -180,8 +180,8 @@ export function TimeBar({
         ))}
         <span aria-hidden className="absolute top-1 h-[22px] w-0.5 -translate-x-1/2 rounded-full bg-foreground rtl:translate-x-1/2" style={{ insetInlineStart: pct(now) }} />
         <span aria-hidden className="absolute inset-x-0 top-7 text-[11px] text-muted-foreground">
-          {timeTicks(span).map((day) => (
-            <span key={day} className="absolute -translate-x-1/2 tabular-nums rtl:translate-x-1/2" style={{ insetInlineStart: pct(toFraction(span, day)) }}>
+          {timeTicks(span).map((day, i) => (
+            <span key={day} className={cn("absolute -translate-x-1/2 tabular-nums rtl:translate-x-1/2", i % 3 !== 0 && "max-sm:hidden")} style={{ insetInlineStart: pct(toFraction(span, day)) }}>
               {day.endsWith("-01-01") ? day.slice(0, 4) : format.parts(day, { month: "short" })}
             </span>
           ))}

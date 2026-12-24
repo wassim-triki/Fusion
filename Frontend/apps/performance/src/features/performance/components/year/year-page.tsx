@@ -126,7 +126,7 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
   return (
     <PageContainer>
       <div className="grid max-w-[1120px] gap-[22px]">
-        <div className="flex items-end gap-4 pt-2">
+        <div className="flex items-end gap-4 pt-2 max-sm:flex-wrap">
           <div className="grid gap-1">
             <span className="flex items-center gap-1.5">
               <h1 className="type-display text-foreground">{year.name}</h1>
@@ -135,7 +135,7 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
             <span className="type-body text-muted-foreground">{t("dates", { start: longDay(year.startDate), end: longDay(year.endDate) })}</span>
           </div>
           {/* A round coming up opens from its own card ("Open it today"), not from the header. */}
-          <div className="ms-auto flex items-center gap-2.5">
+          <div className="ms-auto flex items-center gap-2.5 max-sm:ms-0 max-sm:flex-wrap">
             {year.scope === "Company" ? <RoundActions cycleId={year.cycleId} yearName={year.name} /> : null}
             {move && !moving && !settling && !(move.kind === "launchRound" && move.canMove && move.opensOn) ? (
               <Button variant="outline" onClick={() => void openPreview()}>
@@ -286,16 +286,16 @@ function CompanyGoalsList({ goals, pace = false }: { goals: YearCompanyGoalDto[]
         <Link href="/goals?tab=company" className="type-control-strong text-primary-ink hover:underline">{t("companyGoals.open")}</Link>
       </div>
       {goals.map((goal) => pace ? (
-        <div key={goal.id} className="flex items-center gap-3 border-t border-border py-2.5">
+        <div key={goal.id} className="flex items-center gap-3 border-t border-border py-2.5 max-sm:flex-wrap">
           {goal.ownerName ? <PersonInitials name={goal.ownerName} id={goal.ownerEmployeeId} size="sm" /> : <Target aria-hidden className="size-[17px] shrink-0 text-muted-foreground" />}
-          <span className="type-narrative min-w-0 grow truncate text-foreground">{goal.title}</span>
+          <span className="type-narrative min-w-0 grow truncate text-foreground max-sm:flex-1 max-sm:whitespace-normal">{goal.title}</span>
           <AgainstPace progress={goal.progress ?? null} pace={goal.pace ?? 0} />
-          <span className="w-[120px] shrink-0 text-end type-control-strong text-foreground">{t("companyGoals.teams", { count: goal.teams })}</span>
+          <span className="w-[120px] shrink-0 text-end type-control-strong text-foreground max-sm:hidden">{t("companyGoals.teams", { count: goal.teams })}</span>
         </div>
       ) : (
-        <div key={goal.id} className="grid grid-cols-[minmax(0,1fr)_200px_minmax(0,280px)] items-center gap-5 border-t border-border py-3">
+        <div key={goal.id} className="grid grid-cols-[minmax(0,1fr)_200px_minmax(0,280px)] items-center gap-5 border-t border-border py-3 max-sm:grid-cols-1 max-sm:gap-2.5">
           <div className="grid min-w-0 gap-0.5">
-            <span className="type-narrative truncate text-foreground">{goal.title}</span>
+            <span className="type-narrative truncate text-foreground max-sm:whitespace-normal">{goal.title}</span>
             <span className="type-control-strong truncate text-foreground/75">{goal.measure}</span>
           </div>
           <span className="flex min-w-0 items-center gap-2">
@@ -330,7 +330,7 @@ function TeamsUnder({ names, count }: { names: string[]; count: number }) {
 function AgainstPace({ progress, pace }: { progress: number | null; pace: number }) {
   const t = useTranslations("year.NextStep");
   return (
-    <div className="grid w-[300px] shrink-0 gap-1.5">
+    <div className="grid w-[300px] shrink-0 gap-1.5 max-sm:w-full">
       <div className={cn("relative h-2 rounded-full", TRACK)}>
         <i className="absolute inset-y-0 start-0 block rounded-full bg-primary" style={{ width: `${Math.min(100, progress ?? 0)}%` }} />
         <b className="absolute -inset-y-1 w-0.5 rounded-full bg-foreground/55" style={{ insetInlineStart: `${pace}%` }} />
@@ -348,7 +348,7 @@ const shortDay = (iso: string, locale: string) => dateFormatter({ day: "numeric"
 /** What's left of the running year once reviews are about to open: a line per ask with its nudge, then the goals by state. */
 function StillRunning({ asks, goals }: { asks: NextColumn[]; goals: YearGoalStatesDto | null }) {
   return (
-    <section className="grid gap-6 rounded-surface bg-card px-[34px] py-[26px] empty:hidden">
+    <section className="grid gap-6 rounded-surface bg-card px-[34px] py-[26px] empty:hidden max-sm:px-5 max-sm:py-5">
       {goals ? <GoalsState states={goals} /> : null}
       {asks.length ? (
         <ul className="-mb-3 grid divide-y divide-border border-t border-border">
@@ -401,11 +401,13 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
   const count = (p: CyclePhase, ...standings: YearStanding[]) =>
     step(p).groups.filter((g) => standings.includes(g.standing)).reduce((sum, g) => sum + g.count, 0);
   const inDays = (iso: string) => Math.max(0, daysBetween(year.today, iso));
+  /** A due date with how far it is, or how late. */
+  const due = (iso: string) => ({ day: day(iso, locale), days: inDays(iso), late: Math.max(0, daysBetween(iso, year.today)) });
   const planningEnd = step("Planning").end;
   const reviewStart = step("Review").start;
   const resultsStart = step("ResultsOut").start;
   const upcoming =
-    phase === "Planning" ? t("plansDue", { day: day(planningEnd, locale), days: inDays(planningEnd) })
+    phase === "Planning" ? t("plansDue", due(planningEnd))
       : phase === "Execution" ? t("reviewsOpen", { day: day(reviewStart, locale) })
         : phase === "Review" ? t("resultsFrom", { day: day(resultsStart, locale) })
           : t("yearEnds", { name: year.name, day: day(year.endDate, locale) });
@@ -571,7 +573,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
         const selfOut = review.total - review.selfIn;
         const selfLate = review.selfDue && review.selfDue < year.today ? daysBetween(review.selfDue, year.today) : 0;
         return {
-          eyebrow: t("reviewsDue", { day: day(review.managerDue, locale), count: inDays(review.managerDue) }),
+          eyebrow: t("reviewsDue", due(review.managerDue)),
           headline: t.rich("reviewsStillWith", { reviews: unwritten, managers: withManagers.length, em }),
           action: nudgeable.length > 0 ? (
             <AsyncButton className={BIG} title={t("reminder.reviews")} pending={commands.nudge.isLoading} onClick={() => void nudgeReviewers(nudgeable)}>
@@ -669,7 +671,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
       const notStarted = count("Planning", "notStarted");
       const waiting = count("Planning", "submitted");
       const teams = goals?.teamsWithoutGoal ?? [];
-      const due = goals?.teamGoalsDueOn ?? null;
+      const goalsDue = goals?.teamGoalsDueOn ?? null;
       const heads = teams.filter((u) => u.headName).map((u) => ({ name: u.headName!, employeeId: u.headEmployeeId }));
       const submitted = step("Planning").groups.filter((g) => g.standing === "submitted").flatMap((g) => g.people);
       const managers = [...new Map(submitted.filter((p) => p.managerName).map((p) => [p.managerName!, { name: p.managerName! }])).values()];
@@ -682,7 +684,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
       const writing = col("writing");
       const asks = cols(
         teams.length ? { key: "teams", number: teams.length, label: t("teamsNoGoal", { count: teams.length }), here: lead === "teams",
-          when: due ? (year.today > due ? t("dueLate", { day: day(due, locale), count: daysBetween(due, year.today) }) : t("dueOn", { day: day(due, locale) })) : undefined,
+          when: goalsDue ? (year.today > goalsDue ? t("dueLate", { day: day(goalsDue, locale), count: daysBetween(goalsDue, year.today) }) : t("dueOn", { day: day(goalsDue, locale) })) : undefined,
           faces: heads, count: heads.length, action: lead === "teams" ? undefined : nudgeTeams("sm") } : null,
         notForward ? { key: "writing", number: notForward, label: t("stillWriting", { count: notForward }), here: lead === "writing",
           when: notStarted ? t("notStartedYet", { count: notStarted }) : undefined,
@@ -714,7 +716,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
         </div>
       );
       if (lead === "teams")
-        return { eyebrow: t("yourNextStep"), when: due ? t("teamGoalsDue", { day: day(due, locale), days: inDays(due) }) : upcoming,
+        return { eyebrow: t("yourNextStep"), when: goalsDue ? t("teamGoalsDue", due(goalsDue)) : upcoming,
           headline: t.rich("teamsWithoutGoal", { count: teams.length, em }), action: nudgeTeams(),
           sub: heads.length ? <AvatarStack names={heads.map((h) => h.name)} ids={heads.map((h) => h.employeeId)} size="md" max={14} /> : undefined,
           body: list };

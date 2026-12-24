@@ -162,8 +162,8 @@ function SetUp({ setup, step, setStep, onLaunching }: {
   return (
     <PageContainer>
       <div data-tour-controls={step === "when" ? "" : undefined}
-        className={cn("mx-auto grid w-full gap-[18px]", step === "who" ? "max-w-[1680px]" : "max-w-[1200px]")}>
-        <div className={cn("flex gap-3", step !== "when" ? "items-end" : "items-center")}>
+        className={cn("mx-auto grid w-full gap-[18px] max-sm:grid-cols-[minmax(0,1fr)]", step === "who" ? "max-w-[1680px]" : "max-w-[1200px]")}>
+        <div className={cn("flex gap-3 max-sm:flex-wrap max-sm:justify-end [&>:first-child]:max-sm:w-full", step !== "when" ? "items-end" : "items-center")}>
           {step !== "when" ? (
             <div className="grid gap-0.5">
               <span className="type-control-strong text-foreground/70">

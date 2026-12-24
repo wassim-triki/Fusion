@@ -14,9 +14,9 @@ import { Button } from "../components/ui/button";
 
 export const RECORD_PANEL_WIDTH = 480;
 
-/** The frame floating over a stage (the org chart), a step in from its edge. */
+/** The frame floating over a stage (the org chart), a step in from its edge; on a phone, along the bottom. */
 export const recordPanelFloating =
-  "absolute inset-y-3 end-3 z-20 flex h-auto max-w-[calc(100%-1.5rem)] cursor-default flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay";
+  "absolute inset-y-3 end-3 z-20 flex h-auto max-w-[calc(100%-1.5rem)] cursor-default flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay max-sm:inset-x-2 max-sm:top-auto max-sm:bottom-2 max-sm:h-[64%] max-sm:w-auto! max-sm:max-w-none";
 
 /** The panel's own element; spread a host's frame (`recordPanelFloating`) through `className`. */
 export function RecordPanel({ className, children, ...rest }: ComponentProps<"aside">) {
@@ -49,7 +49,7 @@ export function RecordPanelHeader({
       <div className="min-w-0 flex-1">
         {eyebrow ? <p className="type-meta text-muted-foreground">{eyebrow}</p> : null}
         {/* The drawer's title in the editorial face, as drawn for the change drawer (B-640). */}
-        <h2 className="truncate font-editorial text-xl leading-snug text-foreground">{title}</h2>
+        <h2 className="truncate font-editorial text-xl leading-snug text-foreground max-sm:whitespace-normal">{title}</h2>
         {meta ? <div className="truncate type-meta text-muted-foreground">{meta}</div> : null}
       </div>
       {onClose ? (

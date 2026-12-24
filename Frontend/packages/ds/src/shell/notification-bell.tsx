@@ -596,6 +596,7 @@ export function NotificationBell({
           lang={locale}
           align="end"
           sideOffset={8}
+          collisionPadding={16}
           className="grid max-h-[min(38rem,80vh)] w-[27rem] max-w-[calc(100vw-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0"
         >
           <div className="flex items-center gap-1.5 ps-5 pe-3 pt-3.5 pb-2">

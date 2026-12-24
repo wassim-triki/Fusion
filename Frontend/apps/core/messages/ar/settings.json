@@ -532,6 +532,8 @@
     "roleSentence": "تغيّر دور الحسابات الجديدة",
     "none": "لا شيء",
     "otherSentence": "تغيّر {name}",
+    "fieldAdded": "أُضيف الحقل {field}",
+    "fieldRemoved": "أُزيل الحقل {field}",
     "roles": {
       "gave": "منح {person} دور {role}",
       "took": "سحب دور {role} من {person}",

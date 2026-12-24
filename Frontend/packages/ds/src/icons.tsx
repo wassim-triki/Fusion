@@ -103,6 +103,7 @@ import {
   HierarchyIcon,
   HierarchySquare01Icon,
   Home01Icon,
+  Menu01Icon,
   HourglassIcon,
   Idea01Icon,
   Image01Icon,
@@ -287,6 +288,7 @@ export const Home = icon(Home01Icon, "Home");
 export const LayoutDashboard = icon(DashboardSquare01Icon, "LayoutDashboard");
 export const Blocks = icon(DashboardSquare02Icon, "Blocks");
 export const LayoutGrid = icon(GridViewIcon, "LayoutGrid");
+export const Menu = icon(Menu01Icon, "Menu");
 export const PanelLeftIcon = icon(SidebarLeftIcon, "PanelLeftIcon");
 export const Compass = icon(CompassIcon, "Compass");
 export const LogIn = icon(Login01Icon, "LogIn");

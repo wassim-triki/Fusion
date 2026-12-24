@@ -46,20 +46,20 @@ export function Passport({
 
   return (
     <section
-      className="relative overflow-hidden rounded-surface px-9 pt-8 pb-8"
+      className="relative overflow-hidden rounded-surface px-9 pt-8 pb-8 max-sm:px-4 max-sm:py-5"
       style={{ background: `color-mix(in oklab, ${colour} 22%, var(--card))` }}
     >
       <i aria-hidden className="absolute -end-24 -top-28 size-80 rounded-full opacity-30" style={{ background: colour }} />
       <i aria-hidden className="absolute end-56 -bottom-36 size-64 rounded-full opacity-15" style={{ background: colour }} />
-      <div className="relative flex items-center gap-6">
-        <CompanyTile company={company} size="lg" className="size-24 rounded-surface shadow-lg" />
-        <div className="grid min-w-0 flex-1 gap-1.5">
+      <div className="relative flex items-center gap-6 max-sm:flex-wrap max-sm:gap-4">
+        <CompanyTile company={company} size="lg" className="size-24 rounded-surface shadow-lg max-sm:size-14 max-sm:rounded-control" />
+        <div className="grid min-w-0 flex-1 gap-1.5 max-sm:order-3 max-sm:basis-full">
           <span className="type-body-secondary text-muted-foreground">
             {company.activatedAt
               ? th("activatedOn", { date: day(company.activatedAt) })
               : th("openedOn", { date: day(company.openedAt) })}
           </span>
-          <h1 className="type-display truncate">
+          <h1 className="type-display truncate max-sm:whitespace-normal">
             {company.activatedAt && first
               ? th("inHands", { name: company.name, first })
               : th("isOpen", { name: company.name })}
@@ -95,9 +95,9 @@ export function Passport({
             ) : null}
           </div>
         </div>
-        {actions ? <div className="flex gap-2 self-start">{actions}</div> : null}
+        {actions ? <div className="flex gap-2 self-start max-sm:ms-auto">{actions}</div> : null}
       </div>
-      <ol className="relative mt-7 flex flex-wrap gap-4">
+      <ol className="relative mt-7 flex flex-wrap gap-4 max-sm:justify-center">
         {stamps.map((stamp, index) => (
           <li key={stamp.key} style={{ "--r": tilt[index] } as CSSProperties}
             className={cn("grid h-24 w-[8.5rem] rotate-[var(--r)] place-items-center rounded-control border-[2.5px] p-2 text-center font-mono uppercase tracking-[0.04em]",

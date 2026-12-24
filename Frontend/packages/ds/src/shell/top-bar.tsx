@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
+import { PhoneMenuButton } from "./sidebar-frame";
 
 export interface TopBarProps {
   /** Left side — typically the module breadcrumb. Stays at the left, unchanged. */
@@ -15,8 +16,11 @@ export interface TopBarProps {
  */
 export function TopBar({ left, children, className }: TopBarProps) {
   return (
-    <div className={cn("flex h-12 items-center justify-between gap-3 px-6", className)}>
-      <div className="flex min-w-0 items-center">{left}</div>
+    <div className={cn("flex h-12 items-center justify-between gap-3 px-6 max-sm:gap-1.5 max-sm:px-3", className)}>
+      <div className="flex min-w-0 items-center gap-1">
+        <PhoneMenuButton />
+        {left}
+      </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
   );

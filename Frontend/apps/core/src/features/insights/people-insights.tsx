@@ -292,7 +292,7 @@ function HeadcountLine({ py, hue, onOpen }: { py: PeopleYear; hue: (p: FrontPers
   const ticks = niceTicks(yMin, yMax);
   const months = Array.from({ length: 12 }, (_, m) => `${py.year}-${String(m + 1).padStart(2, "0")}-15`);
   return (
-    <div ref={box} className="relative" style={{ aspectRatio: `${W} / ${H}` }}>
+    <div ref={box} className="relative max-sm:ms-7 max-sm:me-4 max-sm:h-60 max-sm:aspect-auto!" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" role="img" aria-label={t("headcountLabel", { count: py.here.length })}>
         <defs>
           <linearGradient id="people-fill" x1="0" x2="0" y1="0" y2="1">
@@ -305,10 +305,10 @@ function HeadcountLine({ py, hue, onOpen }: { py: PeopleYear; hue: (p: FrontPers
         <path d={d} fill="none" stroke="var(--primary)" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
       {ticks.map((v) => (
-        <span key={v} className="absolute -translate-y-1/2 type-meta font-medium tabular-nums" style={{ insetInlineStart: 0, top: `${(y(v) / H) * 100}%` }}>{v}</span>
+        <span key={v} className="absolute -translate-y-1/2 type-meta font-medium tabular-nums max-sm:-ms-7" style={{ insetInlineStart: 0, top: `${(y(v) / H) * 100}%` }}>{v}</span>
       ))}
-      {months.map((m) => (
-        <span key={m} className="absolute -translate-x-1/2 type-meta font-medium" style={{ left: `${(x(m) / W) * 100}%`, top: `${((bot + 22) / H) * 100}%` }}>
+      {months.map((m, i) => (
+        <span key={m} className={cn("absolute -translate-x-1/2 type-meta font-medium", i % 3 !== 0 && "max-sm:hidden")} style={{ left: `${(x(m) / W) * 100}%`, top: `${((bot + 22) / H) * 100}%` }}>
           {format.parts(`${m}T12:00:00Z`, { month: "short", timeZone: "UTC" })}
         </span>
       ))}
@@ -355,7 +355,7 @@ function FlowsByGroup({ py, group, day, onOpen }: { py: PeopleYear; group: (p: F
   return (
     <InsightCard title={t("flowsTitle")}>
       <div ref={box} className="relative">
-        <div className="grid items-center gap-3 px-2 pb-2 type-label font-semibold" style={{ gridTemplateColumns: cols }}>
+        <div className="grid items-center gap-3 px-2 pb-2 type-label font-semibold max-sm:grid-cols-[84px_minmax(0,1fr)_2px_minmax(0,1fr)_28px]! max-sm:gap-2" style={{ gridTemplateColumns: cols }}>
           <span />
           <span className="text-end">{t("left")}</span>
           <span />
@@ -365,7 +365,7 @@ function FlowsByGroup({ py, group, day, onOpen }: { py: PeopleYear; group: (p: F
         {rows.map((r) => {
           const net = r.joined.length - r.left.length;
           return (
-            <div key={r.g} className="grid items-center gap-3 rounded-control px-2 py-2 hover:bg-inlay" style={{ gridTemplateColumns: cols }}>
+            <div key={r.g} className="grid items-center gap-3 rounded-control px-2 py-2 hover:bg-inlay max-sm:grid-cols-[84px_minmax(0,1fr)_2px_minmax(0,1fr)_28px]! max-sm:gap-2" style={{ gridTemplateColumns: cols }}>
               <button type="button" onClick={() => onOpen(r.g, [...r.joined, ...r.left].map((x) => x.person))} className="truncate text-start type-label font-semibold hover:underline">{r.g}</button>
               <span className="flex flex-wrap justify-end gap-1.5">
                 {r.left.map((l) => (
@@ -456,10 +456,10 @@ function Mosaic({ py, flat, onOpen }: { py: PeopleYear; flat: boolean; onOpen: (
   if (columns.length < 2 && !columns[0]?.departments.length) return null;
   return (
     <InsightCard title={t("mosaicTitle")}>
-      <div className="flex h-[26rem] gap-2">
+      <div className="flex h-[26rem] gap-2 max-sm:h-auto max-sm:flex-col max-sm:gap-4">
         {columns.map((c) => (
-          <div key={c.g} className="flex min-w-0 flex-col gap-2" style={{ flex: c.people.length }}>
-            <button type="button" onClick={() => onOpen(c.g, c.people)} className="flex items-start justify-between gap-2 px-1 text-start type-label font-semibold">
+          <div key={c.g} className="flex min-w-0 flex-col gap-2 max-sm:grid max-sm:flex-none! max-sm:grid-cols-2" style={{ flex: c.people.length }}>
+            <button type="button" onClick={() => onOpen(c.g, c.people)} className="flex items-start justify-between gap-2 px-1 text-start type-label font-semibold max-sm:col-span-2">
               <span style={{ color: c.hue }} className="hover:underline">{c.g}</span>
               <span className="tabular-nums">{c.people.length}</span>
             </button>
@@ -468,7 +468,7 @@ function Mosaic({ py, flat, onOpen }: { py: PeopleYear; flat: boolean; onOpen: (
                 key={d.name}
                 type="button"
                 onClick={() => onOpen(d.name, d.people)}
-                className="flex min-h-0 flex-col justify-between overflow-hidden rounded-control px-3 py-2 text-start outline-none transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-0 max-sm:min-h-20 flex-col justify-between overflow-hidden rounded-control px-3 py-2 text-start outline-none transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
                 style={{ flex: d.people.length, background: `color-mix(in oklab, ${c.hue} 17%, var(--inlay))` } as CSSProperties}
               >
                 <span className="line-clamp-2 type-label font-semibold">{d.name}</span>
@@ -506,7 +506,8 @@ function TimeHere({ py, group, onOpen }: { py: PeopleYear; group: (p: FrontPerso
   const sorted = dated.slice().sort((a, b) => a.years - b.years);
   const median = sorted[Math.floor(sorted.length / 2)]!.years;
   const maxYears = Math.max(1, Math.ceil(sorted.at(-1)!.years));
-  const cols = 56, size = 13, gap = 3, step = size + gap;
+  const narrow = width > 0 && width < 480;
+  const cols = narrow ? 18 : 56, size = 13, gap = 3, step = size + gap;
   const pitch = width ? width / cols : 0;
   const order = (p: FrontPerson) => { const g = group(p); return g ? py.groups.indexOf(g) : py.groups.length; };
   const bins = new Map<number, number>();
@@ -522,7 +523,8 @@ function TimeHere({ py, group, onOpen }: { py: PeopleYear; group: (p: FrontPerso
   const tallest = Math.max(...bins.values());
   const base = tallest * step;
   const xAt = (years: number) => (years / maxYears) * cols * pitch;
-  const tickYears = [0, 1, 2, ...Array.from({ length: maxYears }, (_, i) => i + 1).filter((y) => y > 2 && y % (maxYears > 10 ? 4 : 2) === 0)].filter((y) => y < maxYears);
+  const every = Math.ceil(maxYears / 3);
+  const tickYears = narrow ? [0, every, every * 2].filter((y) => y < maxYears) : [0, 1, 2, ...Array.from({ length: maxYears }, (_, i) => i + 1).filter((y) => y > 2 && y % (maxYears > 10 ? 4 : 2) === 0)].filter((y) => y < maxYears);
   const medianYears = Math.floor(median), medianMonths = Math.round((median - medianYears) * 12);
   return (
     <InsightCard title={t("timeAtCompany")} aside={t("median", { years: medianYears, months: medianMonths })}>

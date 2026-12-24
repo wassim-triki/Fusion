@@ -173,7 +173,7 @@ function Row({
   const t = useTranslations("year.ManagersBehind");
   const notYet = Math.max(0, manager.people - manager.written - manager.late);
   return (
-    <div className="grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)_8rem_4.5rem_6.5rem] items-center gap-5 border-t border-border px-[26px] py-3">
+    <div className="grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)_8rem_4.5rem_6.5rem] items-center gap-5 border-t border-border px-[26px] py-3 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2.5 max-sm:px-5">
       <span className="flex min-w-0 items-center gap-3">
         <PersonInitials name={manager.name} id={manager.employeeId} size="md" />
         <span className="grid min-w-0">
@@ -188,7 +188,7 @@ function Row({
         </span>
       </span>
       <div
-        className="flex h-2 gap-1"
+        className="flex h-2 gap-1 max-sm:order-1 max-sm:col-span-2"
         role="img"
         aria-label={t("bar", {
           written: manager.written,
@@ -200,10 +200,10 @@ function Row({
         <Part count={notYet} className="bg-inlay" />
         <Part count={manager.late} className="bg-warning" />
       </div>
-      <span className="type-control-strong tabular-nums text-foreground">
+      <span className="type-control-strong tabular-nums text-foreground max-sm:order-2">
         {t("writtenOf", { written: manager.written, total: manager.people })}
       </span>
-      <span className="type-control-strong tabular-nums text-warning">
+      <span className="type-control-strong tabular-nums text-warning max-sm:order-2">
         {manager.late > 0 ? t("late", { count: manager.late }) : null}
       </span>
       <span className="justify-self-end">{children}</span>

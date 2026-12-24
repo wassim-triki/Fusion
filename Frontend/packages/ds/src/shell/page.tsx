@@ -19,7 +19,7 @@ const WIDTHS: Record<NonNullable<PageContainerProps["width"]>, string> = {
 /** Consistent page padding + max-width so every Core/Perf page shares one rhythm. */
 export function PageContainer({ children, className, width = "default" }: PageContainerProps) {
   return (
-    <div className={cn("mx-auto w-full px-6 py-6", WIDTHS[width], className)}>{children}</div>
+    <div className={cn("mx-auto w-full px-6 py-6 max-sm:px-4 max-sm:pt-5 max-sm:pb-20", WIDTHS[width], className)}>{children}</div>
   );
 }
 

@@ -241,16 +241,16 @@ export default function OrganizationPlace() {
   ) : null;
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-[600px] flex-col gap-4 px-6 pt-5 pb-6">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-[600px] flex-col gap-4 px-6 pt-5 pb-6 max-sm:px-4 max-sm:pb-20">
       <header className="flex shrink-0 flex-wrap items-center gap-3">
         <h1 className="type-page-title me-2">{t("title")}</h1>
-        <div className="flex min-w-0 max-w-full items-center gap-3">
+        <div className="flex min-w-0 max-w-full items-center gap-3 max-sm:order-last max-sm:w-full max-sm:flex-wrap">
           {view === "plan" ? (
-            <div className="relative w-[320px] min-w-0">
+            <div className="relative w-[320px] min-w-0 max-sm:w-full">
               <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input type="search" aria-label={t("plan.find")} placeholder={t("plan.find")} value={planQuery} onChange={(event) => setPlanQuery(event.target.value)} className="border-border bg-card ps-9" autoComplete="off" />
             </div>
-          ) : <div ref={setSearchTarget} className="w-[320px] min-w-0 empty:h-control empty:animate-pulse empty:rounded-control empty:bg-muted" />}
+          ) : <div ref={setSearchTarget} className="w-[320px] min-w-0 max-sm:w-full empty:h-control empty:animate-pulse empty:rounded-control empty:bg-muted" />}
           <span data-tour={views.length > 1 ? "organization.views" : undefined} className="inline-flex shrink-0 rounded-control border bg-popover p-1 shadow-overlay select-none">
             <Segmented label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} className="border-0 bg-transparent p-0" />
           </span>
@@ -297,7 +297,7 @@ export default function OrganizationPlace() {
       <div data-tour="organization.chart" data-lens-bar={lensBar ? "" : undefined} className="relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
         {/* The chart's own choice, on the chart: people or units, top right above the zoom. */}
         {lensBar ? (
-          <span data-tour="organization.lens" className="absolute end-3.5 top-3.5 z-20 inline-flex rounded-control border bg-popover p-1 shadow-overlay select-none">
+          <span data-tour="organization.lens" className="absolute end-3.5 top-3.5 z-20 inline-flex max-sm:top-auto max-sm:bottom-3.5 rounded-control border bg-popover p-1 shadow-overlay select-none">
             <Segmented
               label={t("views.lens")}
               value={lens}

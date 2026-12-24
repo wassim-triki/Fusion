@@ -421,8 +421,8 @@ function TeamTable({ rows, cycleId, title }: { rows: ReviewsWorkspaceTeamRowDto[
   return (
     <ReviewSection id="team" title={title} flush>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[48rem] text-start">
-          <thead>
+        <table className="w-full min-w-[48rem] text-start max-sm:block max-sm:min-w-0">
+          <thead className="max-sm:hidden">
             <tr className="type-meta text-muted-foreground">
               <th scope="col" className="px-6 py-3 text-start font-semibold">{t("person")}</th>
               <th scope="col" className="px-3 py-3 text-start font-semibold">{t("selfAssessment")}</th>
@@ -431,7 +431,7 @@ function TeamTable({ rows, cycleId, title }: { rows: ReviewsWorkspaceTeamRowDto[
               <th scope="col" className="px-6 py-3"><span className="sr-only">{t("action")}</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border border-t border-border">
+          <tbody className="divide-y divide-border border-t border-border max-sm:block">
             {rows.map((row) => <TeamRow key={row.reviewId} row={row} cycleId={cycleId} />)}
           </tbody>
         </table>
@@ -443,6 +443,9 @@ function TeamTable({ rows, cycleId, title }: { rows: ReviewsWorkspaceTeamRowDto[
 function TeamRow({ row, cycleId }: { row: ReviewsWorkspaceTeamRowDto; cycleId: string | null }) {
   const format = useFormat();
   const t = useTranslations("reviews.TeamRow");
+  const heads = useTranslations("reviews.TeamTable");
+  // On a phone each person is a small card: the column heads become labels beside the values.
+  const line = "max-sm:col-span-2 max-sm:flex max-sm:justify-between max-sm:gap-4 max-sm:px-5 max-sm:py-1 max-sm:before:font-normal max-sm:before:content-[attr(data-label)]";
   const href = withCycle(reviewHref(row.reviewId), cycleId);
   const day = (iso: string | null | undefined) => dayLabel(iso?.slice(0, 10), format.locale);
   const self = row.selfStep === "Off" ? <span className="text-muted-foreground">–</span>
@@ -467,17 +470,17 @@ function TeamRow({ row, cycleId }: { row: ReviewsWorkspaceTeamRowDto; cycleId: s
     action = <Button size="sm" variant="ghost" asChild><Link href={href} aria-label={t("openSReview", { subjectDisplayName: row.subjectDisplayName })}>{t("open")}</Link></Button>;
   }
   return (
-    <tr className="align-middle">
-      <td className="px-6 py-3.5">
+    <tr className="align-middle max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:py-3">
+      <td className="px-6 py-3.5 max-sm:px-5 max-sm:py-1.5">
         <div className="flex items-center gap-3">
           <PersonInitials name={row.subjectDisplayName} id={row.subjectEmployeeId} size="md" />
           <Link href={href} className="type-label font-semibold text-foreground hover:underline">{row.subjectDisplayName}</Link>
         </div>
       </td>
-      <td className="px-3 py-3.5 type-body text-foreground">{self}</td>
-      <td className="px-3 py-3.5 type-body tabular-nums text-foreground">{peers}</td>
-      <td className="px-3 py-3.5 type-label font-semibold text-foreground">{mine}</td>
-      <td className="px-6 py-3.5 text-end">{action}</td>
+      <td data-label={heads("selfAssessment")} className={cn("px-3 py-3.5 type-body text-foreground", line)}>{self}</td>
+      <td data-label={heads("peers")} className={cn("px-3 py-3.5 type-body tabular-nums text-foreground", line)}>{peers}</td>
+      <td data-label={heads("yourReview")} className={cn("px-3 py-3.5 type-label font-semibold text-foreground", line)}>{mine}</td>
+      <td className="px-6 py-3.5 text-end max-sm:col-start-2 max-sm:row-start-1 max-sm:px-5 max-sm:py-1.5">{action}</td>
     </tr>
   );
 }

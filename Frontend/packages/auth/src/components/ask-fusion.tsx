@@ -221,7 +221,7 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
     <>
       {showHello ? (
         <div
-          className="fixed bottom-[5.75rem] end-6 z-40 flex w-[18.25rem] items-center gap-2.5 rounded-surface rounded-ee-detail border border-border bg-popover py-2.5 pe-2 ps-2.5 text-popover-foreground shadow-overlay animate-in fade-in-0 zoom-in-90 slide-in-from-bottom-2 duration-300 ease-emphasized [animation-delay:350ms] [animation-fill-mode:both]"
+          className="fixed bottom-[5.75rem] end-6 max-sm:end-4 z-40 flex w-[18.25rem] items-center gap-2.5 rounded-surface rounded-ee-detail border border-border bg-popover py-2.5 pe-2 ps-2.5 text-popover-foreground shadow-overlay animate-in fade-in-0 zoom-in-90 slide-in-from-bottom-2 duration-300 ease-emphasized [animation-delay:350ms] [animation-fill-mode:both]"
         >
           <button
             type="button"
@@ -266,7 +266,7 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
           if (aside) return setAside(false);
           setOpen((value) => !value);
         }}
-        className="fixed bottom-6 end-6 z-50 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_oklch(0_0_0/0.55),0_2px_6px_-2px_oklch(0_0_0/0.4)] transition-transform duration-[var(--duration-fast)] hover:scale-[1.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="fixed bottom-6 end-6 max-sm:end-4 max-sm:bottom-4 z-50 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_oklch(0_0_0/0.55),0_2px_6px_-2px_oklch(0_0_0/0.4)] transition-transform duration-[var(--duration-fast)] hover:scale-[1.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {open && !aside ? (
           <X key="close" aria-hidden className="size-[1.625rem] animate-in spin-in-90 zoom-in-75 duration-200 ease-emphasized" />
@@ -410,7 +410,7 @@ function AskFusionWindow({
     <section
       aria-label={t("title")}
       hidden={aside}
-      className="fixed bottom-24 end-6 z-50 flex max-h-[min(48.75rem,calc(100vh-8rem))] w-[27.5rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-surface border border-border bg-popover text-popover-foreground shadow-overlay animate-in fade-in-0 zoom-in-[0.985] slide-in-from-bottom-1 duration-200 ease-emphasized"
+      className="fixed bottom-24 end-6 max-sm:end-4 z-50 flex max-h-[min(48.75rem,calc(100vh-8rem))] w-[27.5rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-surface border border-border bg-popover text-popover-foreground shadow-overlay animate-in fade-in-0 zoom-in-[0.985] slide-in-from-bottom-1 duration-200 ease-emphasized"
     >
       <header className="flex items-center gap-2.5 border-b border-border py-3.5 pe-3.5 ps-[1.125rem]">
         <AskFusionMark aria-hidden className="size-[1.375rem] shrink-0" />

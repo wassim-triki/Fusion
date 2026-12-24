@@ -191,7 +191,7 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
     <div data-tour-controls="regions" className="grid gap-[18px]">
       <div className="grid items-start gap-[18px] lg:grid-cols-[minmax(0,1fr)_312px]">
         <section data-tour={YEAR_SETUP_SPOTS.who.chart} className="grid grid-rows-[auto_1fr] rounded-surface bg-card">
-          <div data-tour-obstacle className="flex items-center gap-3 px-4 py-3">
+          <div data-tour-obstacle className="flex items-center gap-3 px-4 py-3 max-sm:flex-wrap">
             <Segmented tone="views" label={t("view.label")} value={view} onChange={setView}
               options={[
                 { value: "tree", label: t("view.tree"), icon: <Network aria-hidden /> },
@@ -201,12 +201,12 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
               onFind={(found) => { setPicked(found); setFocus((current) => ({ id: found.id, n: (current?.n ?? 0) + 1 })); }} />
           </div>
           {/* The padding stays put; Teams scrolls inside it, clipped at its edge. */}
-          <div className="relative h-[calc(100vh-268px)] min-h-[560px] min-h-0 px-3 pb-3">
+          <div className="relative h-[calc(100vh-268px)] min-h-[560px] min-h-0 px-3 pb-3 max-sm:min-h-[420px]">
             <div className={cn("h-full", view !== "tree" && "overflow-auto overscroll-contain")}>
             {view === "tree" ? (
               <>
                 <TreeView people={all} focus={focus} {...common} />
-                <div className="pointer-events-none absolute start-7 top-4 grid justify-items-start gap-1.5">
+                <div className="pointer-events-none absolute start-7 top-4 grid justify-items-start gap-1.5 max-sm:hidden">
                   {divisions.map((d) => (
                     <span key={d.id} className="inline-flex h-6 items-center gap-1.5 rounded-full ps-1.5 pe-2.5 type-meta-strong text-foreground/85" style={{ background: tint(d.hue, 12) }}>
                       <i className="size-3 rounded-full" style={{ background: d.hue }} />{d.name}

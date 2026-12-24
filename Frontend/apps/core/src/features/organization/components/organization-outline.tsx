@@ -11,7 +11,7 @@ import type { OrganizationHierarchyModel } from "../model/hierarchy";
 
 /** People listed under an open unit before "Show all". */
 const PEOPLE_SHOWN = 12;
-const GRID = "grid grid-cols-[26px_minmax(0,1fr)_minmax(0,240px)_minmax(0,200px)_96px] items-center gap-3.5";
+const GRID = "grid grid-cols-[26px_minmax(0,1fr)_minmax(0,240px)_minmax(0,200px)_96px] items-center gap-3.5 max-sm:grid-cols-[20px_minmax(0,1fr)_auto] max-sm:gap-2 max-sm:[&>*:nth-child(3)]:hidden max-sm:[&>*:nth-child(5)]:hidden";
 
 type Row =
   | { kind: "unit"; id: string; depth: number }
@@ -135,8 +135,8 @@ export function OrganizationOutline({
     : null;
 
   return (
-    <div className="h-full overflow-y-auto px-4 pt-2 pb-20">
-      <section className={cn("rounded-surface bg-card px-4 pt-1.5 pb-2.5", drag && "select-none")} aria-label={t("label")}>
+    <div className="h-full overflow-y-auto px-4 pt-2 pb-20 max-sm:px-0 max-sm:pb-32">
+      <section className={cn("rounded-surface bg-card px-4 pt-1.5 pb-2.5 max-sm:px-2.5 max-sm:[--indent:12px]", drag && "select-none")} aria-label={t("label")}>
         <div className={cn(GRID, "h-[38px] type-meta text-muted-foreground")} role="presentation">
           <span />
           <span>{t("columns.name")}</span>
@@ -152,7 +152,7 @@ export function OrganizationOutline({
               return (
                 <li key={row.id} className={cn(GRID, "h-10 border-t border-border")}>
                   <span />
-                  <span style={{ paddingInlineStart: row.depth * 24 }}>
+                  <span style={{ paddingInlineStart: `calc(${row.depth} * var(--indent, 24px))` }}>
                     <button type="button" className="type-meta font-medium text-muted-foreground hover:text-foreground" onClick={() => setShowAll((current) => new Set(current).add(row.unitId))}>
                       {t("showAll", { count: row.hidden })}
                     </button>
@@ -176,7 +176,7 @@ export function OrganizationOutline({
                       </button>
                     ) : null}
                   </span>
-                  <span className="flex min-w-0 items-center gap-2" style={{ paddingInlineStart: row.depth * 24 }}>
+                  <span className="flex min-w-0 items-center gap-2" style={{ paddingInlineStart: `calc(${row.depth} * var(--indent, 24px))` }}>
                     <Monogram name={person.displayName} photoUrl={person.photoUrl} size="xs" />
                     {onSelectPerson ? (
                       <button type="button" className="truncate text-start font-semibold hover:underline" onClick={() => onSelectPerson(row.id)}>{person.displayName}</button>
@@ -213,7 +213,7 @@ export function OrganizationOutline({
                     </button>
                   ) : null}
                 </span>
-                <span className="flex min-w-0 items-center gap-1.5" style={{ paddingInlineStart: row.depth * 24 }}>
+                <span className="flex min-w-0 items-center gap-1.5" style={{ paddingInlineStart: `calc(${row.depth} * var(--indent, 24px))` }}>
                   {hasChildren ? (
                     <button type="button" aria-label={t(open ? "collapse" : "expand", { name: unit.name })} aria-expanded={open} onClick={() => onToggle(row.id)} className="grid size-6 shrink-0 place-items-center rounded-inset text-muted-foreground hover:bg-inlay">
                       {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4 rtl:rotate-180" />}

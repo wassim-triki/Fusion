@@ -36,11 +36,11 @@ export function SummaryObjectives({ cycle, renderLink }: { cycle: PersonSummaryC
         <ul className="divide-y divide-border">
           {cycle.objectives.map((objective) => {
             const aligned = objective.alignedTo !== null;
-            const row = "group flex items-center gap-4 px-5 py-3.5";
+            const row = "group flex items-center gap-4 px-5 py-3.5 max-sm:flex-wrap max-sm:gap-y-2 max-sm:px-surface";
             const content = (
                     <>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate type-body font-medium text-foreground group-hover:underline">
+                      <span className="min-w-0 flex-1 max-sm:basis-full">
+                        <span className="block truncate type-body font-medium text-foreground group-hover:underline max-sm:whitespace-normal">
                           {objective.title}
                         </span>
                         <span className={cn("block truncate type-meta", aligned ? "text-primary-ink" : "text-info")}>
@@ -48,11 +48,11 @@ export function SummaryObjectives({ cycle, renderLink }: { cycle: PersonSummaryC
                         </span>
                       </span>
                       {objective.weight !== null ? (
-                        <span className="w-12 shrink-0 text-end type-meta tabular-nums text-muted-foreground">
+                        <span className="w-12 shrink-0 text-end type-meta max-sm:w-auto tabular-nums text-muted-foreground">
                           {weightPercent(objective.weight)}%
                         </span>
                       ) : null}
-                      <span className="flex w-28 shrink-0 items-center gap-2">
+                      <span className="flex w-28 shrink-0 items-center max-sm:flex-1 gap-2">
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
                           <span
                             className={cn("block h-full rounded-full", aligned ? "bg-primary" : "bg-info")}

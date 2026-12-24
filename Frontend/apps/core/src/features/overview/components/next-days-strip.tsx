@@ -90,7 +90,7 @@ export function NextDaysStrip({
         style={{ top: 107 + shift }}
       />
       {weeks.map((day, i) => (
-        <span key={day} aria-hidden>
+        <span key={day} aria-hidden className={i % 2 ? "max-sm:hidden" : undefined}>
           <span
             className="absolute h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-input"
             style={{ left: px(day), top: 101 + shift }}

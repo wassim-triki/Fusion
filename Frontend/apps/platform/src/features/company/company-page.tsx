@@ -116,9 +116,9 @@ export function CompanyPage({ tenantId }: { tenantId: string }) {
 /** The page while it loads; also the route's pending shape, so nothing jumps. */
 export function CompanySkeleton() {
   return (
-    <div aria-busy className="grid gap-[22px] px-10 pt-[30px] pb-14">
+    <div aria-busy className="grid gap-[22px] px-10 pt-[30px] pb-14 max-sm:grid-cols-1 max-sm:px-4 max-sm:pt-5">
       {/* The passport a company opens on: identity and actions, then its stamps (B-611). */}
-      <div className="grid h-[302px] content-center gap-7 rounded-surface bg-card px-9">
+      <div className="grid h-[302px] content-center gap-7 overflow-hidden rounded-surface bg-card px-9 max-sm:px-4">
         <div className="flex items-center gap-6">
           <Skeleton className="size-24 rounded-surface" />
           <div className="grid flex-1 gap-3"><Skeleton className="h-3.5 w-28" /><Skeleton className="h-8 w-[28rem] max-w-full" /><Skeleton className="h-7 w-80 max-w-full rounded-full" /></div>
@@ -126,7 +126,7 @@ export function CompanySkeleton() {
         </div>
         <div className="flex gap-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-[8.5rem] rounded-control" />)}</div>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-7">
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-7 max-sm:grid-cols-1">
         <div className="grid gap-[22px]">
           <div className="grid gap-3 rounded-surface bg-card p-surface">
             <Skeleton className="h-6 w-32" />
@@ -201,13 +201,13 @@ function Company({ company }: { company: CompanySummary }) {
   const accent = { "--primary": colour, "--primary-foreground": inkOn(colour), "--ring": colour } as CSSProperties;
 
   return (
-    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14" style={accent}>
+    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14 max-sm:grid-cols-1 max-sm:px-4 max-sm:pt-5" style={accent}>
       {/* Moving in, the passport is the header: name, logo, state and the actions (B-756). */}
       {movingIn ? null : (
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-5 max-sm:flex-wrap max-sm:gap-x-4">
           <CompanyTile company={company} size="lg" />
-          <div className="grid min-w-0 flex-1 gap-1">
-            <h1 className="type-moment truncate">{company.name}</h1>
+          <div className="grid min-w-0 flex-1 gap-1 max-sm:order-3 max-sm:basis-full">
+            <h1 className="type-moment truncate max-sm:whitespace-normal">{company.name}</h1>
             <div className="flex flex-wrap items-center gap-3.5">
               <span className="type-code text-muted-foreground">{company.slug}</span>
               <StateWord company={company} />
@@ -220,15 +220,15 @@ function Company({ company }: { company: CompanySummary }) {
               </span>
             </div>
           </div>
-          {actions ? <div className="flex gap-2">{actions}</div> : null}
+          {actions ? <div className="flex gap-2 max-sm:ms-auto">{actions}</div> : null}
         </div>
       )}
 
       {/* Its first month, a company is moving in: its passport; after, its weeks of use (B-611). */}
       {movingIn ? <Passport company={company} actions={actions} /> : (
-        <section className="grid grid-cols-[760px_minmax(0,1fr)] items-center gap-7 rounded-surface bg-card px-7 py-[22px]">
+        <section className="grid grid-cols-[760px_minmax(0,1fr)] items-center gap-7 rounded-surface bg-card px-7 py-[22px] max-sm:grid-cols-1 max-sm:gap-5 max-sm:px-4">
           <HatchPattern />
-          <div className="overflow-hidden">
+          <div className="overflow-hidden max-sm:-mx-4 max-sm:flex max-sm:justify-end">
             <BigLane company={company} lane={lane} />
           </div>
           <BigFigure company={company} now={now} />
@@ -244,7 +244,7 @@ function Company({ company }: { company: CompanySummary }) {
         />
       ) : null}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-7">
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-7 max-sm:grid-cols-1">
         <div className="grid gap-[22px]">
           {trouble ? (
             <>
@@ -324,7 +324,7 @@ function PreviewStrip({
   const short = firstWord(company.name);
   const people = company.people ?? 0;
   const box =
-    "flex items-center gap-3.5 rounded-control bg-inlay px-[18px] py-3.5 [&>svg]:size-[18px] [&>svg]:shrink-0";
+    "flex items-center gap-3.5 rounded-control bg-inlay px-[18px] py-3.5 max-sm:flex-wrap max-sm:[&>p]:basis-[calc(100%-2.5rem)] [&>svg]:size-[18px] [&>svg]:shrink-0";
 
   async function run(done: string, failed: string) {
     try {
@@ -742,7 +742,7 @@ function Card({
 }) {
   return (
     <section className="rounded-surface bg-card pb-2">
-      <div className="flex h-[60px] items-center gap-2.5 px-6">
+      <div className="flex h-[60px] items-center gap-2.5 px-surface">
         <h2 className="type-section-title">{title}</h2>
         {count !== undefined ? (
           <span className="type-meta text-muted-foreground">{count}</span>
@@ -772,7 +772,7 @@ function Modules({ company }: { company: CompanySummary }) {
         all: MODULES.length,
       })}
     >
-      <div className="grid gap-3 px-6 pb-4 sm:grid-cols-3">
+      <div className="grid gap-3 px-surface pb-4 sm:grid-cols-3">
         {MODULES.map((entry) => {
           const on = company.modules.includes(entry.module);
           const weeks = company.moduleUse.find((item) => item.module === entry.module)?.weeks ?? [];
@@ -868,7 +868,7 @@ function Administrators({ company }: { company: CompanySummary }) {
       ) : null}
       {company.invitation ? <Invited company={company} /> : null}
       {company.administrators.map((admin) => (
-        <div key={admin.userId} className="flex items-center gap-3 border-t border-border px-6 py-3.5">
+        <div key={admin.userId} className="flex items-center gap-3 border-t border-border px-surface py-3.5 max-sm:flex-wrap max-sm:[&>span:last-child]:ms-12">
           <PersonAvatar name={admin.name} size="md" />
           <span className="grid min-w-0 flex-1">
             <span className="type-label truncate">{admin.name}</span>
@@ -928,18 +928,18 @@ function Invited({ company }: { company: CompanySummary }) {
 
   return (
     <div
-      className="mx-6 mb-4 grid gap-4 rounded-control p-5"
+      className="mx-surface mb-4 grid gap-4 rounded-control p-5 max-sm:grid-cols-1 max-sm:p-4"
       style={{ background: `color-mix(in oklab, ${colourOf(company)} 12%, var(--inlay))` }}
     >
       <span className={cn("type-subsection-title", (failed || !open) && "text-destructive")}>{headline}</span>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-sm:flex-wrap">
         <PersonAvatar name={invitation.name} photo={null} size="md" />
         <span className="grid min-w-0">
           <span className="type-label truncate">{invitation.name}</span>
           <span className="type-meta truncate text-muted-foreground">{invitation.email}</span>
         </span>
         {open ? (
-          <span className="ms-auto inline-flex items-center gap-1.5 type-meta text-muted-foreground">
+          <span className="ms-auto inline-flex items-center gap-1.5 type-meta text-muted-foreground max-sm:ms-0">
             <Clock className="size-3.5" />
             {t("linkUntil", { date: fmt.date(invitation.expiresAt) })}
           </span>
@@ -947,7 +947,7 @@ function Invited({ company }: { company: CompanySummary }) {
       </div>
       {mode === "replace" ? (
         <form
-          className="flex items-center gap-3"
+          className="flex items-center gap-3 max-sm:flex-wrap"
           onSubmit={async (event) => {
             event.preventDefault();
             const next = email.trim();
@@ -979,8 +979,8 @@ function Invited({ company }: { company: CompanySummary }) {
           </Button>
         </form>
       ) : mode === "withdraw" ? (
-        <div className="flex items-center gap-3">
-          <p className="flex-1 type-body">
+        <div className="flex items-center gap-3 max-sm:flex-wrap">
+          <p className="flex-1 type-body max-sm:basis-full">
             {t("withdrawConsequence", { name: firstWord(invitation.name), company: company.name })}
           </p>
           <AsyncButton

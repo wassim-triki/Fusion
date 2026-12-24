@@ -32,7 +32,7 @@ import type { OrgChartDto, UnitStaffingDto } from "@repo/api";
 import { useStaffingAccess } from "../api/use-staffing";
 import { FilterFieldChip, isFilterActive, matchesField, type DataTableFilterField, type DataTableFilterState } from "@repo/ds/data-table";
 import { Segmented } from "@repo/ds/choice";
-import { RecordPanelHeader, RecordPanelMark } from "@repo/ds/shell";
+import { recordPanelFloating, RecordPanelHeader, RecordPanelMark } from "@repo/ds/shell";
 import { AlertTriangle, ArrowLeftRight, ArrowRight, Ban, Building2, CalendarDays, ChevronRight, History, MoreHorizontal, Pencil, Plus, Search, Wrench, X } from "@repo/ds/icons";
 import { canManageCoreOrganization, canViewCoreOrganization, canViewTenantAdministration, useAuth, PageRefusal } from "@repo/auth";
 import type {
@@ -812,7 +812,7 @@ export default function OrganizationWorkspace({
       ) : (
         <>
           {searchTarget ? createPortal(
-            <div className="relative w-[320px] max-w-full">
+            <div className="relative w-[320px] max-w-full max-sm:w-full">
               <Search className="pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label={t("search.label")}
@@ -904,7 +904,7 @@ export default function OrganizationWorkspace({
               aria-label={t("workspaceLabel")}
             >
             {urlState.representation === "chart" && model ? (
-              <div data-oc-overlay className={cn("absolute top-3.5 start-3.5 z-10 flex flex-wrap items-center gap-2", panelOpen ? "max-w-[calc(100%-31rem)]" : "max-w-[calc(100%-14rem)]")}>
+              <div data-oc-overlay className={cn("absolute top-3.5 start-3.5 z-10 flex flex-wrap items-center gap-2", panelOpen ? "max-w-[calc(100%-31rem)]" : "max-w-[calc(100%-14rem)]", "max-sm:max-w-[calc(100%-1.75rem)]")}>
                 <Segmented
                   label={t("depth.label")}
                   value={depth}
@@ -1007,7 +1007,7 @@ export default function OrganizationWorkspace({
               // The entity panel floats over the stage (D-122), as on the people chart.
               <aside
                 data-oc-overlay
-                className="absolute inset-y-3 end-3 z-20 flex min-h-0 flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay"
+                className={recordPanelFloating}
                 style={{ width: PANEL_WIDTH }}
                 aria-label={t("panelLabel")}
               >

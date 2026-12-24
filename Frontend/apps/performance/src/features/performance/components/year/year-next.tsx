@@ -66,10 +66,10 @@ export function NextCard({
   return (
     <section
       aria-live="polite"
-      className="relative grid gap-6 rounded-surface bg-card px-[34px] pt-[30px] pb-[26px] animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
+      className="relative grid gap-6 rounded-surface bg-card px-[34px] pt-[30px] pb-[26px] max-sm:px-5 max-sm:py-5 animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
     >
       {caret}
-      <div className="flex items-start gap-7">
+      <div className="flex items-start gap-7 max-sm:flex-col max-sm:gap-4">
         <div className="grid flex-1 gap-3">
           <span className="flex flex-wrap items-center gap-2.5">
             <span className="type-eyebrow text-primary-ink">{eyebrow}</span>
@@ -78,7 +78,7 @@ export function NextCard({
           <h2 className="type-moment text-balance text-foreground">{headline}</h2>
           {sub ? <span className="type-body text-muted-foreground">{sub}</span> : null}
         </div>
-        {action ? <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">{action}</div> : null}
+        {action ? <div className="flex shrink-0 items-center gap-2.5 pt-[22px] max-sm:shrink max-sm:flex-wrap max-sm:pt-0">{action}</div> : null}
       </div>
       {children}
       {columns?.length ? <NextColumns columns={columns} /> : null}
@@ -89,7 +89,7 @@ export function NextCard({
 /** The columns under a rule, on their own where the card's headline is about something else. */
 export function NextColumns({ columns }: { columns: NextColumn[] }) {
   return (
-    <div className="grid auto-cols-[minmax(0,1fr)] grid-flow-col border-t border-border">
+    <div className="grid auto-cols-[minmax(0,1fr)] grid-flow-col border-t border-border max-sm:grid-flow-row max-sm:grid-cols-2 max-sm:gap-y-4">
       {columns.map((column, index) => (
         <Column key={column.key} column={column} first={index === 0} />
       ))}
@@ -108,7 +108,8 @@ function Column({ column, first }: { column: NextColumn; first: boolean }) {
   const opens = column.onOpen && (column.count ?? 0) > 0 ? column.onOpen : undefined;
   const figure = cn("type-moment-figure", column.here ? "text-primary-ink" : "text-foreground");
   return (
-    <div className={cn("grid content-start gap-2 pt-[18px] pb-0.5", first ? "pe-[22px]" : "border-s border-border px-[22px]")}>
+    <div className={cn("grid content-start gap-2 pt-[18px] pb-0.5", first ? "pe-[22px]" : "border-s border-border px-[22px]",
+      "max-sm:min-w-0 max-sm:pe-2 max-sm:odd:border-s-0 max-sm:odd:ps-0 max-sm:even:ps-4 max-sm:even:pe-0")}>
       {opens ? (
         <button
           type="button"
@@ -158,7 +159,7 @@ function Column({ column, first }: { column: NextColumn; first: boolean }) {
           ) : null}
         </div>
       ) : null}
-      {column.action ? <div className="mt-1 justify-self-start">{column.action}</div> : null}
+      {column.action ? <div className="mt-1 justify-self-start max-sm:max-w-full max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs">{column.action}</div> : null}
     </div>
   );
 }

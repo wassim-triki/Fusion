@@ -174,7 +174,7 @@ export function DetailsSection({ record }: { record: ObjectiveRecord }) {
       <div
         className={cn(
           "grid gap-3",
-          record.planWeight != null && "grid-cols-[minmax(0,1fr)_11rem]"
+          record.planWeight != null && "grid-cols-[minmax(0,1fr)_11rem] max-sm:grid-cols-1"
         )}
       >
         <RecordCard

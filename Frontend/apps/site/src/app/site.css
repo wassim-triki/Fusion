@@ -93,6 +93,13 @@ nav.main a:hover { color: var(--ink); }
 .hero-note { display: flex; justify-content: space-between; gap: 12px; color: var(--faint); font-size: .86rem; flex-wrap: wrap; }
 @media (max-width: 700px) { .hero { padding-top: 40px; } .stage { margin-top: 28px; } }
 
+/* A phone: the headline fits its column, and each screen shows a part large enough to read. */
+@media (max-width: 600px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+  .hero .h1 { font-size: clamp(2rem, 10.4vw, 2.8rem); line-height: 1.04; }
+  .stage .crop, #import .crop, #core .crop, #performance .crop { --x: 236 !important; --w: 800 !important; }
+}
+
 section.ch { padding-block: 128px 0; scroll-margin-top: 66px; }
 .ch-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 20px 64px; align-items: end; margin-bottom: 48px; }
 @media (max-width: 900px) { .ch-head { grid-template-columns: 1fr; } section.ch { padding-top: 88px; } .ch-head { margin-bottom: 32px; } }
@@ -160,6 +167,7 @@ html[lang="ar"] .who-sees li { grid-template-columns: 11em 1fr; }
 .done .btn { width: fit-content; }
 @media (max-width: 900px) { .close-card { grid-template-columns: 1fr; padding: 36px 22px; gap: 32px; } .close { padding-block: 96px 80px; } }
 @media (max-width: 460px) { .demo .pair { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .close-card { padding-bottom: 96px; } .close-card .seam { width: 260px; height: 260px; inset-inline-start: -110px; bottom: -180px; } }
 
 footer.site { border-top: 1px solid var(--line); padding-block: 36px; color: var(--faint); font-size: .88rem; }
 footer.site .wrap { display: flex; gap: 20px 40px; flex-wrap: wrap; align-items: center; justify-content: space-between; }

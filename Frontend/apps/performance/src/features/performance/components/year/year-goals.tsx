@@ -162,7 +162,7 @@ export function YearGoals({
   const rest = places - goals.length - shown.length;
 
   return (
-    <div className="grid gap-[18px]">
+    <div className="grid gap-[18px] max-sm:grid-cols-[minmax(0,1fr)]">
       {setup.lastYearName ? (
         <section className="grid rounded-surface bg-card px-[26px] pb-3 pt-5">
           <div className="flex items-baseline gap-3 pb-2">
@@ -337,14 +337,14 @@ export function YearGoals({
 
       {teams.count > 0 ? (
         <section className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-surface bg-card px-[26px] py-5">
-          <span className="flex items-center">
+          <span className="flex items-center max-sm:flex-wrap max-sm:gap-y-1.5 max-sm:ps-2">
             {teams.heads.slice(0, 14).map((head, i) => (
               <span
                 key={head.id}
                 title={head.name}
                 className={cn(
                   "rounded-full ring-2 ring-card",
-                  i > 0 && "-ms-2"
+                  i > 0 ? "-ms-2" : "max-sm:-ms-2"
                 )}
               >
                 <PersonAvatar
@@ -647,8 +647,8 @@ function GoalWriter({
           <X />
         </Button>
       </div>
-      <div className="mt-5 grid gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="grid content-start gap-5">
+      <div className="mt-5 grid gap-7 max-sm:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid content-start gap-5 max-sm:grid-cols-[minmax(0,1fr)]">
           <div className="grid gap-2">
             <Label htmlFor="company-goal-title">{t("theGoal")}</Label>
             <Textarea

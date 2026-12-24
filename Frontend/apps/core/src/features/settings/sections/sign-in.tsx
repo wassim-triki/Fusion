@@ -72,8 +72,8 @@ function Amount({ id, label, value, min, max, editable, onChange }: {
 /** One rule, said as a sentence with its numbers in it. */
 function Rule({ children, end }: { children: ReactNode; end?: ReactNode }) {
   return (
-    <div className="flex min-h-16 items-center gap-6 px-surface py-3">
-      <p className="min-w-0 flex-1 type-body text-foreground">{children}</p>
+    <div className="flex min-h-16 items-center gap-6 px-surface py-3 max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-2">
+      <p className="min-w-0 flex-1 max-sm:min-w-32 type-body text-foreground">{children}</p>
       {end}
     </div>
   );

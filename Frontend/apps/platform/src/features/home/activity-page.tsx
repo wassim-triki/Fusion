@@ -39,10 +39,10 @@ function ActivityRowsSkeleton() {
 export function ActivitySkeleton() {
   const t = useTranslations("home.activity");
   return (
-    <div aria-busy className="mx-auto grid w-full max-w-[960px] content-start gap-[22px] px-10 pt-[30px] pb-14">
+    <div aria-busy className="mx-auto grid w-full max-w-[960px] content-start gap-[22px] px-10 pt-[30px] pb-14 max-sm:grid-cols-1 max-sm:px-4 max-sm:pt-6">
       <h1 className="type-moment">{t("title")}</h1>
-      <section className="rounded-surface bg-card px-6 pb-[18px]">
-        <div className="flex h-[60px] items-center gap-2.5">
+      <section className="rounded-surface bg-card px-6 pb-[18px] max-sm:min-w-0 max-sm:px-4">
+        <div className="flex h-[60px] items-center gap-2.5 max-sm:h-auto max-sm:flex-wrap max-sm:py-3">
           <Skeleton className="h-8 w-[250px]" />
           <Skeleton className="h-8 w-[430px] max-w-full" />
         </div>
@@ -70,10 +70,10 @@ export function ActivityPage() {
   );
 
   return (
-    <div className="mx-auto grid w-full max-w-[960px] content-start gap-[22px] px-10 pt-[30px] pb-14">
+    <div className="mx-auto grid w-full max-w-[960px] content-start gap-[22px] px-10 pt-[30px] pb-14 max-sm:grid-cols-1 max-sm:px-4 max-sm:pt-6">
       <h1 className="type-moment">{t("title")}</h1>
-      <section className="rounded-surface bg-card px-6 pb-[18px]">
-        <div className="flex h-[60px] flex-wrap items-center gap-2.5">
+      <section className="rounded-surface bg-card px-6 pb-[18px] max-sm:min-w-0 max-sm:px-4">
+        <div className="flex h-[60px] flex-wrap items-center gap-2.5 max-sm:h-auto max-sm:py-3">
           <NativeSelect
             aria-label={t("company")}
             value={company}
@@ -81,7 +81,7 @@ export function ActivityPage() {
               setCompany(event.target.value);
               setLimit(PAGE);
             }}
-            className="w-[250px]"
+            className="w-[250px] max-sm:w-full"
           >
             <NativeSelectOption value="">
               {t("everyCompany")}

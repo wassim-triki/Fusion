@@ -97,7 +97,10 @@ export function useChartCamera(panelWidth: number) {
 
   const viewport = useCallback((): Viewport => {
     const rect = stageRef.current?.getBoundingClientRect();
-    return { width: rect?.width ?? 1200, height: rect?.height ?? 700, panel: panelWidth };
+    const width = rect?.width ?? 1200, height = rect?.height ?? 700;
+    // On a phone the panel lies along the bottom: the room left is above it, not beside it.
+    if (window.innerWidth < 640) return { width, height: panelWidth ? height * 0.36 : height, panel: 0 };
+    return { width, height, panel: panelWidth };
   }, [panelWidth]);
 
   const zoomBy = useCallback((factor: number, cx?: number, cy?: number) => {
@@ -121,8 +124,22 @@ export function useChartCamera(panelWidth: number) {
       const rect = stage.getBoundingClientRect();
       zoomBy(event.deltaY < 0 ? 1.12 : 0.89, event.clientX - rect.left, event.clientY - rect.top);
     };
+    // Two fingers zoom around the point between them.
+    let apart = 0;
+    const onTouch = (event: TouchEvent) => {
+      const [a, b] = [event.touches[0], event.touches[1]];
+      if (!a || !b || (event.target as HTMLElement).closest("[data-oc-overlay]")) { apart = 0; return; }
+      const now = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const rect = stage.getBoundingClientRect();
+      if (apart && now) zoomBy(now / apart, (a.clientX + b.clientX) / 2 - rect.left, (a.clientY + b.clientY) / 2 - rect.top);
+      apart = now;
+    };
     stage.addEventListener("wheel", onWheel, { passive: false });
-    return () => stage.removeEventListener("wheel", onWheel);
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) stage.addEventListener(type, onTouch, { passive: true });
+    return () => {
+      stage.removeEventListener("wheel", onWheel);
+      for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) stage.removeEventListener(type, onTouch);
+    };
   }, [zoomBy]);
 
   useEffect(() => () => {

@@ -226,7 +226,7 @@ export function EntryRow({ entry, words, open, readOnly, onToggle, children }: {
   );
   return (
     <article id={`entry-${entry.id}`} className="scroll-mt-24 border-t border-border first:border-t-0">
-      <div className={cn("relative grid items-center gap-x-5 py-4", goal ? "grid-cols-[56px_minmax(0,1fr)_auto]" : "grid-cols-[24px_minmax(0,1fr)_auto]")}>
+      <div className={cn("relative grid items-center gap-x-5 py-4", "max-sm:gap-x-4", goal ? "grid-cols-[56px_minmax(0,1fr)_auto] max-sm:grid-cols-[56px_minmax(0,1fr)]" : "grid-cols-[24px_minmax(0,1fr)_auto]")}>
         {goal ? <GoalRing goal={goal} grade={grade} /> : (
           <span aria-hidden className={cn("grid size-6 place-items-center rounded-full", said ? "bg-success text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]")}>
             {said ? <Check className="size-3.5" /> : null}
@@ -238,11 +238,11 @@ export function EntryRow({ entry, words, open, readOnly, onToggle, children }: {
           {readOnly && !said && entry.kind === "Question" ? <p className="type-body text-muted-foreground">{t("leftEmpty")}</p> : null}
         </div>
         {readOnly ? <span /> : (
-          <span aria-hidden className={cn(buttonVariants({ variant: open ? "ghost" : "outline" }), "pointer-events-none min-w-[82px]")}>
+          <span aria-hidden className={cn(buttonVariants({ variant: open ? "ghost" : "outline" }), "pointer-events-none min-w-[82px]", goal && "max-sm:col-start-2 max-sm:mt-2.5 max-sm:justify-self-start")}>
             {open ? null : <Pencil data-icon="inline-start" aria-hidden />}{open ? t("close") : said ? t("edit") : t("write")}
           </span>
         )}
-        {said && !open ? <div className="col-span-2 col-start-2 mt-2.5"><WordsBlock text={said} clamp /></div> : null}
+        {said && !open ? <div className={cn("col-span-2 col-start-2 mt-2.5", goal && "max-sm:col-span-1")}><WordsBlock text={said} clamp /></div> : null}
       </div>
       <Reveal open={open && !readOnly}>{children}</Reveal>
     </article>
@@ -485,8 +485,8 @@ export function Ratings({ record, items, readOnly, value, onPick, theirs }: {
   const template = { gridTemplateColumns: `minmax(11rem,1.6fr) repeat(${levels.length}, minmax(4.5rem,1fr))` };
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-max lg:min-w-0">
-        <div style={template} className="grid items-end pb-2" aria-hidden>
+      <div className="min-w-max max-sm:min-w-0 lg:min-w-0">
+        <div style={template} className="grid items-end pb-2 max-sm:hidden" aria-hidden>
           <span />
           {levels.map((level) => <span key={level.value} className="px-1 text-center type-meta-strong text-muted-foreground">{level.label}</span>)}
         </div>
@@ -497,8 +497,8 @@ export function Ratings({ record, items, readOnly, value, onPick, theirs }: {
           return (
             <div key={item.itemId} id={`rate-${item.itemId}`} className="scroll-mt-24 border-t border-border">
               {/* eslint-disable-next-line no-restricted-syntax -- the rating scale keeps its own picker (DESIGN: choices whose options carry meaning) */}
-              <div style={template} role="radiogroup" aria-label={item.title} className="grid items-center">
-                <span className="flex min-h-14 items-center gap-1.5">
+              <div style={template} role="radiogroup" aria-label={item.title} className="grid items-center max-sm:grid-cols-3! max-sm:gap-2 max-sm:pb-4">
+                <span className="flex min-h-14 items-center gap-1.5 max-sm:col-span-full max-sm:min-h-10">
                   <span className="type-label text-foreground">{item.title}</span>
                   {text ? (
                     <button type="button" aria-expanded={why === item.itemId} aria-label={t("whatItAsks", { skill: item.title })}
@@ -513,12 +513,14 @@ export function Ratings({ record, items, readOnly, value, onPick, theirs }: {
                   <button key={level.value} type="button" role="radio" aria-checked={picked === level.value} disabled={readOnly}
                     aria-label={`${item.title}: ${level.label}`} title={level.description ?? undefined}
                     onClick={() => onPick(item.itemId, level.value)}
-                    className="group relative grid min-h-14 place-items-center rounded-control disabled:cursor-default">
-                    <span className={cn("grid size-[30px] place-items-center rounded-full transition-colors",
+                    className={cn("group relative grid min-h-14 place-items-center rounded-control disabled:cursor-default max-sm:min-h-11 max-sm:px-1.5",
+                      picked === level.value ? "max-sm:bg-primary max-sm:text-primary-foreground" : "max-sm:bg-inlay")}>
+                    <span aria-hidden className="text-center type-meta-strong sm:hidden">{level.label}</span>
+                    <span className={cn("grid size-[30px] max-sm:hidden place-items-center rounded-full transition-colors",
                       picked === level.value ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)] group-enabled:group-hover:bg-inlay")}>
                       {picked === level.value ? <Check className="size-4" /> : null}
                     </span>
-                    {hers === level.value ? <TheirFace record={record} className="top-1.5 end-[calc(50%-26px)]" /> : null}
+                    {hers === level.value ? <TheirFace record={record} className="top-1.5 end-[calc(50%-26px)] max-sm:-top-2 max-sm:end-1" /> : null}
                   </button>
                 ))}
               </div>

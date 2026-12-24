@@ -443,10 +443,10 @@ function AboutSection({
         // An empty About is where the words will go (D-120 E2): a quote waiting to be written, the whole of it the way in.
         canEdit ? (
           <button type="button" onClick={() => { setDraft(""); setEditing(true); }}
-            className="group flex w-full items-center gap-4 rounded-inset border-[1.5px] border-dashed border-border px-4 py-3.5 text-start outline-none transition-colors hover:border-primary hover:bg-primary-tint/40 focus-visible:ring-2 focus-visible:ring-ring">
+            className="group flex w-full items-center gap-4 max-sm:flex-wrap rounded-inset border-[1.5px] border-dashed border-border px-4 py-3.5 text-start outline-none transition-colors hover:border-primary hover:bg-primary-tint/40 focus-visible:ring-2 focus-visible:ring-ring">
             <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-tint pt-3 font-editorial text-[2rem] leading-none text-primary-ink">“</span>
             <span className="min-w-0 flex-1 type-body text-foreground">{isSelf ? t("aboutEmptySelf") : t("aboutEmpty")}</span>
-            <span className="shrink-0 type-label font-semibold text-primary-ink group-hover:underline">{t("aboutWrite")}</span>
+            <span className="shrink-0 type-label font-semibold text-primary-ink group-hover:underline max-sm:basis-full">{t("aboutWrite")}</span>
           </button>
         ) : (
           <p className="flex items-center gap-4">

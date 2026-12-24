@@ -92,10 +92,10 @@ function GoalRow({ goal, cycleId, weighting }: { goal: PlanObjectiveDto; cycleId
   return (
     <Link
       href={objectiveHref({ cycleId, objectiveId: goal.id })}
-      className="-mx-3 grid grid-cols-[minmax(0,1fr)_220px] items-center gap-6 rounded-inset px-3 py-2.5 hover:bg-inlay"
+      className="-mx-3 grid grid-cols-[minmax(0,1fr)_220px] items-center gap-6 rounded-inset px-3 py-2.5 hover:bg-inlay max-sm:grid-cols-1 max-sm:gap-3"
     >
       <div className="grid min-w-0 gap-1">
-        <span className="type-narrative truncate text-foreground">{goal.title}</span>
+        <span className="type-narrative truncate text-foreground max-sm:whitespace-normal">{goal.title}</span>
         <span className="truncate type-body text-muted-foreground">{goal.measurementSummary}</span>
         {goal.directionPath.length ? (
           <span className="flex min-w-0 items-center gap-1.5 type-control text-muted-foreground">

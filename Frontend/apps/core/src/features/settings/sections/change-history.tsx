@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { ArrowRight, Search } from "@repo/ds/icons";
-import type { AccessAuditEventDto, FusionSettingsSection, RoleCellDto, SettingsAuditEventDto } from "@repo/api";
+import type { AccessAuditEventDto, EmployeeFieldDefinitionDto, FusionSettingsSection, RoleCellDto, SettingsAuditEventDto } from "@repo/api";
 import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds";
 import { formatDate, formatTime } from "@repo/ds/lib/dates";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
@@ -14,6 +14,7 @@ import { useSettingsAudit } from "@/features/settings/api/use-tenant-settings";
 import { AUDIT_SECTION_IDS } from "@/features/settings/core-settings";
 import { sayInEnglish, useSettingsSay, type Say } from "@/features/settings/say";
 import { settingWords } from "@/features/settings/roles/role-words";
+import { audienceOf } from "./employee-fields";
 import { BRAND_LANGUAGES as LANGUAGES } from "@repo/auth/brand-studio";
 import { PageFailure } from "@repo/auth";
 import { usePeopleDirectory } from "@/features/people/api/use-people-directory";
@@ -155,13 +156,43 @@ export function describeChange(path: string, before: unknown, after: unknown, sa
   return { label: name, before: text(before), after: text(after), sentence: said("otherSentence", { name }) };
 }
 
+/** A change to the list of fields, one line per field and what changed on it (B-860). */
+function fieldLines(before: EmployeeFieldDefinitionDto[], after: EmployeeFieldDefinitionDto[], say: Say): ChangeLine[] {
+  const none = say("changeHistory.none");
+  const was = new Map(before.map((field) => [field.key, field]));
+  const is = new Set(after.map((field) => field.key));
+  const type = (field: EmployeeFieldDefinitionDto) => say(`employeeFields.types.${field.type}`);
+  const changed = after.flatMap((field): ChangeLine[] => {
+    const old = was.get(field.key);
+    if (!old) return [{ label: field.label, before: none, after: type(field), sentence: say("changeHistory.fieldAdded", { field: field.label }) }];
+    const line = (column: string, from: string, to: string): ChangeLine[] => {
+      const label = say("employeeFields.cell", { field: field.label, column });
+      return from === to ? [] : [{ label, before: from, after: to, sentence: label }];
+    };
+    const required = (value: boolean) => say(`changeHistory.${value ? "required" : "optional"}`);
+    return [
+      ...line(say("changeHistory.roles.name"), old.label, field.label),
+      ...line(say("employeeFields.fieldType"), type(old), type(field)),
+      ...line(say("employeeFields.showsIn"), say(`employeeFields.areas.${old.area}`), say(`employeeFields.areas.${field.area}`)),
+      ...line(say("employeeFields.seenBy"), say(`employeeFields.audience.${audienceOf(old)}`), say(`employeeFields.audience.${audienceOf(field)}`)),
+      ...line(say("employeeFields.changedBy"), say(`employeeFields.editors.${old.changedBy}`), say(`employeeFields.editors.${field.changedBy}`)),
+      ...line(say("employeeFields.required"), required(old.required), required(field.required)),
+    ];
+  });
+  const removed = before.filter((field) => !is.has(field.key)).map((field) => (
+    { label: field.label, before: type(field), after: none, sentence: say("changeHistory.fieldRemoved", { field: field.label }) }));
+  return [...changed, ...removed];
+}
+
 /** The values a settings entry changed, as lines. */
 export function changeLines(beforeJson: string | null, afterJson: string | null, say: Say = sayInEnglish): ChangeLine[] {
   const before = flatten(parse(beforeJson));
   const after = flatten(parse(afterJson));
   return Object.keys({ ...before, ...after })
     .filter((path) => !IGNORED.test(path) && JSON.stringify(before[path]) !== JSON.stringify(after[path]))
-    .map((path) => describeChange(path, before[path], after[path], say));
+    .flatMap((path) => path === "fields" && Array.isArray(before[path]) && Array.isArray(after[path])
+      ? fieldLines(before[path], after[path], say)
+      : [describeChange(path, before[path], after[path], say)]);
 }
 
 function actorOf(name: string | null | undefined): string | null {
@@ -462,7 +493,7 @@ function Entry({ entry, faceOf }: { entry: HistoryEntry; faceOf: (name: string) 
   return (
     <li>
       <Link href={hrefOf(entry)}
-        className="grid grid-cols-[3.5rem_2.25rem_minmax(0,1fr)_auto] items-start gap-x-3 px-surface py-4 outline-none transition-colors hover:bg-inlay focus-visible:bg-inlay">
+        className="grid grid-cols-[3.5rem_2.25rem_minmax(0,1fr)_auto] max-sm:grid-cols-[3rem_2.25rem_minmax(0,1fr)] items-start gap-x-3 px-surface py-4 outline-none transition-colors hover:bg-inlay focus-visible:bg-inlay">
         <time dateTime={entry.at.toISOString()} className="pt-2 type-label tabular-nums text-muted-foreground">{formatTime(entry.at, "–", locale)}</time>
         <PersonFace employeeId={faceOf(actor)} name={actor} size="sm" className="size-9" />
         <span className="grid min-w-0 gap-1.5 pt-1.5">
@@ -474,7 +505,7 @@ function Entry({ entry, faceOf }: { entry: HistoryEntry; faceOf: (name: string) 
             </span>
           ))}
         </span>
-        <span className="pt-2 type-label text-muted-foreground">{sectionName({ id: entry.section, label: entry.section })}</span>
+        <span className="pt-2 type-label text-muted-foreground max-sm:col-start-3 max-sm:pt-1">{sectionName({ id: entry.section, label: entry.section })}</span>
       </Link>
     </li>
   );

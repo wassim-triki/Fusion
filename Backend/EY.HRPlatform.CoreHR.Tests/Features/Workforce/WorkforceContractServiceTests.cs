@@ -257,6 +257,36 @@ public class WorkforceContractServiceTests
         Assert.Empty(foreign);
     }
 
+    [Fact]
+    public async Task GetAccessRosterSummaryAsync_LeavesOutPeopleWhoLeft()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        var tenantContext = TestTenantContext.WithTenant(TenantId);
+        var hired = DateTime.UtcNow.Date.AddYears(-2);
+
+        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
+        {
+            var here = Employee.Create(TenantId, "Casey", "Here", "casey.here@example.com", hired, jobTitle: "Analyst", employeeNumber: "E-200");
+            var leaving = Employee.Create(TenantId, "Robin", "Leaving", "robin.leaving@example.com", hired, jobTitle: "Analyst", employeeNumber: "E-201");
+            var left = Employee.Create(TenantId, "Morgan", "Left", "morgan.left@example.com", hired, jobTitle: "Analyst", employeeNumber: "E-202");
+            seedContext.Employees.AddRange(here, leaving, left);
+
+            var employments = new[] { here, leaving, left }
+                .Select(person => Employment.Start(TenantId, person.Id, hired, null, WorkforceSourceType.Manual))
+                .ToArray();
+            employments[1].End(DateTime.UtcNow.Date.AddMonths(1));
+            employments[2].End(DateTime.UtcNow.Date.AddMonths(-1));
+            seedContext.Employments.AddRange(employments);
+            await seedContext.SaveChangesAsync();
+        }
+
+        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
+        var summary = await CreateService(context, tenantContext).GetAccessRosterSummaryAsync(default);
+
+        Assert.Equal(2, summary.TotalCount);
+        Assert.Equal(2, summary.NotInvitedCount);
+    }
+
     private static WorkforceContractService CreateService(
         CoreHRDbContext context,
         TestTenantContext tenantContext,

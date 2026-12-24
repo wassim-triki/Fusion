@@ -427,8 +427,13 @@ public sealed class WorkforceContractService(
     public async Task<WorkforceAccessRosterSummaryDto> GetAccessRosterSummaryAsync(
         CancellationToken cancellationToken)
     {
+        // Someone who left needs no access; the People list leaves them out too (B-867).
+        var today = DateTime.UtcNow.Date;
         var employees = await dbContext.Employees
             .AsNoTracking()
+            .Where(current => !dbContext.Employments.Any(employment => employment.EmployeeId == current.Id)
+                || dbContext.Employments.Any(employment => employment.EmployeeId == current.Id
+                    && (employment.EffectiveTo == null || employment.EffectiveTo > today)))
             .OrderBy(current => current.LastName)
             .ThenBy(current => current.FirstName)
             .ToListAsync(cancellationToken);

@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EY.HRPlatform.Identity.Infrastructure.Persistence;
 
 /// <summary>
-/// Creates the first local platform administrator only when explicitly configured by a
-/// Development host. Never use this path for production account provisioning.
+/// Creates the local platform administrator a Development host configures, when no account has
+/// that email yet. An existing account is never changed. Elsewhere: <see cref="PlatformAdministratorCommand"/>.
 /// </summary>
 public static class DevelopmentPlatformAdminBootstrap
 {
@@ -29,33 +29,15 @@ public static class DevelopmentPlatformAdminBootstrap
                 "Configure both DevelopmentBootstrap:PlatformAdmin:Email and Password to bootstrap the local administrator.");
 
         // Platform accounts have no tenant membership, so the normal user filter can hide them.
-        // The bootstrap is allowed only for a truly empty Identity database.
-        if (await dbContext.Users.IgnoreQueryFilters().AnyAsync(cancellationToken))
+        var normalizedEmail = userManager.NormalizeEmail(email);
+        if (await dbContext.Users.IgnoreQueryFilters()
+                .AnyAsync(existing => existing.NormalizedEmail == normalizedEmail, cancellationToken))
             return;
 
-        var user = new ApplicationUser
-        {
-            UserName = email,
-            Email = email,
-            EmailConfirmed = true,
-            FirstName = "Platform",
-            LastName = "Admin",
-            IsActive = true
-        };
-
-        var createResult = await userManager.CreateAsync(user, password);
-        if (!createResult.Succeeded)
+        var result = await PlatformAdministratorCommand.CreateAsync(userManager, email, password);
+        if (!result.Succeeded)
             throw new InvalidOperationException(
                 "Failed to create the configured Development platform administrator: "
-                + string.Join(", ", createResult.Errors.Select(error => error.Description)));
-
-        var roleResult = await userManager.AddToRoleAsync(user, PlatformRole.PlatformAdmin);
-        if (roleResult.Succeeded)
-            return;
-
-        await userManager.DeleteAsync(user);
-        throw new InvalidOperationException(
-            "Failed to assign the PlatformAdmin role to the configured Development administrator: "
-            + string.Join(", ", roleResult.Errors.Select(error => error.Description)));
+                + string.Join(", ", result.Errors.Select(error => error.Description)));
     }
 }

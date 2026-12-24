@@ -62,6 +62,15 @@ using (var scope = app.Services.CreateScope())
         await DevelopmentPlatformAdminBootstrap.SeedIfConfiguredAsync(
             dbContext, userManager, builder.Configuration);
 
+    if (args is [PlatformAdministratorCommand.Name, ..])
+    {
+        var problem = await PlatformAdministratorCommand.RunAsync(
+            dbContext, userManager, args.ElementAtOrDefault(1), Console.In.ReadLine()?.TrimEnd('\r'));
+        Console.WriteLine(problem ?? "The platform administrator can sign in with this password.");
+        Environment.ExitCode = problem is null ? 0 : 1;
+        return;
+    }
+
     // Runs after profile seeding, when both the pre-canonical and the canonical
     // administrator definitions exist, so the permission broadening the migration
     // applied is reviewable instead of silent.

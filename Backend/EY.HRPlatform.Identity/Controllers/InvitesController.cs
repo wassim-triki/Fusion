@@ -11,7 +11,6 @@ using EY.HRPlatform.Identity.Models.Requests;
 using EY.HRPlatform.Identity.Models.Responses;
 using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -23,7 +22,6 @@ namespace EY.HRPlatform.Identity.Controllers;
 public class InvitesController : ControllerBase
 {
     private readonly AppIdentityDbContext _dbContext;
-    private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _configuration;
     private readonly ITrainingServiceClient _trainingClient;
     private readonly IAccessProfileService _accessProfileService;
@@ -33,7 +31,6 @@ public class InvitesController : ControllerBase
 
     public InvitesController(
         AppIdentityDbContext dbContext,
-        UserManager<ApplicationUser> userManager,
         IConfiguration configuration,
         ITrainingServiceClient trainingClient,
         IAccessProfileService accessProfileService,
@@ -44,7 +41,6 @@ public class InvitesController : ControllerBase
         _ssoPolicy = ssoPolicy;
         _joinerTeam = joinerTeam;
         _dbContext = dbContext;
-        _userManager = userManager;
         _configuration = configuration;
         _trainingClient = trainingClient;
         _accessProfileService = accessProfileService;
@@ -207,27 +203,4 @@ public class InvitesController : ControllerBase
 
     private Task<InviteToken?> ResolveWorkforceInvitationAsync(string presented)
         => WorkforceInvitations.ResolveAsync(_dbContext, presented, HttpContext.RequestAborted);
-
-    /// <summary>
-    /// Dev-only: remove an orphaned user by email (partial-failure cleanup on InMemory).
-    /// </summary>
-    [HttpDelete("dev/users/{email}")]
-    [Authorize(Roles = PlatformRole.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ApiResponse>> DeleteUserByEmail(string email)
-    {
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user is null)
-            return NotFound(ApiResponse.Failure("User not found."));
-
-        var result = await _userManager.DeleteAsync(user);
-        if (!result.Succeeded)
-        {
-            var errors = result.Errors.Select(e => e.Description).ToArray();
-            return BadRequest(ApiResponse.Failure(errors));
-        }
-
-        return Ok(ApiResponse.Success());
-    }
 }

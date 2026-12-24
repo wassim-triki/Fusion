@@ -24,19 +24,22 @@ public class AuthController : ControllerBase
     private readonly IAuthSessionFactory _sessions;
     private readonly SsoPolicy _ssoPolicy;
     private readonly IConfiguration _configuration;
+    private readonly SignInAttempts _attempts;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         AppIdentityDbContext dbContext,
         IAuthSessionFactory sessions,
         SsoPolicy ssoPolicy,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        SignInAttempts attempts)
     {
         _userManager = userManager;
         _dbContext = dbContext;
         _sessions = sessions;
         _ssoPolicy = ssoPolicy;
         _configuration = configuration;
+        _attempts = attempts;
     }
 
     /// <summary>
@@ -62,19 +65,28 @@ public class AuthController : ControllerBase
         [FromBody] LoginRequest request)
     {
         // Find user by email — bypass tenant filter since no JWT exists at login time
-        var normalizedEmail = request.Email?.Trim().ToUpperInvariant();
+        var normalizedEmail = request.Email.Trim().ToUpperInvariant();
+        // The Gateway's X-Forwarded-For through UseForwardedHeaders, never what a caller sends.
+        var address = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (_attempts.Blocked(address, normalizedEmail))
+            return TooManyAttempts();
+
         var user = await _dbContext.Users
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail);
         // An account that signs in only through a provider has no password to check (B-191).
         if (user is null || !user.IsActive || string.IsNullOrEmpty(user.PasswordHash))
-            return Unauthorized(ApiResponse<AuthResponse>.Failure("Invalid credentials."));
+            return WrongCredentials(address, normalizedEmail);
 
         // Verify password directly (SignInManager uses UserManager which is affected by query filters)
         var verificationResult = _userManager.PasswordHasher
             .VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (verificationResult == PasswordVerificationResult.Failed)
-            return Unauthorized(ApiResponse<AuthResponse>.Failure("Invalid credentials."));
+            return WrongCredentials(address, normalizedEmail);
+
+        // Asked again: guesses sent all at once pass the first look together, and none may win after the limit is reached.
+        if (_attempts.Blocked(address, normalizedEmail))
+            return TooManyAttempts();
 
         // A paused or archived company's people get no session; only the right password learns why (B-690).
         if (await _ssoPolicy.ClosedCompanyAsync(user.Id, HttpContext.RequestAborted) is { } closed)
@@ -88,7 +100,7 @@ public class AuthController : ControllerBase
             && await _ssoPolicy.RequiresCompanyProviderAsync(membership.TenantId, user.Email, HttpContext.RequestAborted))
         {
             if (!await _ssoPolicy.IsUsableAdministratorAsync(membership.TenantId, user.Id, HttpContext.RequestAborted))
-                return Unauthorized(ApiResponse<AuthResponse>.Failure("Invalid credentials."));
+                return WrongCredentials(address, normalizedEmail);
 
             _dbContext.AccessAuditEvents.Add(AccessAuditEvent.Create(
                 membership.TenantId, user.Id, string.Empty, string.Empty, SsoAuditActions.PasswordUsedWhileRequired,
@@ -125,6 +137,16 @@ public class AuthController : ControllerBase
         var authResponse = await GenerateAuthResponseAsync(user);
         return Ok(ApiResponse<AuthResponse>.Success(authResponse));
     }
+
+    private ActionResult WrongCredentials(string address, string email)
+    {
+        _attempts.Refused(address, email);
+        return Unauthorized(ApiResponse<AuthResponse>.Failure("Invalid credentials."));
+    }
+
+    private ObjectResult TooManyAttempts()
+        => StatusCode(StatusCodes.Status429TooManyRequests, ApiResponse<AuthResponse>.Failure(
+            "Too many wrong passwords. Wait a few minutes and try again."));
 
     [HttpPost("refresh")]
     public async Task<ActionResult<ApiResponse<AuthResponse>>> Refresh(

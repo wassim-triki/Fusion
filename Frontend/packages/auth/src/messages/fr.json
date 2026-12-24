@@ -24,6 +24,7 @@
       "or": "ou",
       "agreement": "En vous connectant, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",
       "invalidCredentials": "Adresse e-mail ou mot de passe incorrect.",
+      "tooMany": "Trop de mots de passe incorrects. Attendez quelques minutes et réessayez.",
       "failed": "Impossible de vous connecter. Réessayez.",
       "to": "à {company}",
       "continue": "Continuer",

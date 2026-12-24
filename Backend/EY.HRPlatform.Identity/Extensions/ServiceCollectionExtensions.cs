@@ -283,6 +283,8 @@ public static class ServiceCollectionExtensions
                 }));
         });
 
+        services.AddSingleton<Features.Accounts.SignInAttempts>();
+
         // 6. Training service client (service-to-service)
         // This integration is fire-and-forget only. When local config is blank,
         // keep Identity endpoints working and skip downstream provisioning.

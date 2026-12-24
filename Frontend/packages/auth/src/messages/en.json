@@ -24,6 +24,7 @@
       "or": "or",
       "agreement": "By signing in, you agree to our <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
       "invalidCredentials": "Invalid credentials.",
+      "tooMany": "Too many wrong passwords. Wait a few minutes and try again.",
       "failed": "Couldn't sign you in. Try again.",
       "to": "to {company}",
       "continue": "Continue",

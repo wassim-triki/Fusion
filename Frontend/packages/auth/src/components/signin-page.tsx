@@ -62,6 +62,7 @@ function failureMessages(
   t: ReturnType<typeof useTranslations<"auth.signIn">>,
 ): string[] {
   if (failure.status === 401) return [t("invalidCredentials")];
+  if (failure.status === 429) return [t("tooMany")];
   if (locale === "en" && failure.messages.length > 0) return failure.messages;
   return [t("failed")];
 }

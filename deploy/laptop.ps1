@@ -4,12 +4,13 @@
  http://fusion.localhost, beside the normal development setup and never touching its data.
    pwsh -File deploy/laptop.ps1 -Settings    # new keys and passwords in deploy/settings.env (git-ignored); once
    pwsh -File deploy/laptop.ps1 -Build       # the images, one at a time; -Only shell,gateway for some
-   pwsh -File deploy/laptop.ps1 -CopyData    # replaces its databases, photos and evidence with a copy of the local ones
-   pwsh -File deploy/laptop.ps1 -CopyTo ubuntu@<server>   # the same copy onto the live server, replacing its data
+   pwsh -File deploy/laptop.ps1 -Owner laptop       # you type the administrator's password and the people's; once
+   pwsh -File deploy/laptop.ps1 -PutBack laptop     # its data becomes the demo's companies again (data/live-set.mjs)
    pwsh -File deploy/laptop.ps1 -Up          # start everything and wait until it answers
    pwsh -File deploy/laptop.ps1 -Down        # stop; its data stays
+ -Owner and -PutBack do the same to the live server when given its address instead of "laptop".
 #>
-param([switch]$Settings, [switch]$Build, [switch]$CopyData, [string]$CopyTo, [switch]$Up, [switch]$Down, [string[]]$Only)
+param([switch]$Settings, [switch]$Build, [string]$Owner, [string]$PutBack, [switch]$Up, [switch]$Down, [string[]]$Only)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -53,49 +54,44 @@ if ($Build) {
     }
 }
 
-if ($CopyData -or $CopyTo) {
-    $copy = Join-Path $env:LOCALAPPDATA 'Fusion\server-copy'
-    New-Item -ItemType Directory -Force $copy | Out-Null
-    $pgDump = Get-ChildItem 'C:/Program Files/PostgreSQL/*/bin/pg_dump.exe' | Sort-Object { [int]$_.Directory.Parent.Name } | Select-Object -Last 1
-    $env:PGPASSWORD = $env:FUSION_PG_PASSWORD
-    foreach ($database in 'hris_identity', 'hris_corehr', 'hris_performance') {
-        Write-Host "== copying $database"
-        & $pgDump -h localhost -U postgres -Fc --no-owner --no-privileges -f "$copy/$database.dump" $database
-        if ($LASTEXITCODE) { throw "pg_dump $database failed" }
+# Runs one of deploy's scripts where Fusion is: on the server, or here with Git's bash. Its input comes from the pipeline.
+function Invoke-There([string]$Where, [string]$Script, [string[]]$Arguments) {
+    if ($Where -eq 'laptop') {
+        $env:MSYS_NO_PATHCONV = '1'
+        $input | & "$env:ProgramFiles\Git\bin\bash.exe" "$PSScriptRoot/$Script" @Arguments
     }
-    # Until they have a home of their own, both folders live beside the development build.
-    $stores = foreach ($store in @('corehr', 'CoreHR', 'photo-store'), @('performance', 'Performance', 'evidence-store')) {
-        $from = "$repo/Backend/EY.HRPlatform.$($store[1])/bin/Debug/net10.0/$($store[2])" -replace '\\', '/'
-        if (Test-Path $from) { @{ Service = $store[0]; From = $from } } else { Write-Host "  no $($store[2]) here" }
-    }
+    else { $input | & ssh $Where "bash /srv/fusion/deploy/$Script $Arguments" }
+    if ($LASTEXITCODE) { throw "$Script stopped" }
 }
 
-if ($CopyTo) {
-    Write-Host "== sending to $CopyTo"
-    & ssh $CopyTo 'umask 077; rm -rf /srv/fusion/deploy/incoming; mkdir /srv/fusion/deploy/incoming'
-    if ($LASTEXITCODE) { throw 'the server did not answer' }
-    & scp -qr @(Get-ChildItem "$copy/*.dump" | ForEach-Object FullName) @($stores.From) "${CopyTo}:/srv/fusion/deploy/incoming/"
-    if ($LASTEXITCODE) { throw 'sending failed' }
-    & ssh $CopyTo 'bash /srv/fusion/deploy/restore.sh'
-    if ($LASTEXITCODE) { throw 'restoring on the server failed' }
+if ($Owner) {
+    function Read-Twice([string]$What) {
+        while ($true) {
+            $first = Read-Host "$What (10 or more characters, a letter and a number)" -MaskInput
+            if ($first -eq (Read-Host 'The same again' -MaskInput)) { return $first }
+            Write-Host 'They differ. Try again.' -ForegroundColor Yellow
+        }
+    }
+    $administrator = Read-Twice "New password for the platform administrator"
+    $people = Read-Twice "New password shared by the demo's people"
+    $keys = foreach ($name in 'GEMINI_API_KEY', 'GROQ_API_KEY') { [Environment]::GetEnvironmentVariable($name, 'User') ?? '' }
+    if (($keys -ne '').Count -and (Read-Host "Also send this laptop's Gemini and Groq keys to ${Owner}? [y/N]") -ne 'y') { $keys = '', '' }
+    @($administrator, $people) + $keys | Invoke-There $Owner 'owner.sh' 'admin@fusionhr.app'
 }
 
-if ($CopyData) {
-    Invoke-Compose stop front shell gateway identity corehr performance assistant
-    Invoke-Compose up -d --wait db
-    foreach ($database in 'hris_identity', 'hris_corehr', 'hris_performance') {
-        Write-Host "== restoring $database"
-        Invoke-Compose exec -T db psql -U fusion -d postgres -qc "DROP DATABASE IF EXISTS $database WITH (FORCE)" -c "CREATE DATABASE $database"
-        Invoke-Compose cp "$copy/$database.dump" "db:/tmp/$database.dump"
-        Invoke-Compose exec -T db pg_restore -U fusion -d $database --no-owner --no-privileges --exit-on-error "/tmp/$database.dump"
-        Invoke-Compose exec -T db rm "/tmp/$database.dump"
+if ($PutBack) {
+    $pack = "$repo/.local-docs/agents/data/demo-presets/.work/live"
+    if (-not (Test-Path "$pack/evidence.tar")) { throw 'Nothing to send yet: node .local-docs/agents/data/live-set.mjs' }
+    Write-Host "== sending to $PutBack"
+    if ($PutBack -eq 'laptop') { Remove-Item "$PSScriptRoot/incoming" -Recurse -ErrorAction Ignore; Copy-Item $pack "$PSScriptRoot/incoming" -Recurse }
+    else {
+        & ssh $PutBack 'umask 077; rm -rf /srv/fusion/deploy/incoming; mkdir /srv/fusion/deploy/incoming'
+        if ($LASTEXITCODE) { throw 'the server did not answer' }
+        & scp -q @(Get-ChildItem $pack | ForEach-Object FullName) "${PutBack}:/srv/fusion/deploy/incoming/"
+        if ($LASTEXITCODE) { throw 'sending failed' }
     }
-    foreach ($store in $stores) {
-        Invoke-Compose run --rm --no-deps --user root -v "$($store.From):/from:ro" --entrypoint sh $store.Service -c 'find /data -mindepth 1 -delete; cp -r /from/. /data/ && chown -R $APP_UID /data && find /data -type f | wc -l'
-    }
+    $null | Invoke-There $PutBack 'restore.sh'
 }
-
-if ($CopyData -or $CopyTo) { Remove-Item "$copy/*.dump" }   # they hold every account
 
 if ($Up) { Invoke-Compose up -d --no-build --wait; Write-Host 'Landing page: http://fusion.localhost   Fusion: http://app.fusion.localhost   Inbox: http://mail.fusion.localhost' -ForegroundColor Green }
 if ($Down) { Invoke-Compose down }

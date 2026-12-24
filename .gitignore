@@ -182,3 +182,4 @@ deploy/settings.env
 deploy/version.env
 deploy/backups/
 deploy/incoming/
+deploy/passwords.sql

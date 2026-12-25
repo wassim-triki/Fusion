@@ -144,7 +144,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
   const canSaveChanges = !!persisted && ownsReport && dirty;
   const run = useApiQuery(
     ["reports", "run", definition, focus ?? null],
-    useCallback((signal) => api.run(definition, signal, focus), [api, definition, focus]),
+    useCallback(async (signal) => ({ run: await api.run(definition, signal, focus), definition }), [api, definition, focus]),
     { enabled: !dateError && definition.from <= definition.to, placeholderData: (previous) => previous }
   );
   const roles = useApiQuery(["reports", "roles"], useCallback((signal) => api.roles(signal), [api]), { enabled: build && (dialog === "save" || dialog === "access") });
@@ -232,14 +232,16 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
     }
   }
 
-  const data = run.data;
+  const data = run.data?.run;
+  // While a new answer loads, the page keeps the previous one: its words follow the question it answered, never the new one.
+  const answered = run.data?.definition ?? definition;
   const at = data?.focus ?? 0;
   const today = todayDate();
-  const oneFigure = measure === "headcount" && definition.mode === "date";
-  const isToday = (i: number) => !!data && definition.mode === "range" && i === data.periods.length - 1 && data.periods[i]!.to === today;
-  const name_ = (i: number) => (data ? periodLabel(data.periods[i]!, definition.interval, definition.mode, "name") : "");
-  const axis = data?.periods.map((period, i) => (measure === "headcount" && isToday(i) ? t("today") : periodLabel(period, definition.interval, definition.mode, "axis"))) ?? [];
-  const groupWord = words.field(definition.groupBy).toLocaleLowerCase(locale);
+  const oneFigure = measure === "headcount" && answered.mode === "date";
+  const isToday = (i: number) => !!data && answered.mode === "range" && i === data.periods.length - 1 && data.periods[i]!.to === today;
+  const name_ = (i: number) => (data ? periodLabel(data.periods[i]!, answered.interval, answered.mode, "name") : "");
+  const axis = data?.periods.map((period, i) => (measure === "headcount" && isToday(i) ? t("today") : periodLabel(period, answered.interval, answered.mode, "axis"))) ?? [];
+  const groupWord = words.field(answered.groupBy).toLocaleLowerCase(locale);
 
   return (
     <PageContainer width="wide" className="space-y-[18px] pb-10">
@@ -250,7 +252,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
         </Link>
         <p className="type-eyebrow text-primary-ink">{title}</p>
         <h1 className="max-w-[960px] type-moment" aria-busy={run.isFetching}>
-          {data ? <Answer measure={measure} run={data} definition={definition} name={name_} isToday={isToday} /> : <Skeleton className="h-12 w-2/3" />}
+          {data ? <Answer measure={measure} run={data} definition={answered} name={name_} isToday={isToday} /> : <Skeleton className="h-12 w-2/3" />}
         </h1>
       </div>
 
@@ -396,10 +398,10 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
           <div className={cn("grid gap-[18px]", !oneFigure && "lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]")} aria-busy={run.isFetching}>
             {!oneFigure && (
               <section className="flex min-w-0 flex-col justify-center rounded-surface bg-card p-surface">
-                <Chart measure={measure} run={data} definition={definition} axis={axis} name={name_} onSelect={(i) => setFocus(i)} />
+                <Chart measure={measure} run={data} definition={answered} axis={axis} name={name_} onSelect={(i) => setFocus(i)} />
               </section>
             )}
-            <Breakdown measure={measure} run={data} definition={definition} groupWord={groupWord} name={name_} isToday={isToday} words={words} />
+            <Breakdown measure={measure} run={data} definition={answered} groupWord={groupWord} name={name_} isToday={isToday} words={words} />
           </div>
           {measure !== "open-roles" && (
             <section className="min-w-0 rounded-surface bg-card px-surface pt-surface pb-4" aria-busy={run.isFetching}>
@@ -413,7 +415,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
               {tab === "people" ? (
                 <People run={data} measure={measure} definition={definition} fields={fields} words={words} onFields={(next) => update({ fields: next })} refreshing={run.isFetching} />
               ) : (
-                <Totals run={data} measure={measure} axis={axis} words={words} groupLabel={words.field(definition.groupBy)} />
+                <Totals run={data} measure={measure} axis={axis} words={words} groupLabel={words.field(answered.groupBy)} />
               )}
             </section>
           )}

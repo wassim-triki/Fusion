@@ -12,7 +12,7 @@ const run = (over: object = {}) => ({
   totals: [2], fields: [], people: [], unit: "people", chosenPeople: [], focus: 0, bands: null, roles: null, small: [],
   ...over,
 });
-const state = vi.hoisted(() => ({ build: false, see: true, share: vi.fn(), save: vi.fn(), push: vi.fn(), list: [] as unknown[] }));
+const state = vi.hoisted(() => ({ build: false, see: true, share: vi.fn(), save: vi.fn(), push: vi.fn(), list: [] as unknown[], held: undefined as unknown }));
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/link", () => ({
@@ -35,7 +35,7 @@ vi.mock("@repo/api", async (original) => ({
 }));
 vi.mock("@repo/api/query", () => ({
   usePhotoByKey: () => null,
-  useApiQuery: (key: string[], _fetch: unknown, options?: { enabled?: boolean }) => ({
+  useApiQuery: (key: unknown[], _fetch: unknown, options?: { enabled?: boolean }) => ({
     data:
       options?.enabled === false ? undefined
       : key[1] === "fields" ? [
@@ -60,6 +60,7 @@ vi.mock("@repo/api/query", () => ({
           tenure: run({ totals: [5.5], bands: [0, 0, 106, 108, 36], unit: "years" }),
           openRoles: run({ roles: [{ id: "r1", job: "Site Engineer", department: "Buildings", place: "Sfax", managerKey: null, managerName: "Fatma Dhieb", from: "2027-01-11" }] }),
         }
+      : key[1] === "run" ? { definition: state.held ?? key[2], run: run() }
       : run(),
     isLoading: false,
     isFetching: false,
@@ -76,6 +77,7 @@ beforeEach(() => {
   state.build = false;
   state.see = true;
   state.list = [];
+  state.held = undefined;
 });
 
 describe("Reports", () => {
@@ -149,6 +151,16 @@ describe("Reports", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(state.save).toHaveBeenCalledWith("Engineering", expect.objectContaining({ fields: ["name"] }), "own"));
+  });
+
+  it("keeps the sentence of the answer it still shows while the next one loads", () => {
+    const { unmount } = render(<ReportPage reportId="own" />);
+    const before = screen.getByRole("heading", { level: 1 }).textContent;
+    unmount();
+    state.held = { measure: "headcount", groupBy: "division", mode: "date", from: "2026-01-01", to: "2026-01-01", interval: "year", fields: [], filters: [] };
+    render(<ReportPage reportId="own" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Over time" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(before!);
   });
 
   it("shows nothing of a report without Reports access", () => {

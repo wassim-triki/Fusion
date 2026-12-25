@@ -22,6 +22,7 @@ Transcripts: `~/.claude/projects/C--Code-EY-Fusion/<id>.jsonl`. App ids are the 
 | Fusion 4 · Report (B-825) | The report's text, diagrams and screens; the user leads it | `local_b0a263d2-fd08-4d0f-8360-aec453902e69` | `a39f7a15-9271-4751-9bf7-40c5a05b15d1`, `dee4c3f0-1ae1-4953-9730-aafd08498abc`, `1c37c213-5591-43e7-9045-7a845ac19714`, `9a867940-b72b-4166-9815-389c41933a5b`, `e7b20583-45b8-43fb-a3a9-84a4cc72d039`, `70337187-244b-4b0e-8be3-0c957839f261`, `6628110d-7855-4a87-8570-11d1c82d8de5` |
 | Fusion 5 · Hosting and deployment (B-547) | Fusion online, the pipeline, the companies on the server | `local_e6a4b1ac-b8c6-4ddd-96c1-41dab6998c5b` | `ff77bf0b-075e-41b4-8b6b-b77334aec8e4`, `4fdf00f5-1896-4cc9-b481-eeedf42c53c8`, `bf1b963e-ffad-4c70-bc45-3e19807a3aa8`, `a3da221a-bdce-43a0-bb09-56b1ae0fde66`, `464004a5-013e-4a8b-91eb-01c0f9ad927d`, `d29934de-8586-4c90-b5d9-928e14b9c5e0` |
 | Fusion 6 · Mobile layout (finished) | Main screens on a phone (B-871) and eight small fixes | `local_e5139469-116c-4ac4-bd08-ff775420686a` | `9abd4146-f442-4b0a-88b2-a8e4f4bcea85` |
+| Fusion 6 · Restitution 2 slides (B-874) | Discussion only until the user says to start | `local_ec0d9c53-cb07-4646-9c0e-4695d574f5c8` | |
 | Earlier, finished: loading and polish; faster company builds | | | `079a12d0-4fa4-44c9-9522-03660814a80f`; `2ea96661-76cb-41fd-ad6e-9115cfec9ec7` |
 
 ## How the user works with Fusion 1

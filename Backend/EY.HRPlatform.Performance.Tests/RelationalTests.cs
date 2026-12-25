@@ -1,9 +1,13 @@
 ﻿using Microsoft.EntityFrameworkCore.Infrastructure;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
+using EY.HRPlatform.Performance.Domain.Population;
 using EY.HRPlatform.Performance.Domain.Reviews;
 using EY.HRPlatform.Performance.Domain.Settings;
+using EY.HRPlatform.Performance.Features.Cycles;
+using EY.HRPlatform.Performance.Features.Population;
 using EY.HRPlatform.Performance.Features.Settings;
+using EY.HRPlatform.Performance.Models;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Infrastructure.Persistence.Interceptors;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
@@ -74,6 +78,50 @@ public sealed class RelationalTests
             db.Competencies.Add(Competency.Create(tenantId, "DEVELOPS OTHERS"));
             await db.SaveChangesAsync();
             Assert.Equal(2, await db.Competencies.CountAsync());
+        }
+        finally { await DropDatabaseAsync(baseConnection, databaseName); }
+    }
+
+    /// <summary>A draft year saved again with the same people in and out by name keeps them, and later changes to them (B-872).</summary>
+    [RelationalDatabaseFact]
+    public async Task A_draft_year_saves_again_with_people_left_out_by_name()
+    {
+        var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
+        var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
+        var connection = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
+        var tenantId = Guid.NewGuid();
+        var (nizar, hela, sana) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var cycle = PerformanceCycle.CreateDraft(tenantId, "FY2026", Start, End, Start.AddDays(30));
+
+        async Task SaveAsync(params WhoIsInExceptionDto[] exceptions)
+        {
+            await using var db = CreateDb(connection, tenantId);
+            var version = await db.Cycles.Where(c => c.Id == cycle.Id).Select(c => c.Version).SingleAsync();
+            var plan = new YearPlanInput(End.AddDays(-60), End.AddDays(-5), null, null, null, null, true, null,
+                WhoIsIn: new WhoIsInInput([], exceptions));
+            var saved = await new UpdateCycleHandler(db, TestTenantContext.WithTenant(tenantId), new PopulationResolutionService(new FakeCoreWorkforceClient()))
+                .Handle(new UpdateCycleCommand(cycle.Id, new UpdateCycleRequest("FY2026", Start, End, Start.AddDays(30)) { ExpectedVersion = version, Plan = plan }), default);
+            Assert.True(saved.IsSuccess, saved.IsFailure ? saved.Error.Message : null);
+        }
+
+        try
+        {
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
+            await using (var db = CreateDb(connection, tenantId))
+            {
+                db.Cycles.Add(cycle);
+                await db.SaveChangesAsync();
+            }
+
+            var nizarOut = new WhoIsInExceptionDto(nizar, false, "Away this year");
+            var helaIn = new WhoIsInExceptionDto(hela, true, "Runs the finance close");
+            await SaveAsync(nizarOut, helaIn);
+            await SaveAsync(nizarOut, helaIn);
+            await SaveAsync(nizarOut, new WhoIsInExceptionDto(sana, false, "On secondment"));
+
+            await using var check = CreateDb(connection, tenantId);
+            Assert.Equal(new[] { nizar, sana }.Order(), (await check.Set<PopulationExclusion>().Select(e => e.EmployeeId).ToListAsync()).Order());
+            Assert.Empty(await check.Set<PopulationInclusion>().ToListAsync());
         }
         finally { await DropDatabaseAsync(baseConnection, databaseName); }
     }

@@ -47,6 +47,8 @@ public sealed class PopulationOrgUnitSelectionConfiguration : IEntityTypeConfigu
     {
         builder.ToTable("PopulationOrgUnitSelections");
         builder.HasKey(item => item.Id);
+        // Its id is set in code: without this, a row added to a saved definition is updated instead of inserted (B-872).
+        builder.Property(item => item.Id).ValueGeneratedNever();
         builder.HasIndex(item => item.PopulationDefinitionId);
         builder.HasIndex(item => new { item.PopulationDefinitionId, item.OrgUnitId }).IsUnique();
     }
@@ -58,6 +60,7 @@ public sealed class PopulationInclusionConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable("PopulationInclusions");
         builder.HasKey(item => item.Id);
+        builder.Property(item => item.Id).ValueGeneratedNever();
         builder.Property(item => item.Reason).HasMaxLength(500);
         builder.HasIndex(item => new { item.PopulationDefinitionId, item.EmployeeId }).IsUnique();
     }
@@ -69,6 +72,7 @@ public sealed class PopulationExclusionConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable("PopulationExclusions");
         builder.HasKey(item => item.Id);
+        builder.Property(item => item.Id).ValueGeneratedNever();
         builder.Property(item => item.Reason).IsRequired().HasMaxLength(500);
         builder.HasIndex(item => new { item.PopulationDefinitionId, item.EmployeeId }).IsUnique();
     }

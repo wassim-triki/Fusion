@@ -536,7 +536,7 @@ function AccountForm({
         <p className="text-center text-sm text-muted-foreground">
           {t.rich("haveAccount", {
             signIn: (chunks) => (
-              <a href="/auth/signin" className="font-medium text-primary-ink hover:underline">
+              <a href="/auth/company" className="font-medium text-primary-ink hover:underline">
                 {chunks}
               </a>
             ),

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LogOut, LogIn, User, Settings, ChevronUp, ChevronDown, Home } from "@repo/ds/icons";
 import { useAuth } from "../auth-context";
 import { getSidebarAccountLabel } from "../account-label";
+import { signInPathFor } from "../sign-in-path";
 import {
   canAccessOwnCoreProfile,
   canSeeCoreSettingsNavigation,
@@ -54,7 +55,7 @@ export function SidebarUserPanel({ collapsed }: SidebarUserPanelProps) {
           <button
             onClick={async () => {
               await logout();
-              window.location.href = "/auth/signin";
+              window.location.href = signInPathFor(user);
             }}
             className="flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
             title="Sign out"
@@ -106,7 +107,7 @@ export function SidebarUserPanel({ collapsed }: SidebarUserPanelProps) {
                 onClick={async () => {
                   setMenuOpen(false);
                   await logout();
-                  window.location.href = "/auth/signin";
+                  window.location.href = signInPathFor(user);
                 }}
                 className="flex w-full items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
               >

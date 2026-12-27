@@ -22,6 +22,7 @@ import { useTheme } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { useAuth } from "../auth-context";
 import { useLanguage } from "../language";
+import { signInPathFor } from "../sign-in-path";
 
 /** Fusion's languages, each named in itself. */
 const LANGUAGES = [
@@ -141,7 +142,7 @@ export function YourMenu() {
           className="gap-2.5"
           onSelect={async () => {
             await logout();
-            window.location.href = "/auth/signin";
+            window.location.href = signInPathFor(user);
           }}
         >
           <LogOut className="size-4 text-muted-foreground" />

@@ -29,6 +29,7 @@ import {
 } from "@repo/api";
 import { isLocale } from "@repo/i18n/config";
 import { useSignInBrand } from "../sign-in-brand";
+import { COMPANY_SIGN_IN_PATH, SIGN_IN_PATH } from "../sign-in-path";
 import { SignInFrame } from "./signin-page";
 
 const client = createPlatformApiClient();
@@ -95,6 +96,7 @@ export function ForgotPasswordPage({ company = null }: { company?: string | null
   const t = useTranslations("auth.passwordReset");
   const searchParams = useSearchParams();
   const [email, setEmail] = useState(() => searchParams.get("email") ?? "");
+  const signInHref = searchParams.get("from") === "company" ? COMPANY_SIGN_IN_PATH : SIGN_IN_PATH;
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -120,7 +122,7 @@ export function ForgotPasswordPage({ company = null }: { company?: string | null
         <Heading title={t("sentTitle")} body={t.rich("sentBody", { email: () => <span className="text-foreground">{sentTo}</span> })} />
         <div className="mt-8 grid gap-2.5">
           <Button asChild size="lg" className="h-11 w-full text-sm">
-            <a href={authHref("/auth/signin")}>
+            <a href={signInHref}>
               <ArrowLeft />
               {t("backToSignIn")}
             </a>
@@ -164,7 +166,7 @@ export function ForgotPasswordPage({ company = null }: { company?: string | null
             {isSubmitting ? null : <ArrowRight />}
           </Button>
           <a
-            href={authHref("/auth/signin")}
+            href={signInHref}
             className="justify-self-center type-meta font-medium text-primary-ink hover:underline"
           >
             {t("backToSignIn")}

@@ -3,6 +3,7 @@
 import { Button } from "@repo/ds";
 import { PageStateDrawing, type PageStateDrawingKind } from "@repo/ds/shell";
 import { useTranslations } from "next-intl";
+import { COMPANY_SIGN_IN_PATH } from "../sign-in-path";
 import { InvitationFrame } from "./invitation-frame";
 
 /**
@@ -25,8 +26,8 @@ export function InvitationEnd({
   action?: { label: string; href: string };
 }) {
   const t = useTranslations("auth.signIn");
-  // Sign-in on the same address keeps the company.
-  const signIn = action?.href ?? "/auth/signin";
+  // Only a company invites; sign-in on the same address keeps the company.
+  const signIn = action?.href ?? COMPANY_SIGN_IN_PATH;
   return (
     <InvitationFrame company={company}>
       <div className="flex flex-col gap-1.5">

@@ -96,7 +96,7 @@ function terminalLines(group: string, outcome: ActivationOutcome, say: Say): Ter
   return {
     title: say(`${group}.title`),
     detail: say(`${group}.detail`),
-    ...(SIGN_IN_OUTCOMES.has(outcome) ? { action: { label: say("signIn"), href: "/auth/signin" } } : {}),
+    ...(SIGN_IN_OUTCOMES.has(outcome) ? { action: { label: say("signIn"), href: "/auth/company" } } : {}),
   };
 }
 

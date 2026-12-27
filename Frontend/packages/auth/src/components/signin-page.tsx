@@ -23,6 +23,8 @@ import { loadAuth } from "../auth-service";
 import type { AuthUser, LoginFailure } from "../types";
 import { resolvePostSignInDestination } from "../routing";
 import { useSignInBrand } from "../sign-in-brand";
+import { COMPANY_SIGN_IN_PATH } from "../sign-in-path";
+import { TeamSignInFrame } from "./team-sign-in-frame";
 import { ProviderButton, startSsoFlow, takeSsoRefusal, useSsoRefusalText } from "../sso";
 import {
   createPlatformApiClient,
@@ -46,6 +48,13 @@ export interface SignInPageProps {
   signUpUrl?: string;
   /** The company the address names (B-542), from `readAddressCompany()` on the page's server; null on Fusion's own. */
   company?: string | null;
+  /** The Fusion team's own sign-in (B-878): by password only, with a way out to the companies' sign-in. */
+  team?: boolean;
+}
+
+/** The companies' sign-in on Fusion's own address (B-878); a company's own address keeps `/auth/signin`. */
+function companySignInHref(email: string): string {
+  return email ? `${COMPANY_SIGN_IN_PATH}?${new URLSearchParams({ email }).toString()}` : COMPANY_SIGN_IN_PATH;
 }
 
 function intendedDestination(searchParams: Pick<URLSearchParams, "get">): string | null {
@@ -76,9 +85,12 @@ function navigateToRedirectTarget(target: string, mode: "push" | "replace") {
   }
 }
 
-/** The reset request (B-295) for the address already typed; the address keeps the company. */
-function forgotPasswordHref(email: string): string {
-  return `/auth/forgot-password?${new URLSearchParams({ email }).toString()}`;
+/**
+ * The reset request (B-295) for the address already typed; the address keeps the company. `from` brings someone who
+ * came from the companies' sign-in on Fusion's own address back to it, not to the team's (B-878).
+ */
+function forgotPasswordHref(email: string, from: "company" | null): string {
+  return `/auth/forgot-password?${new URLSearchParams({ email, ...(from ? { from } : {}) }).toString()}`;
 }
 
 const PASSWORD_ONLY: SsoWaysInDto = { password: true, passwordForAdministratorsOnly: false, providers: [] };
@@ -96,9 +108,9 @@ async function discoverWays(email?: string): Promise<SsoWaysInDto> {
  * Sign-in (B-191, B-542). On a company's address (`company`, read from the host by the page's server), its ways in
  * show at once, email and password below. On Fusion's own, Microsoft and Google sign in directly; an email whose
  * domain a company proved continues at that company's address, any other gets step 2: only the ways in for it,
- * decided by its domain, never by whether an account exists.
+ * decided by its domain, never by whether an account exists. `team` is the Fusion team's own (B-878), in the same steps.
  */
-export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
+export function SignInPage({ onSuccess, company = null, team = false }: SignInPageProps) {
   const t = useTranslations("auth.signIn");
   const ts = useTranslations("auth.sso");
   const refusalText = useSsoRefusalText();
@@ -184,6 +196,10 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
     if (found.address) {
       // The company's own address takes it from here; the button stays busy until the page changes.
       window.location.assign(found.address);
+      return;
+    }
+    if (team && !found.password) {
+      window.location.assign(companySignInHref(email.trim()));
       return;
     }
     setWays(found);
@@ -280,7 +296,7 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
         <InputGroupInput
           id="email"
           type="email"
-          placeholder={t("emailPlaceholder")}
+          placeholder={team ? undefined : t("emailPlaceholder")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -299,7 +315,7 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
             {t("password")}
           </FieldLabel>
           <a
-            href={forgotPasswordHref(email.trim())}
+            href={forgotPasswordHref(email.trim(), company || team ? null : "company")}
             className="type-meta font-medium text-primary-ink hover:underline focus-visible:underline focus-visible:outline-none"
           >
             {t("forgot")}
@@ -383,6 +399,49 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
     </p>
   );
 
+  const language = (
+    <LanguageMenu
+      value={isLocale(locale) ? locale : "en"}
+      onChange={(next) => {
+        persistLanguageCookie(next);
+        window.location.reload();
+      }}
+    />
+  );
+
+  if (team) {
+    return (
+      <TeamSignInFrame language={language} companyHref={companySignInHref(email.trim())}>
+        <form onSubmit={ways ? handleSubmit : handleContinue}>
+          <FieldGroup>
+            {expired ? <p className="type-label">{t("expiredTitle")}</p> : null}
+            {alerts}
+            {ways ? (
+              <>
+                <div className="flex items-center gap-2.5">
+                  <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate type-label">{email.trim()}</span>
+                  <Button type="button" variant="ghost" size="sm" onClick={changeAddress}>
+                    {t("change")}
+                  </Button>
+                </div>
+                {passwordFields(true, true)}
+              </>
+            ) : (
+              <>
+                {emailField}
+                <Button type="submit" size="lg" className="h-11 w-full text-sm" disabled={isSubmitting || authLoading}>
+                  {t("continue")}
+                  <ArrowRight />
+                </Button>
+              </>
+            )}
+          </FieldGroup>
+        </form>
+      </TeamSignInFrame>
+    );
+  }
+
   let body: React.ReactNode;
   if (company) {
     // A company's address: its ways in at once, email and password below.
@@ -457,15 +516,7 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
     <SignInFrame
       brand={brand.value}
       pending={brand.pending}
-      language={
-        <LanguageMenu
-          value={isLocale(locale) ? locale : "en"}
-          onChange={(next) => {
-            persistLanguageCookie(next);
-            window.location.reload();
-          }}
-        />
-      }
+      language={language}
     >
       <div className="flex flex-col gap-1">
         {expired ? <PageStateDrawing kind="refused" size="small" className="mb-2.5 -ms-[15px]" /> : null}

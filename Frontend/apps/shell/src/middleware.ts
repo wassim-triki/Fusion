@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 // Routes that don't require authentication
-const AUTH_PATHS = ["/auth/signin", "/auth/signup"] as const;
+const AUTH_PATHS = ["/auth/signin", "/auth/company", "/auth/signup"] as const;
 
 // Public routes that should be accessible without authentication.
 // `/invite/*` is the primary public invite surface.

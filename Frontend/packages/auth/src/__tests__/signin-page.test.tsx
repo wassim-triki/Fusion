@@ -95,7 +95,7 @@ describe("SignInPage", () => {
       expect(screen.queryByText(/remember me/i)).toBeNull();
       expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
         "href",
-        "/auth/forgot-password?email=test%40example.com"
+        "/auth/forgot-password?email=test%40example.com&from=company"
       );
     });
 
@@ -197,6 +197,34 @@ describe("SignInPage", () => {
 
       await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith(address));
       expect(mockedService.persistAuth).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the Fusion team's sign-in (B-878)", () => {
+    it("signs in by password, and never offers a provider", async () => {
+      mockedService.login.mockResolvedValue(makeAuthResponse());
+      answerDiscover({ password: true, passwordForAdministratorsOnly: false, providers: [{ key: "google", label: "Google" }] });
+      renderSignInPage({ team: true });
+
+      expect(screen.getByRole("heading", { level: 1, name: /back office/ })).toBeInTheDocument();
+      await continueAs("team@fusion.example");
+      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
+      expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
+      expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/auth/forgot-password?email=team%40fusion.example");
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      await waitFor(() => expect(mockedService.login).toHaveBeenCalledWith({ email: "team@fusion.example", password: "password123" }));
+    });
+
+    it("sends someone from a company on: to its address when known, else to the companies' sign-in", async () => {
+      const address = "http://acme.localhost:3000/auth/signin?email=lina%40acme.example";
+      answerDiscover({ password: false, passwordForAdministratorsOnly: false, providers: [], address });
+      renderSignInPage({ team: true });
+
+      await continueAs("lina@acme.example");
+
+      await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith(address));
+      expect(screen.getByRole("link", { name: "Sign in to your company" })).toHaveAttribute("href", "/auth/company?email=lina%40acme.example");
     });
   });
 

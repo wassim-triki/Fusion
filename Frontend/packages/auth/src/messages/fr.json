@@ -11,7 +11,11 @@
     },
     "signIn": {
       "title": "Connexion",
-      "titleFusion": "Se connecter à Fusion",
+      "titleFusion": "Se connecter à votre entreprise",
+      "team": {
+        "title": "Fusion\nback-office",
+        "company": "Se connecter à votre entreprise"
+      },
       "subtitle": "Utilisez l’adresse e-mail à laquelle votre entreprise vous a invité.",
       "tagline": "Sortez vos RH du tableur.",
       "email": "Adresse e-mail",
@@ -370,7 +374,7 @@
         "company": "Votre marque",
         "organization": "Vos collaborateurs",
         "invite": "Inviter",
-        "roles": "Rôles"
+        "roles": "Rôles et paramètres"
       },
       "actions": {
         "company": "Personnaliser",
@@ -678,6 +682,63 @@
       "footerPlaceholder": "Votre adresse ou un contact d'aide",
       "signInPage": "Connexion",
       "joinPage": "Arrivée"
+    },
+    "invite": {
+      "who": "Qui",
+      "everyone": "Tout le monde",
+      "managers": "Les responsables d'abord",
+      "choose": "Choisir des personnes",
+      "withoutEmail": "{count, plural, one {# personne n'a} other {# personnes n'ont}} pas d'e-mail professionnel",
+      "oneWithoutEmail": "{name} n'a pas d'e-mail professionnel",
+      "addIt": "L'ajouter",
+      "seeThem": "Voir qui",
+      "find": "Trouver une personne",
+      "nobody": "Personne à inviter.",
+      "when": "Quand",
+      "now": "Maintenant",
+      "later": "Plus tard",
+      "dateAndTime": "Date et heure",
+      "time": "Heure",
+      "pickLater": "Choisissez un moment à venir",
+      "plannedRow": "{when}, {count, plural, one {# personne} other {# personnes}}",
+      "cancelPlanned": "Annuler",
+      "email": "Ce qu'ils recevront",
+      "emailFailed": "L'aperçu de l'e-mail ne s'est pas chargé.",
+      "emailLanguage": "Langue de l'e-mail",
+      "seeIt": "Le voir",
+      "emailTo": "À {name}{others, plural, =0 {} one { et # autre personne} other { et # autres personnes}}",
+      "send": "Maintenez pour inviter {count, plural, one {# personne} other {# personnes}}",
+      "plan": "Maintenez pour prévoir {count, plural, one {# invitation} other {# invitations}}",
+      "sendPlain": "Envoyer les invitations",
+      "sentSome": "{count} envoyées. {failed} n'ont pas pu partir ; leur ligne explique pourquoi.",
+      "failed": "Les invitations ne sont pas parties. Réessayez.",
+      "didNotLoad": "Le chargement a échoué.",
+      "retry": "Réessayer",
+      "whatHappens": "Ce qui se passe",
+      "stepNow": "{count, plural, one {# envoyée} other {# envoyées}} maintenant",
+      "stepNone": "Envoi",
+      "stepArrives": "{count, plural, one {L'e-mail arrive} other {Les e-mails arrivent}}",
+      "stepJoin": "Elles rejoignent Fusion",
+      "stepReminder": "{date}, un rappel",
+      "stepNoReminder": "Pas de rappel",
+      "changeInSettings": "Modifier dans les paramètres",
+      "sentMoment": {
+        "title": "{count, plural, one {# invitation envoyée} other {# invitations envoyées}}",
+        "planned": "{count, plural, one {# invitation prévue} other {# invitations prévues}}",
+        "told": "Chacune les accueille par leur prénom, dans leur langue.",
+        "goesOutLabel": "Envoi le",
+        "reminderLabel": "Un rappel le",
+        "noReminder": "Aucun",
+        "setupLabel": "Mise en place de {company}",
+        "setupValue": "{done} sur {total}",
+        "withoutLabel": "Sans e-mail pro",
+        "home": "Retour à l’accueil",
+        "finish": "Terminer la mise en place",
+        "seeInvited": "Voir les invités",
+        "sending": "Envoi de {count, plural, one {# invitation} other {# invitations}}",
+        "sendingTold": "Chacune écrite pour sa personne, dans sa langue.",
+        "sendingButton": "Envoi en cours"
+      }
     }
   }
 }

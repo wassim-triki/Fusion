@@ -78,7 +78,7 @@ describe("a company's own address (B-542)", () => {
 
     renderPage("carthage");
 
-    expect(screen.queryByText("Sign in to Fusion")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sign in to your company")).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 2, name: "Carthage Digital Group" })).toBeInTheDocument();
     expect(screen.getByText("Good to see you.")).toBeInTheDocument();
     expect(screen.getByText("to Carthage Digital Group")).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe("Fusion's own address (B-542)", () => {
 
     renderPage(null);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Sign in to Fusion" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in to your company" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Google/ })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/identity/brand/"))).toBe(false);
   });

@@ -24,6 +24,7 @@ describe("Shell middleware", () => {
     "/invite/accept",
     "/core/invite/accept",
     "/auth/sso/complete",
+    "/auth/company",
   ])("allows the declared public route %s", (path) => {
     expect(middleware(request(path)).headers.get("location")).toBeNull();
   });

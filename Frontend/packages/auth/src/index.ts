@@ -93,6 +93,7 @@ export {
 export type { CustomerModule } from "./customer-workspace-access";
 export type { CustomerWorkspaceAccessState } from "./customer-workspace-access";
 export { InvitationEnd } from "./components/invitation-end";
+export { signInPathFor } from "./sign-in-path";
 export { InvitationFacts, InvitationFrame, InvitationHeading, InvitationLoading } from "./components/invitation-frame";
 export { ModuleGate } from "./components/module-gate";
 export { PageFailure, PageGone, PageNotFound, PageRefusal } from "./components/page-failure";

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { AskFusion, FusionSidebar, YourMenu, TopBarSearch, useAuth, ViewingAsBar } from "@repo/auth";
+import { AskFusion, FusionSidebar, YourMenu, TopBarSearch, useAuth, ViewingAsBar, signInPathFor } from "@repo/auth";
 import { AppShell, SettingsBreadcrumb, ThemeProvider, TopBar } from "@repo/ds/shell";
 import { ShellNotificationBell } from "@/features/home/shell-notification-bell";
 
@@ -10,8 +10,10 @@ import { ShellNotificationBell } from "@/features/home/shell-notification-bell";
 export function SettingsFrame({ trail, children }: { trail: readonly string[]; children: ReactNode }) {
   const { user, isLoading } = useAuth();
   const pathname = usePathname();
+  const lastUser = useRef(user);
   useEffect(() => {
-    if (!isLoading && !user) window.location.replace("/auth/signin");
+    if (user) lastUser.current = user;
+    else if (!isLoading) window.location.replace(signInPathFor(lastUser.current));
   }, [isLoading, user]);
 
   return (

@@ -657,6 +657,19 @@
     --column: #111117;
     --column-half: #25252F;
 }
+/* The team's sign-in (B-878): the symbol's left half, and its yellow half dropping into place once. */
+.team-symbol {
+    color: #2E2E38;
+}
+.dark .team-symbol {
+    color: #2F2F3B;
+}
+.team-symbol path:last-child {
+    animation: team-symbol-drop 0.9s cubic-bezier(0.3, 0, 0, 1);
+}
+@keyframes team-symbol-drop {
+    from { transform: translateY(-4px); }
+}
 .company-column {
     --column: var(--primary);
     --column-end: color-mix(in oklab, var(--primary) 68%, black);

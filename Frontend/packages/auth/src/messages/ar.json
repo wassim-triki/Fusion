@@ -11,7 +11,11 @@
     },
     "signIn": {
       "title": "تسجيل الدخول",
-      "titleFusion": "تسجيل الدخول إلى Fusion",
+      "titleFusion": "تسجيل الدخول إلى شركتك",
+      "team": {
+        "title": "Fusion\nالإدارة الداخلية",
+        "company": "تسجيل الدخول إلى شركتك"
+      },
       "subtitle": "استخدم البريد الإلكتروني الذي دعتك إليه شركتك.",
       "tagline": "أخرِج موارد شركتك البشرية من جداول البيانات.",
       "email": "البريد الإلكتروني",
@@ -370,7 +374,7 @@
         "company": "علامتك",
         "organization": "موظفوك",
         "invite": "الدعوة",
-        "roles": "الأدوار"
+        "roles": "الأدوار والإعدادات"
       },
       "actions": {
         "company": "اجعلها لك",
@@ -678,6 +682,63 @@
       "footerPlaceholder": "عنوانك أو جهة للمساعدة",
       "signInPage": "تسجيل الدخول",
       "joinPage": "الانضمام"
+    },
+    "invite": {
+      "who": "من",
+      "everyone": "الجميع",
+      "managers": "المديرون أولًا",
+      "choose": "اختر أشخاصًا",
+      "withoutEmail": "{count, plural, one {شخص واحد ليس لديه} other {# أشخاص ليس لديهم}} بريد مهني",
+      "oneWithoutEmail": "ليس لدى {name} بريد مهني",
+      "addIt": "أضفه",
+      "seeThem": "من هم",
+      "find": "ابحث عن شخص",
+      "nobody": "لا أحد لدعوته.",
+      "when": "متى",
+      "now": "الآن",
+      "later": "لاحقًا",
+      "dateAndTime": "التاريخ والوقت",
+      "time": "الوقت",
+      "pickLater": "اختر وقتًا لاحقًا",
+      "plannedRow": "{when}، {count, plural, one {شخص واحد} other {# أشخاص}}",
+      "cancelPlanned": "إلغاء",
+      "email": "ما سيصلهم",
+      "emailFailed": "لم يتم تحميل معاينة البريد.",
+      "emailLanguage": "لغة البريد",
+      "seeIt": "اعرضه",
+      "emailTo": "إلى {name}{others, plural, =0 {} one { وشخص آخر} two { وشخصين آخرين} few { و# أشخاص آخرين} many { و# شخصًا آخر} other { و# شخص آخر}}",
+      "send": "اضغط مطولًا لدعوة {count, plural, one {شخص واحد} two {شخصين} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+      "plan": "اضغط مطولًا لجدولة {count, plural, one {دعوة واحدة} two {دعوتين} few {# دعوات} many {# دعوة} other {# دعوة}}",
+      "sendPlain": "إرسال الدعوات",
+      "sentSome": "أُرسلت {count}. تعذّر إرسال {failed}؛ صفوفهم توضح السبب.",
+      "failed": "لم تُرسل الدعوات. أعد المحاولة.",
+      "didNotLoad": "لم يتم التحميل.",
+      "retry": "أعد المحاولة",
+      "whatHappens": "ما يحدث",
+      "stepNow": "{count} تُرسل الآن",
+      "stepNone": "الإرسال",
+      "stepArrives": "{count, plural, one {تصل الرسالة} other {تصل الرسائل}}",
+      "stepJoin": "ينضمون",
+      "stepReminder": "{date}، تذكير",
+      "stepNoReminder": "لا تذكير",
+      "changeInSettings": "غيّر في الإعدادات",
+      "sentMoment": {
+        "title": "{count, plural, one {أُرسلت دعوة واحدة} two {أُرسلت دعوتان} few {أُرسلت # دعوات} many {أُرسلت # دعوة} other {أُرسلت # دعوة}}",
+        "planned": "{count, plural, one {دعوة واحدة مجدولة} two {دعوتان مجدولتان} few {# دعوات مجدولة} many {# دعوة مجدولة} other {# دعوة مجدولة}}",
+        "told": "كل دعوة تحيّيهم بأسمائهم وبلغتهم.",
+        "goesOutLabel": "تُرسل في",
+        "reminderLabel": "تذكير في",
+        "noReminder": "لا يوجد",
+        "setupLabel": "إعداد {company}",
+        "setupValue": "{done} من {total}",
+        "withoutLabel": "بلا بريد عمل",
+        "home": "العودة إلى الرئيسية",
+        "finish": "إنهاء الإعداد",
+        "seeInvited": "عرض المدعوين",
+        "sending": "جارٍ إرسال {count, plural, one {دعوة واحدة} other {# دعوة}}",
+        "sendingTold": "كل دعوة مكتوبة لصاحبها، بلغته.",
+        "sendingButton": "جارٍ الإرسال"
+      }
     }
   }
 }

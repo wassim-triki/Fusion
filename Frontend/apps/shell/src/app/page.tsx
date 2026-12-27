@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { useAuth, useHydratedWorkspaceAccess } from "@repo/auth";
+import { useEffect, useRef } from "react";
+import { signInPathFor, useAuth, useHydratedWorkspaceAccess } from "@repo/auth";
 import { resolveShellEntryState } from "@/lib/shell-entry";
 import { FusionHomeContent } from "@/features/home/fusion-home";
 import { HomeFrame } from "@/features/home/home-frame";
@@ -14,13 +14,19 @@ export default function HomePage() {
     resolveShellEntryState({ user, isLoading }).kind,
   );
   const state = resolveShellEntryState({ user, isLoading: readiness === "loading" });
+  // Whoever was here last decides which sign-in follows a sign-out or an ended session (B-878).
+  const lastUser = useRef(user);
+  useEffect(() => {
+    if (user) lastUser.current = user;
+  }, [user]);
+  const signedOut = state.kind === "redirect" && !user;
   const destination = state.kind === "redirect" ? state.destination : null;
 
   useEffect(() => {
     if (destination) {
-      window.location.replace(destination);
+      window.location.replace(signedOut ? signInPathFor(lastUser.current) : destination);
     }
-  }, [destination]);
+  }, [destination, signedOut]);
 
   if (state.kind === "home") {
     return <HomeFrame><FusionHomeContent /><AroundFusion /></HomeFrame>;
@@ -44,7 +50,7 @@ export default function HomePage() {
           className="mt-6 rounded-control border px-4 py-2 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={async () => {
             await logout();
-            window.location.assign("/auth/signin");
+            window.location.assign(signInPathFor(user));
           }}
         >
           Sign out

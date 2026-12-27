@@ -11,7 +11,11 @@
     },
     "signIn": {
       "title": "Sign in",
-      "titleFusion": "Sign in to Fusion",
+      "titleFusion": "Sign in to your company",
+      "team": {
+        "title": "Fusion\nback office",
+        "company": "Sign in to your company"
+      },
       "subtitle": "Use the email your company invited.",
       "tagline": "Move your HR out of the spreadsheet.",
       "email": "Email",
@@ -370,7 +374,7 @@
         "company": "Your brand",
         "organization": "Your people",
         "invite": "Invite",
-        "roles": "Roles"
+        "roles": "Roles and settings"
       },
       "actions": {
         "company": "Make it yours",
@@ -678,6 +682,63 @@
       "footerPlaceholder": "Your address or a help contact",
       "signInPage": "Signing in",
       "joinPage": "Joining"
+    },
+    "invite": {
+      "who": "Who",
+      "everyone": "Everyone",
+      "managers": "Managers first",
+      "choose": "Choose people",
+      "withoutEmail": "{count, plural, one {# person has} other {# people have}} no work email",
+      "oneWithoutEmail": "{name} has no work email",
+      "addIt": "Add it",
+      "seeThem": "See who",
+      "find": "Find a person",
+      "nobody": "Nobody to invite.",
+      "when": "When",
+      "now": "Now",
+      "later": "Later",
+      "dateAndTime": "Date and time",
+      "time": "Time",
+      "pickLater": "Choose a moment after now",
+      "plannedRow": "{when}, {count, plural, one {# person} other {# people}}",
+      "cancelPlanned": "Cancel",
+      "email": "What they'll receive",
+      "emailFailed": "The email preview didn't load.",
+      "emailLanguage": "Language of the email",
+      "seeIt": "See it",
+      "emailTo": "To {name}{others, plural, =0 {} one { and # other} other { and # others}}",
+      "send": "Hold to invite {count, plural, one {# person} other {# people}}",
+      "plan": "Hold to plan for {count, plural, one {# person} other {# people}}",
+      "sendPlain": "Send invitations",
+      "sentSome": "{count} sent. {failed} couldn't be sent; their rows say why.",
+      "failed": "The invitations weren't sent. Try again.",
+      "didNotLoad": "This didn't load.",
+      "retry": "Try again",
+      "whatHappens": "What happens",
+      "stepNow": "{count} sent now",
+      "stepNone": "Sent",
+      "stepArrives": "{count, plural, one {The email arrives} other {The emails arrive}}",
+      "stepJoin": "They join",
+      "stepReminder": "{date}, a reminder",
+      "stepNoReminder": "No reminder",
+      "changeInSettings": "Change in Settings",
+      "sentMoment": {
+        "title": "{count, plural, one {# invitation sent} other {# invitations sent}}",
+        "planned": "{count, plural, one {# invitation planned} other {# invitations planned}}",
+        "told": "Each one greets them by name, in their language.",
+        "goesOutLabel": "They go out on",
+        "reminderLabel": "A reminder on",
+        "noReminder": "None",
+        "setupLabel": "Setting up {company}",
+        "setupValue": "{done} of {total}",
+        "withoutLabel": "No work email",
+        "home": "Back to Home",
+        "finish": "Finish the setup",
+        "seeInvited": "See who's invited",
+        "sending": "Sending {count, plural, one {# invitation} other {# invitations}}",
+        "sendingTold": "Each one written for its person, in their language.",
+        "sendingButton": "Sending"
+      }
     }
   }
 }

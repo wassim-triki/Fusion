@@ -4,6 +4,14 @@ export const LANGS: readonly Lang[] = ["en", "fr", "ar"];
 
 type Section = { title: string; sub: string; alt: string };
 
+/** One stop of the performance year; its anchor and its screen share a name. */
+export type YearStep = { id: "goals" | "ones" | "feedback" | "reviews" | "ratings"; name: string; text: string; alt: string };
+
+/** A question the visitor can click; `screen` is the picture of its answer. */
+export type Question = { screen: "answer-divisions" | "answer-team"; text: string; alt: string };
+
+export type CompanyColour = "teal" | "blue" | "plum" | "rust";
+
 export type LegalPage = {
   title: string;
   updated: string;
@@ -12,64 +20,55 @@ export type LegalPage = {
 };
 
 export type Content = {
-  meta: { title: string; description: string; ogAlt: string };
+  meta: { title: string; description: string };
   langName: string;
   nav: {
     sections: string;
-    import: string;
-    changes: string;
+    people: string;
     performance: string;
     ask: string;
     security: string;
     signIn: string;
     requestDemo: string;
   };
-  hero: {
+  hero: Section & { overview: string; org: string; reviews: string };
+  import: Section & { sheetAlt: string };
+  org: Section;
+  change: Section;
+  morning: Section;
+  year: { title: string; steps: YearStep[] };
+  reports: Section;
+  ask: { title: string; sub: string; questions: Question[] };
+  company: {
     title: string;
     sub: string;
-    subBold: string;
-    signInCompany: string;
     alt: string;
-    handle: string;
-    noteLeft: string;
-    noteRight: string;
+    colourLabel: string;
+    colours: Record<CompanyColour, string>;
+    languageLabel: string;
   };
-  import: Section & {
-    filesLabel: string;
-    files: { name: string; meta: string }[];
-  };
-  core: Section;
-  performance: Section;
-  ask: Omit<Section, "sub"> & { sub: string; who: { name: string; sees: string }[] };
-  company: { title: string; sub: string; tabsLabel: string; altAr: string; altEn: string };
-  security: { title: string; sub: string; items: { title: string; text: string }[] };
+  security: { title: string; alt: string; facts: string[] };
   close: {
     title: string;
     sub: string;
-    already: string;
     name: string;
-    namePlaceholder: string;
     email: string;
-    emailPlaceholder: string;
     company: string;
     people: string;
     sizes: string[];
     submit: string;
-    fine: string;
     errName: string;
     errEmail: string;
     /** `{name}` and `{email}` are filled in. */
     mailSubject: string;
     mailBody: string;
-    openedLabel: string;
     openedTitle: string;
     openedText: string;
-    closedLabel: string;
     closedTitle: string;
     closedText: string;
     again: string;
   };
-  footer: { product: string; privacy: string; terms: string; languages: string; home: string };
+  footer: { privacy: string; terms: string; languages: string };
   privacy: LegalPage;
   terms: LegalPage;
 };

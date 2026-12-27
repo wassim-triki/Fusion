@@ -23,7 +23,7 @@ export function pathFor(lang: Lang, page: Page = ""): string {
 
 /** Where Fusion lives: `app.<domain>` once hosted (D-153). */
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-export const SIGN_IN_URL = `${APP_URL}/auth/signin`;
+export const SIGN_IN_URL = `${APP_URL}/auth/company`;
 
 /** Where a demo request is written to; none until the site is hosted, and the form says nothing was sent. */
 export const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL ?? "";

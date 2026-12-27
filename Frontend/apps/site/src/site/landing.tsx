@@ -1,152 +1,154 @@
-import { FusionSeam } from "@repo/ds/brand";
-import { SIGN_IN_URL, contentFor, type Lang } from "@/content";
-import { CompanyShot } from "./company-shot";
+import { contentFor, type Lang } from "@/content";
+import { Ask } from "./ask";
+import { Company } from "./company";
 import { DemoForm } from "./demo-form";
 import { SiteFooter } from "./footer";
 import { SiteHeader } from "./header";
 import { HeroStage } from "./hero-stage";
-import { Shot } from "./screen";
+import { Reveal } from "./reveal";
+import { Screen } from "./screen";
+import { Year } from "./year";
 
-function SheetIcon() {
-  return (
-    <span className="xl" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M4 10h16M4 14.5h16M10 5v14" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-    </span>
-  );
-}
+/** The staff list as a company keeps it: French headings, names both ways round, a start date missing. */
+const SHEET = [
+  ["Nom", "Poste", "Responsable", "Depuis"],
+  ["Selma Rezgui", "Product Designer", "Hela Ben Amor", "2022"],
+  ["Maha Zouari", "product designer", "Ben Amor Hela", "2021"],
+  ["Tarek Lassoued", "Motion Designer", "Hela Ben Amor", ""],
+  ["Yassine Ben Hamida", "Product Designer", "H. Ben Amor", "2020"],
+  ["Dora Mestiri", "UX Researcher", "Hela Ben Amor", "2023"],
+];
 
-function ChapterHead({ title, sub }: { title: string; sub: string }) {
+function Sheet({ alt }: { alt: string }) {
   return (
-    <div className="ch-head">
-      <h2 className="d h2">{title}</h2>
-      <p className="sub">{sub}</p>
+    <div className="sheet" role="img" aria-label={alt}>
+      <table aria-hidden="true">
+        <thead>
+          <tr>
+            <th />
+            {["A", "B", "C", "D"].map((column) => (
+              <th key={column}>{column}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {SHEET.map((row, i) => (
+            <tr key={row[0]} className={i === 0 ? "h" : undefined}>
+              <td>{i + 1}</td>
+              {row.map((cell, column) => (
+                <td key={column} className={cell ? undefined : "miss"}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-/** The public landing page (B-535), ported from the accepted round 6 proposal. */
+/** The public landing page (B-569): one real screen of a sample company per section. */
 export function Landing({ lang }: { lang: Lang }) {
   const c = contentFor(lang);
   return (
     <>
       <SiteHeader lang={lang} />
       <main>
-        <section className="hero">
-          <div className="wrap">
-            <div className="hero-head">
-              <h1 className="d h1">{c.hero.title}</h1>
-              <div className="hero-side">
-                <p className="sub">
-                  {c.hero.sub} <b>{c.hero.subBold}</b>
-                </p>
-                <div className="hero-ctas">
-                  <a className="btn btn-y" href="#close">
-                    {c.nav.requestDemo}
-                  </a>
-                  <a className="btn btn-g" href={SIGN_IN_URL}>
-                    {c.hero.signInCompany}
-                  </a>
-                </div>
-              </div>
+        <div className="hero">
+          <div className="say">
+            <h1>{c.hero.title}</h1>
+            <p>{c.hero.sub}</p>
+            <a className="btn" href="#demo">
+              {c.nav.requestDemo}
+            </a>
+          </div>
+          <HeroStage c={c.hero} />
+        </div>
+
+        <section className="imp" id="people">
+          <div className="t">
+            <h2>{c.import.title}</h2>
+            <p>{c.import.sub}</p>
+          </div>
+          <Reveal className="scene" after="45%">
+            <div className="wd">
+              <Screen name="import" alt={c.import.alt} />
             </div>
-            <HeroStage alt={c.hero.alt} handleLabel={c.hero.handle} />
-            <div className="hero-note">
-              <span>{c.hero.noteLeft}</span>
-              <span>{c.hero.noteRight}</span>
-            </div>
+            <Sheet alt={c.import.sheetAlt} />
+          </Reveal>
+        </section>
+
+        <section className="org tint">
+          <div className="pic">
+            <Screen name="org" alt={c.org.alt} />
+          </div>
+          <div className="t">
+            <h2>{c.org.title}</h2>
+            <p>{c.org.sub}</p>
           </div>
         </section>
 
-        <section className="ch" id="import">
-          <div className="wrap">
-            <ChapterHead title={c.import.title} sub={c.import.sub} />
-            <div className="land">
-              <div className="files" aria-label={c.import.filesLabel}>
-                {c.import.files.map((file) => (
-                  <div className="file" key={file.name}>
-                    <SheetIcon />
-                    <span>
-                      <b>{file.name}</b>
-                      <small>{file.meta}</small>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <Shot name="amira-org-chart" alt={c.import.alt} crop={{ x: 250, y: 40, w: 1190, h: 700 }} />
-            </div>
+        <section className="change">
+          <div>
+            <h2>{c.change.title}</h2>
+            <p>{c.change.sub}</p>
+          </div>
+          <Reveal className="job wd" after="35%">
+            <Screen name="job-change" alt={c.change.alt} />
+            <i className="ty" />
+            <i className="r1" />
+            <i className="r2" />
+            <i className="r3" />
+          </Reveal>
+        </section>
+
+        <section className="day">
+          <div className="t">
+            <h2>{c.morning.title}</h2>
+            <p>{c.morning.sub}</p>
+          </div>
+          <div className="wd">
+            <Screen name="home" alt={c.morning.alt} />
           </div>
         </section>
 
-        <section className="ch" id="core">
-          <div className="wrap">
-            <ChapterHead title={c.core.title} sub={c.core.sub} />
-            <Shot name="amira-org-plan" alt={c.core.alt} crop={{ x: 0, y: 0, w: 1440, h: 525 }} />
+        <section className="year tint" id="performance">
+          <h2>{c.year.title}</h2>
+          <Year steps={c.year.steps} />
+        </section>
+
+        <section className="rep">
+          <div className="t">
+            <h2>{c.reports.title}</h2>
+            <p>{c.reports.sub}</p>
+          </div>
+          <div className="wd">
+            <Screen name="reports" alt={c.reports.alt} />
           </div>
         </section>
 
-        <section className="ch" id="performance">
-          <div className="wrap">
-            <ChapterHead title={c.performance.title} sub={c.performance.sub} />
-            <Shot name="amira-perf-reviews" alt={c.performance.alt} crop={{ x: 0, y: 0, w: 1440, h: 520 }} />
+        <Ask c={c.ask} />
+        <Company c={c.company} lang={lang} />
+
+        <section className="sec tint" id="security">
+          <h2>{c.security.title}</h2>
+          <div className="wd">
+            <Screen name="roles" alt={c.security.alt} />
+          </div>
+          <div className="facts">
+            {c.security.facts.map((fact) => (
+              <p key={fact}>{fact}</p>
+            ))}
           </div>
         </section>
 
-        <section className="ch" id="ask">
-          <div className="wrap ask">
-            <div className="left">
-              <h2 className="d h2">{c.ask.title}</h2>
-              <p className="sub">{c.ask.sub}</p>
-              <ul className="who-sees">
-                {c.ask.who.map((w) => (
-                  <li key={w.name}>
-                    <b>{w.name}</b>
-                    <span>{w.sees}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <Shot name="mariam-ask" alt={c.ask.alt} crop={{ x: 970, y: 441, w: 458, h: 372 }} />
+        <section className="close" id="demo">
+          <div>
+            <h2>{c.close.title}</h2>
+            <p>{c.close.sub}</p>
           </div>
-        </section>
-
-        <section className="ch" id="company">
-          <div className="wrap">
-            <ChapterHead title={c.company.title} sub={c.company.sub} />
-            <CompanyShot tabsLabel={c.company.tabsLabel} altAr={c.company.altAr} altEn={c.company.altEn} />
-          </div>
-        </section>
-
-        <section className="ch" id="security">
-          <div className="wrap">
-            <ChapterHead title={c.security.title} sub={c.security.sub} />
-            <div className="sec">
-              {c.security.items.map((item) => (
-                <div key={item.title}>
-                  <b>{item.title}</b>
-                  <span>{item.text}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="close" id="close">
-          <div className="wrap">
-            <div className="close-card">
-              <FusionSeam className="seam" left="var(--seam-left)" />
-              <div className="left">
-                <h2 className="d h2">{c.close.title}</h2>
-                <p className="sub">{c.close.sub}</p>
-                <p className="cust">
-                  {c.close.already} <a href={SIGN_IN_URL}>{c.hero.signInCompany}</a>
-                </p>
-              </div>
-              <DemoForm c={c.close} />
-            </div>
-          </div>
+          <DemoForm c={c.close} />
         </section>
       </main>
       <SiteFooter lang={lang} />

@@ -8,19 +8,17 @@ export function Legal({ lang, page }: { lang: Lang; page: "privacy" | "terms" })
     <>
       <SiteHeader lang={lang} />
       <main className="legal">
-        <div className="wrap">
-          <h1 className="d h2">{doc.title}</h1>
-          <p className="updated">{doc.updated}</p>
-          <p className="sub">{doc.intro}</p>
-          {doc.sections.map((s) => (
-            <section key={s.heading}>
-              <h2 className="d">{s.heading}</h2>
-              {s.body.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
-            </section>
-          ))}
-        </div>
+        <h1>{doc.title}</h1>
+        <p>{doc.updated}</p>
+        <p>{doc.intro}</p>
+        {doc.sections.map((s) => (
+          <section key={s.heading}>
+            <h2>{s.heading}</h2>
+            {s.body.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </section>
+        ))}
       </main>
       <SiteFooter lang={lang} page={page} />
     </>

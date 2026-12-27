@@ -36,11 +36,10 @@ export function DemoForm({ c, inbox = DEMO_EMAIL }: { c: Content["close"]; inbox
   if (ending) {
     const opened = ending.kind === "opened";
     return (
-      <div className="demo done" role="status">
-        <span className={opened ? "ok" : "no"}>{opened ? c.openedLabel : c.closedLabel}</span>
-        <h3 className="d h3">{opened ? fill(c.openedTitle, { name: ending.name }) : c.closedTitle}</h3>
+      <div className="demo" role="status">
+        <h3>{opened ? fill(c.openedTitle, { name: ending.name }) : c.closedTitle}</h3>
         <p>{opened ? fill(c.openedText, { email: ending.email }) : c.closedText}</p>
-        <button className="btn btn-g btn-s" type="button" onClick={() => setEnding(null)}>
+        <button type="button" onClick={() => setEnding(null)}>
           {c.again}
         </button>
       </div>
@@ -49,39 +48,30 @@ export function DemoForm({ c, inbox = DEMO_EMAIL }: { c: Content["close"]; inbox
 
   return (
     <form className="demo" noValidate onSubmit={submit}>
-      <div className="fields">
+      <label>
+        {c.name}
+        <input name="name" autoComplete="name" />
+      </label>
+      <label>
+        {c.email}
+        <input name="email" type="email" autoComplete="email" dir="ltr" />
+      </label>
+      <div className="two">
         <label>
-          {c.name}
-          <input name="name" autoComplete="name" placeholder={c.namePlaceholder} />
+          {c.company}
+          <input name="company" autoComplete="organization" />
         </label>
         <label>
-          {c.email}
-          <input name="email" type="email" autoComplete="email" placeholder={c.emailPlaceholder} dir="ltr" />
+          {c.people}
+          <select name="size" defaultValue={c.sizes[1]}>
+            {c.sizes.map((size) => (
+              <option key={size}>{size}</option>
+            ))}
+          </select>
         </label>
-        <div className="pair">
-          <label>
-            {c.company}
-            <input name="company" autoComplete="organization" />
-          </label>
-          <label>
-            {c.people}
-            <select name="size" defaultValue={c.sizes[1]}>
-              {c.sizes.map((size) => (
-                <option key={size}>{size}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {error && (
-          <p className="err" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn btn-y" type="submit">
-          {c.submit}
-        </button>
-        <p className="fine">{c.fine}</p>
       </div>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit">{c.submit}</button>
     </form>
   );
 }

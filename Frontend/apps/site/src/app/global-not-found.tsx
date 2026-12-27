@@ -11,21 +11,19 @@ export default function GlobalNotFound() {
     <html lang="en" className={fontVariables}>
       <body>
         <main className="lost">
-          <div className="wrap">
-            <FusionLockup tone="ink" className="logo" />
-            <h1 className="d h2">This page doesn&rsquo;t exist.</h1>
-            <a className="btn btn-y" href="/">
-              Go to Fusion&rsquo;s home
+          <FusionLockup tone="ink" className="logo" />
+          <h1>This page doesn&rsquo;t exist.</h1>
+          <a className="btn" href="/">
+            Go to Fusion&rsquo;s home
+          </a>
+          <p>
+            <a href="/fr" lang="fr">
+              Cette page n&rsquo;existe pas. Aller à l&rsquo;accueil
             </a>
-            <p className="others">
-              <a href="/fr" lang="fr">
-                Cette page n&rsquo;existe pas. Aller à l&rsquo;accueil
-              </a>
-              <a href="/ar" lang="ar" dir="rtl">
-                هذه الصفحة غير موجودة. الانتقال إلى الصفحة الرئيسية
-              </a>
-            </p>
-          </div>
+            <a href="/ar" lang="ar" dir="rtl">
+              هذه الصفحة غير موجودة. الانتقال إلى الصفحة الرئيسية
+            </a>
+          </p>
         </main>
       </body>
     </html>

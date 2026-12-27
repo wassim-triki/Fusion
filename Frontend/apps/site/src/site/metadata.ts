@@ -14,6 +14,13 @@ export function pageMetadata(lang: Lang, page: Page = ""): Metadata {
       canonical: pathFor(lang, page),
       languages: Object.fromEntries(LANGS.map((l) => [l, pathFor(l, page)])),
     },
-    openGraph: { title, description: c.meta.description, locale: lang, type: "website", siteName: "Fusion HR" },
+    openGraph: {
+      title,
+      description: c.meta.description,
+      locale: lang,
+      type: "website",
+      siteName: "Fusion HR",
+      images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Fusion HR" }],
+    },
   };
 }

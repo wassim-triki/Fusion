@@ -242,7 +242,7 @@ export function EntryRow({ entry, words, open, readOnly, onToggle, children }: {
             {open ? null : <Pencil data-icon="inline-start" aria-hidden />}{open ? t("close") : said ? t("edit") : t("write")}
           </span>
         )}
-        {said && !open ? <div className={cn("col-span-2 col-start-2 mt-2.5", goal && "max-sm:col-span-1")}><WordsBlock text={said} clamp /></div> : null}
+        {said && (readOnly || !open) ? <div className={cn("col-span-2 col-start-2 mt-2.5", goal && "max-sm:col-span-1")}><WordsBlock text={said} clamp /></div> : null}
       </div>
       <Reveal open={open && !readOnly}>{children}</Reveal>
     </article>

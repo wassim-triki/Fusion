@@ -107,7 +107,7 @@ describe("Writing a review beside the year (H3)", () => {
     m.record = review({});
     m.picks = [{ kind: "Goal", id: goal.itemId, keys: [praiseKey] }, { kind: "Question", id: "q-keep", keys: [] }];
     m.draft.mockResolvedValue({ outcome: "Drafted", sentences: [{ text: "I ran the incident drill.", sources: [{ kind: "praise", key: praiseKey, label: "", path: null, subjectVisible: true, excerpt: "" }] }], sourceCount: 1, privateSentenceCount: 0, sourceKinds: [] });
-    render(<ReviewPage />);
+    const page = render(<ReviewPage />);
     expect(screen.getByRole("heading", { name: "Your self-review" })).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: goal.title }));
@@ -128,6 +128,10 @@ describe("Writing a review beside the year (H3)", () => {
     // Saving said nothing of its own on the way: the one message is that it went (B-835).
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("Mariam"));
+    // Sent with that row still open: the page she lands on shows its words.
+    m.record = review({ canEditSelfAssessment: false, selfAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-10T10:00:00Z" } });
+    page.rerender(<ReviewPage />);
+    expect(screen.getByText("The release train.", { ignore: "textarea" })).toBeTruthy();
   // The longest journey here: past the default 5 s on a loaded machine.
   }, 20_000);
 

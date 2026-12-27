@@ -355,6 +355,7 @@
       "people": "{count, plural, one {of # person} other {of # people}}",
       "lines": "{count, plural, one {of # reporting line} other {of # reporting lines}}"
     },
+    "roles": "Roles and settings",
     "invite": "{count, plural, one {Invite # person} other {Invite your # people}}",
     "fullChart": "Open the full chart",
     "chart": "The top of the company",

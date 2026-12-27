@@ -188,7 +188,7 @@
           "title": "Set up roles",
           "meta": "HR, managers and administrators",
           "action": "Choose roles",
-          "short": "Roles"
+          "short": "Roles and settings"
         }
       },
       "drop": {
@@ -217,11 +217,8 @@
       },
       "rail": {
         "invited": "{count} invited",
-        "roles": "{count, plural, one {# role} other {# roles}}"
-      },
-      "invite": {
-        "ready": "{count, plural, one {person is in, ready to invite} other {people are in, ready to invite}}",
-        "action": "{count, plural, one {Invite # person} other {Invite # people}}"
+        "roles": "{count, plural, one {# role} other {# roles}}",
+        "planned": "{count} planned"
       },
       "roles": {
         "everyone": "{count, plural, one {Everyone, # person} other {Everyone, all # people}}",

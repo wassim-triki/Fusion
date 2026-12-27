@@ -12,15 +12,14 @@ const mocks = vi.hoisted(() => ({
     hide: vi.fn(),
     guide: {
       pending: false,
-      doneCount: 2,
+      doneCount: 3,
       open: "invite" as string | null,
       people: 101,
-      faces: [],
       steps: [
         { key: "company", done: true },
         { key: "organization", done: true },
+        { key: "roles", done: true },
         { key: "invite", done: false },
-        { key: "roles", done: false },
       ],
     },
   },
@@ -52,11 +51,11 @@ afterEach(cleanup);
 it("carries the setup on every page: how far, the next step, and the checklist with its action starting its tour", () => {
   show();
   const foot = screen.getByRole("button", { name: /Setting up Carthage/ });
-  expect(foot.textContent).toContain("2 of 4");
+  expect(foot.textContent).toContain("3 of 4");
   expect(foot.textContent).toContain("Next: Invite");
   fireEvent.click(foot);
-  expect(screen.getByText("2 of 4 done")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Invite people" }).getAttribute("href")).toBe("/core/people/invite?tour=core.invite");
+  expect(screen.getByText("3 of 4 done")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Invite people" }).getAttribute("href")).toBe("/");
   fireEvent.click(screen.getByRole("button", { name: "Hide the setup" }));
   expect(mocks.setup.hide).toHaveBeenCalledOnce();
 });

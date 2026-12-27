@@ -8,16 +8,16 @@ import { canViewTenantAdministration } from "./roles";
 export const SETUP_STEP_HREF: Record<SetupStepKey, string> = {
   company: "/core/settings/brand",
   organization: "/core/organization",
-  invite: "/core/people/invite",
   roles: "/core/settings/roles",
+  invite: "/core/people/invite",
 };
 
 /** The tour each step's screen runs when the guide opens it (B-514). */
 export const SETUP_STEP_TOUR: Record<SetupStepKey, string> = {
   company: "core.brand",
   organization: "core.organization-setup",
-  invite: "core.invite",
   roles: "core.roles",
+  invite: "core.invite",
 };
 
 export const YEAR_SETUP_TOUR = "performance.year-setup";

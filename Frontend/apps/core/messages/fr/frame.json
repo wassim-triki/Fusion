@@ -97,8 +97,8 @@
       "whenTitle": "Quand elle part",
       "whenBody": "Maintenant, ou au moment choisi. Une relance suit si elles ne se connectent pas.",
       "sendTitle": "Envoyez-les",
-      "sendBody": "Chaque personne reçoit l’e-mail de droite, dans sa langue.",
-      "sendWait": "Maintenez Envoyer",
+      "sendBody": "Maintenez le bouton. Chacun reçoit un e-mail dans sa langue.",
+      "sendWait": "Maintenez le bouton",
       "sent": "Envoyé",
       "sentNote": "Elles se connectent depuis l’e-mail"
     },

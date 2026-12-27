@@ -8,6 +8,7 @@ import { PageContainer } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import type { CompanyImportDto } from "@repo/api";
 import { ArrowRight, RefreshCw, UserPlus } from "@repo/ds/icons";
+import { setupStepTourHref, useCompanySetup } from "@repo/auth";
 import { useImportChange } from "../api/use-company-import";
 import { LandedChart } from "./landed-chart";
 
@@ -93,6 +94,10 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
   const people = data.counts.people;
   const lines = data.counts.reportingLines;
   const created = past("lines", "saving") ? people : (progress?.people ?? 0);
+
+  // While the company is being set up, its rules come before its people are invited; an import later on goes straight to them.
+  const setup = useCompanySetup();
+  const rolesNext = setup.show && !setup.guide.steps.find((step) => step.key === "roles")?.done;
 
   // Seen bringing in, then done (B-604): each bubble flies down into its number under the chart, shrinking and losing
   // its circle on the way; the chart's cards land meanwhile. Opened once already done, the page simply shows the result.
@@ -202,8 +207,10 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
               </span>
             ) : null}
             <span className="flex-1" />
-            <Button size="lg" className={cn("h-[2.875rem] px-[1.375rem] text-[0.9375rem]", enter(1200).className)} style={enter(1200).style} asChild>
-              {result.people > 0
+            <Button size="lg" className={cn("h-[2.875rem] px-[1.375rem] text-[0.9375rem]", enter(1200).className, setup.guide.pending && "invisible")} style={enter(1200).style} asChild>
+              {rolesNext
+                ? <a href={setupStepTourHref("roles")}>{t("roles")} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></a>
+                : result.people > 0
                 ? <Link href="/people/invite"><UserPlus className="size-4" aria-hidden /> {t("invite", { count: result.people })}</Link>
                 : <Link href="/organization/org-chart">{t("fullChart")}</Link>}
             </Button>

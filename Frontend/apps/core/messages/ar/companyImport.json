@@ -355,6 +355,7 @@
       "people": "{count, plural, one {من شخص واحد} two {من شخصين} few {من # أشخاص} many {من # شخصًا} other {من # شخص}}",
       "lines": "{count, plural, one {من علاقة تبعية واحدة} other {من # علاقات تبعية}}"
     },
+    "roles": "الأدوار والإعدادات",
     "invite": "{count, plural, one {دعوة شخص واحد} two {دعوة شخصين} few {دعوة موظفيك (#)} many {دعوة موظفيك (#)} other {دعوة موظفيك (#)}}",
     "fullChart": "فتح المخطط الكامل",
     "chart": "قمة الشركة",

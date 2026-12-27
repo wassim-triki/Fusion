@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { SETUP_STEP_TOUR, type Tour } from "@repo/auth";
+import { INVITE_SPOTS } from "@repo/auth/invite";
 
 /** Where the setup guide's tours point in Core HR; the screens carry these as `data-tour`. */
 export const SETUP_SPOTS = {
@@ -12,9 +13,9 @@ export const SETUP_SPOTS = {
   orgChart: "organization.chart",
   orgViews: "organization.views",
   orgAdd: "organization.add",
-  inviteWho: "invite.who",
-  inviteWhen: "invite.when",
-  inviteSend: "invite.send",
+  inviteWho: INVITE_SPOTS.who,
+  inviteWhen: INVITE_SPOTS.when,
+  inviteSend: INVITE_SPOTS.send,
   rolesAdmins: "roles.administrators",
   rolesRole: "roles.role",
   rolesNew: "roles.new",

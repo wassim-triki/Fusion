@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 import { createCompanyBrandApi, createPlatformApiClient, type BrandEmailPreviewRequest, type CompanyBrandLookRequest } from "@repo/api";
 import { useApiQuery } from "@repo/api/query";
 import { Skeleton, cn } from "@repo/ds";
-import type { BrandDraftView } from "@repo/auth/brand-previews";
+import type { BrandDraftView } from "../brand-previews";
 
 /**
  * The invitation email exactly as Identity renders it for the draft, addressed to the viewer, with the draft logo

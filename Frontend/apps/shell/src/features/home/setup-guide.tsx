@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 
-import { useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Download, FileSpreadsheet, Pencil, Upload } from "@repo/ds/icons";
 import { ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, createCoreImportApi, createPlatformApiClient, coreAccessPaths, coreAccessQueryKeys, coreImportQueryKeys, type RoleSummaryDto, type RolesOverviewDto } from "@repo/api";
 import { useApiQuery, useMyCard, usePhoto, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
 import { AROUND_SPOTS, SETUP_STEP_HREF, setupStepTourHref, canImportCoreEmployees, canManageCoreOrganization, useAuth } from "@repo/auth";
+import { InviteBoard, InviteSend, InvitesSent, useInvite } from "@repo/auth/invite";
 import { BrandStep, BrandStepSkeleton, StageHead } from "./setup-brand-step";
 import { Button, PersonAvatar, Skeleton, Spinner, cn } from "@repo/ds";
 
@@ -19,11 +20,16 @@ import { Button, PersonAvatar, Skeleton, Spinner, cn } from "@repo/ds";
 export function SetupGuideCard({
   guide,
   toursFinished = {},
+  inviting,
+  onInviting,
   onFinish,
 }: {
   guide: SetupGuide;
   /** When each step's tour was finished: a step done in the last hour says so. */
   toursFinished?: Partial<Record<SetupStepKey, string>>;
+  /** The invitations are going out or just did: their stage stays though the step is done. */
+  inviting: boolean;
+  onInviting: (inviting: boolean) => void;
   /** Every step done: puts the guide away and goes on to the everyday Home. */
   onFinish: () => void;
 }) {
@@ -31,7 +37,7 @@ export function SetupGuideCard({
   const tenant = useTenantSummary();
   const company = tenant.data?.name ?? "";
   if (guide.pending) return <SetupGuideSkeleton />;
-  const open = guide.open;
+  const open = inviting ? "invite" : guide.open;
   return (
     <section aria-label={t("title", { company })} className="grid overflow-hidden rounded-surface bg-card md:grid-cols-[280px_minmax(0,1fr)]">
       <nav data-tour={AROUND_SPOTS.setup} aria-label={t("title", { company })} className="grid content-start gap-0.5 border-border px-4 py-6 md:border-e">
@@ -56,7 +62,7 @@ export function SetupGuideCard({
             <OrganizationStep />
           </>
         ) : open === "invite" ? (
-          <InviteStep guide={guide} />
+          <InviteStep onInviting={onInviting} />
         ) : open === "roles" ? (
           <RolesStep guide={guide} />
         ) : (
@@ -141,7 +147,8 @@ function StepResult({ stepKey, guide }: { stepKey: SetupStepKey; guide: SetupGui
     );
   }
   if (stepKey === "organization") return <>{t("company.people", { count: guide.people })}</>;
-  if (stepKey === "invite") return <>{t("rail.invited", { count: guide.invited ?? 0 })}</>;
+  if (stepKey === "invite")
+    return <>{!guide.invited && guide.planned ? t("rail.planned", { count: guide.planned }) : t("rail.invited", { count: guide.invited ?? 0 })}</>;
   return <>{t("rail.roles", { count: guide.roles ?? 0 })}</>;
 }
 
@@ -193,32 +200,22 @@ function RailStep({ guide, stepKey, number, done, open, last, justNow }: {
   );
 }
 
-/** Invite, once the people are in: how many are ready, their faces, and the email they'll get. */
-function InviteStep({ guide }: { guide: SetupGuide }) {
+/**
+ * The last step (D-134, B-780): the whole invite made here, the one People has. Once it's sending, the stage stays until
+ * its moment is closed, though the step is done by then.
+ */
+function InviteStep({ onInviting }: { onInviting: (inviting: boolean) => void }) {
   const t = useTranslations("home.setup");
-  const { user } = useAuth();
-  const ready = Math.max(guide.people - (user?.employeeId ? 1 : 0), 0);
+  const invite = useInvite();
+  const { sending } = invite;
+  useEffect(() => {
+    if (sending) onInviting(true);
+  }, [sending, onInviting]);
   return (
     <>
-      <StageHead title={t("steps.invite.short")}>
-        <Button asChild>
-          <a href={setupStepTourHref("invite")}>{t("invite.action", { count: ready })}</a>
-        </Button>
-      </StageHead>
-      <div className="grid content-start gap-5">
-        <p className="flex flex-wrap items-baseline gap-3">
-          <span className="font-editorial text-6xl leading-none font-medium text-primary-ink">{ready}</span>
-          <span className="font-editorial text-xl font-medium">{t("invite.ready", { count: ready })}</span>
-        </p>
-        {guide.faces.length ? (
-          <span className="flex flex-wrap gap-1.5">
-            {guide.faces.map((face) => <Face key={face.key} name={face.name} photoUrl={face.photoUrl} />)}
-            {ready > guide.faces.length ? (
-              <span className="grid h-8 place-items-center rounded-full bg-inlay px-3 text-xs font-semibold text-muted-foreground">+{ready - guide.faces.length}</span>
-            ) : null}
-          </span>
-        ) : null}
-      </div>
+      <StageHead title={t("steps.invite.short")}><InviteSend invite={invite} /></StageHead>
+      <InviteBoard invite={invite} />
+      <InvitesSent moment={invite.moment} without={invite.groups.noEmail} onSetup={() => { invite.closeMoment(); onInviting(false); }} />
     </>
   );
 }
@@ -239,7 +236,7 @@ function RolesStep({ guide }: { guide: SetupGuide }) {
       : t("roles.people", { count: role.holderCount });
   return (
     <>
-      <StageHead title={t("steps.roles.title")}>
+      <StageHead title={t("steps.roles.short")}>
         <Button asChild>
           <a href={setupStepTourHref("roles")}>{t("steps.roles.action")}</a>
         </Button>
@@ -268,11 +265,6 @@ function RolesStep({ guide }: { guide: SetupGuide }) {
       )}
     </>
   );
-}
-
-function Face({ name, photoUrl }: { name: string; photoUrl: string | null }) {
-  const photo = usePhoto(photoUrl);
-  return <PersonAvatar name={name} photo={photo} size="sm" />;
 }
 
 /**

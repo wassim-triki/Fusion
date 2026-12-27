@@ -188,7 +188,7 @@
           "title": "Définissez les rôles",
           "meta": "RH, managers et administrateurs",
           "action": "Choisir les rôles",
-          "short": "Rôles"
+          "short": "Rôles et paramètres"
         }
       },
       "drop": {
@@ -217,11 +217,8 @@
       },
       "rail": {
         "invited": "{count} invités",
-        "roles": "{count, plural, one {# rôle} other {# rôles}}"
-      },
-      "invite": {
-        "ready": "{count, plural, one {personne est là, prête à être invitée} other {personnes sont là, prêtes à être invitées}}",
-        "action": "{count, plural, one {Inviter # personne} other {Inviter # personnes}}"
+        "roles": "{count, plural, one {# rôle} other {# rôles}}",
+        "planned": "{count} prévus"
       },
       "roles": {
         "everyone": "{count, plural, one {Tout le monde, # personne} other {Tout le monde, les # personnes}}",

@@ -97,8 +97,8 @@
       "whenTitle": "When it goes out",
       "whenBody": "Now, or at a time you pick. A reminder follows if they don't sign in.",
       "sendTitle": "Send them",
-      "sendBody": "Each person gets the email on the right, in their language.",
-      "sendWait": "Hold Send",
+      "sendBody": "Hold the button. Each person gets an email in their language.",
+      "sendWait": "Hold the button",
       "sent": "Sent",
       "sentNote": "They sign in from the email"
     },

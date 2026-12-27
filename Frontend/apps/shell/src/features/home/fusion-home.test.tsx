@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => ({
   upcoming: { items: [] as FusionUpcoming[], modules: [] as ModuleState[] },
   card: { jobTitle: "QA Automation Engineer", orgUnitName: "Consulting A" } as { jobTitle: string | null; orgUnitName: string | null } | null,
   summary: null as PersonPerformanceSummaryDto | null,
-  guide: { pending: false, steps: [] as { key: string; done: boolean }[], doneCount: 0, open: null as string | null, people: 1, faces: [] as { key: string; name: string; photoUrl: string | null }[] },
+  guide: { pending: false, steps: [] as { key: string; done: boolean }[], doneCount: 0, open: null as string | null, people: 1 },
   guideEnabled: [] as boolean[],
   around: [] as unknown[],
   arrivals: null as CompanyArrivals | null,
@@ -221,7 +221,7 @@ describe("FusionHome", () => {
     mocks.upcoming = { items: [], modules: [{ key: "performance", label: "Performance", status: "ready" }] };
     mocks.summary = { currentCycle: null, reviews: null } as PersonPerformanceSummaryDto;
     mocks.guideEnabled = [];
-    mocks.guide = { pending: false, steps: [], doneCount: 0, open: null, people: 1, faces: [] };
+    mocks.guide = { pending: false, steps: [], doneCount: 0, open: null, people: 1 };
   });
   afterEach(() => cleanup());
 
@@ -259,12 +259,11 @@ describe("FusionHome", () => {
       doneCount: 1,
       open: "organization",
       people: 1,
-      faces: [],
       steps: [
         { key: "company", done: true },
         { key: "organization", done: false },
-        { key: "invite", done: false },
         { key: "roles", done: false },
+        { key: "invite", done: false },
       ],
     };
     render(<FusionHome />);
@@ -288,8 +287,7 @@ describe("FusionHome", () => {
       doneCount: 4,
       open: null,
       people: 250,
-      faces: [],
-      steps: (["company", "organization", "invite", "roles"] as const).map((key) => ({ key, done: true })),
+      steps: (["company", "organization", "roles", "invite"] as const).map((key) => ({ key, done: true })),
     };
     render(<FusionHome />);
     expect(screen.getByRole("heading", { level: 2, name: "Carthage Digital Group is set up" })).toBeTruthy();

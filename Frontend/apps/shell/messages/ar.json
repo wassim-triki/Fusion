@@ -188,7 +188,7 @@
           "title": "حدّد الأدوار",
           "meta": "الموارد البشرية والمديرون والمسؤولون",
           "action": "اختيار الأدوار",
-          "short": "الأدوار"
+          "short": "الأدوار والإعدادات"
         }
       },
       "drop": {
@@ -217,11 +217,8 @@
       },
       "rail": {
         "invited": "{count} مدعوون",
-        "roles": "{count, plural, one {دور واحد} other {# أدوار}}"
-      },
-      "invite": {
-        "ready": "{count, plural, one {شخص جاهز للدعوة} other {أشخاص جاهزون للدعوة}}",
-        "action": "{count, plural, one {دعوة شخص واحد} other {دعوة # أشخاص}}"
+        "roles": "{count, plural, one {دور واحد} other {# أدوار}}",
+        "planned": "{count} مجدولون"
       },
       "roles": {
         "everyone": "{count, plural, one {الجميع، شخص واحد} other {الجميع، كل الـ# شخصًا}}",

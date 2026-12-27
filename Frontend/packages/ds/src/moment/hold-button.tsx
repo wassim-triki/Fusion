@@ -11,11 +11,13 @@ const HOLD_MS = 1200;
  * Press and hold to confirm something final (results out, invitations sent): the fill runs while held, letting go
  * early stops it, Enter or Space held does the same. While the act runs it stays filled with a spinner.
  */
-export function HoldButton({ label, icon, disabled, pending, onHeld, className, ...rest }: {
+export function HoldButton({ label, icon, disabled, pending, onHolding, onHeld, className, ...rest }: {
   label: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
   pending?: boolean;
+  /** The press starting and ending, for what the page shows meanwhile. */
+  onHolding?: (holding: boolean) => void;
   onHeld: () => void;
   className?: string;
   "aria-label"?: string;
@@ -29,13 +31,16 @@ export function HoldButton({ label, icon, disabled, pending, onHeld, className, 
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     setHeld(false);
+    if (held) onHolding?.(false);
   };
   const start = () => {
     if (off || timer.current) return;
     setHeld(true);
+    onHolding?.(true);
     timer.current = setTimeout(() => {
       timer.current = null;
       setHeld(false);
+      onHolding?.(false);
       onHeld();
     }, HOLD_MS);
   };

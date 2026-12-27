@@ -113,9 +113,11 @@ function SetUpFoot({ company, collapsed }: { company: string; collapsed: boolean
 
 function Step({ stepKey, done, next }: { stepKey: SetupStepKey; done: boolean; next: boolean }) {
   const t = useTranslations("auth.setup");
+  // The invite is made on the setup itself, on Home; once done, its page is where more are sent.
+  const onHome = stepKey === "invite" && !done;
   return (
     <li className={cn("rounded-control", next && "bg-inlay/60")}>
-      <a href={SETUP_STEP_HREF[stepKey]} className="flex items-center gap-2.5 rounded-control px-2.5 py-2 hover:bg-inlay/60">
+      <a href={onHome ? "/" : SETUP_STEP_HREF[stepKey]} className="flex items-center gap-2.5 rounded-control px-2.5 py-2 hover:bg-inlay/60">
         <span
           className={cn(
             "grid size-5 shrink-0 place-items-center rounded-full border-[1.5px]",
@@ -131,7 +133,7 @@ function Step({ stepKey, done, next }: { stepKey: SetupStepKey; done: boolean; n
       {next ? (
         <div className="ps-[38px] pe-2.5 pb-2.5">
           <Button asChild size="sm">
-            <a href={setupStepTourHref(stepKey)}>{t(`actions.${stepKey}`)}</a>
+            <a href={onHome ? "/" : setupStepTourHref(stepKey)}>{t(`actions.${stepKey}`)}</a>
           </Button>
         </div>
       ) : null}

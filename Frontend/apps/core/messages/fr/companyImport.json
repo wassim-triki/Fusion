@@ -355,6 +355,7 @@
       "people": "{count, plural, one {sur # personne} other {sur # personnes}}",
       "lines": "{count, plural, one {sur # lien hiérarchique} other {sur # liens hiérarchiques}}"
     },
+    "roles": "Rôles et paramètres",
     "invite": "{count, plural, one {Inviter # personne} other {Inviter vos # collaborateurs}}",
     "fullChart": "Ouvrir l’organigramme complet",
     "chart": "Le haut de l’entreprise",

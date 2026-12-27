@@ -9,6 +9,8 @@
     "./brand-previews": "./src/brand-previews/index.tsx",
     "./brand-studio": "./src/brand-studio/index.tsx",
     "./company-address": "./src/company-address.ts",
+    "./invitations": "./src/invite/invitations.ts",
+    "./invite": "./src/invite/index.ts",
     "./i18n": "./src/i18n.ts",
     "./messages/en.json": "./src/messages/en.json",
     "./messages/fr.json": "./src/messages/fr.json",

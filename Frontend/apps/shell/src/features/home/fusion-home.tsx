@@ -175,6 +175,7 @@ export function FusionHomeContent() {
   );
   // Opening their profile ends the welcome, but it stays on screen while the browser leaves for the profile.
   const [leaving, setLeaving] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const showWelcome = employee && !administrator && !guidancePending && (!welcomeDone || leaving) && Boolean(welcome.data);
   const startedOn = welcome.data?.me.startedOn ?? null;
   const joiner = employee && !showWelcome && !administrator && inFirstWeek(startedOn, now);
@@ -187,19 +188,19 @@ export function FusionHomeContent() {
   // guidance says the guide wasn't closed; a closed guide (setup done) loads in Today's frame.
   if (setup.guide.pending || welcomeWaits || everydayWaits) return <HomeSkeleton setup={administrator && setup.hidden === false} />;
   if (setup.show || setup.finished) {
+    // The end waits for the invitations' moment to be closed.
+    const finished = setup.finished && !inviting;
     // Until the people are in, the administrator has just arrived: the title welcomes them to their company (B-598).
     const arriving = Boolean(tenantName && name) && !setup.guide.steps.find((step) => step.key === "organization")?.done;
     return (
       <PageContainer className="max-w-[1150px] space-y-[22px]">
         <div className="flex items-center gap-4 pt-1">
           {/* The finish carries the company's mark itself, large. */}
-          {setup.finished ? null : <CompanyMark size="lg" />}
+          {finished ? null : <CompanyMark size="lg" />}
           <h1 className="type-display text-[2rem] text-foreground">{arriving ? t("setup.welcome", { company: tenantName!, name: name! }) : title}</h1>
         </div>
-        <SetupGuideCard guide={setup.guide} toursFinished={setup.toursFinished} onFinish={setup.hide} />
-        {setup.finished ? <ReadyHome team={team} performance={performance} arriving={canViewWorkforceAccess(user)} /> : null}
-        {/* Under the setup guide, an empty Needs you says nothing: day one has no work yet. */}
-        {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
+        <SetupGuideCard guide={setup.guide} toursFinished={setup.toursFinished} inviting={inviting} onInviting={setInviting} onFinish={setup.hide} />
+        {finished ? <ReadyHome team={team} performance={performance} arriving={canViewWorkforceAccess(user)} /> : null}
       </PageContainer>
     );
   }

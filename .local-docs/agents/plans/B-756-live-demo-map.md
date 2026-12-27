@@ -33,21 +33,33 @@ After the @: `tms-consult.test` in chapter 1, then `<copy>.tms-consult.test`. Co
 ---
 
 ## 0 · Opening
-**0.1 The landing page ✓** · signed out
-Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same words.
-**Next:** "Let's open a company." Sign in.
+**0.1 The landing page ○** · signed out, in English
+1. Top of the page, no scrolling yet; the screens beside the title change by themselves. "Fusion is HR for everyone in the company, not only the HR team."
+2. Scroll slowly, without stopping, to "Start with the spreadsheet you already have". "It starts from the file a company already has."
+3. Keep scrolling to "Goals in July, reviews in June": the list on the left follows. "Then it carries the whole year, from goals to fair ratings."
+4. Stop at "Your people see your company, not ours", hands off: the colour changes by itself every second and a half. Let it change twice. "And each company makes it its own."
+5. New address in the same tab: `app.fusionhr.app` (type it, or a bookmark). Not the page's own Sign in: that one is for companies.
+
+**Point:** what Fusion is, before anyone signs in. The demo then does all of it for real, so don't explain the sections in between.
+**Next:** "Let's open a company."
+If the page fails: the sign-in page, same words. The company in its pictures is an example, not TMS Consult: don't name it.
+**Not live yet (2026-12-26):** `fusionhr.app` still shows the old page. A live demo opening this way needs the new page put online first, on the user's yes. On the laptop: `pnpm --filter site dev`, port 3008.
 
 ## 1 · A company arrives
 
+**This chapter is written for the update not live yet (2026-12-27):** the new sign-in and Home (1.1, 1.2; B-878, B-877), and rules before invitations, with Invite on Home (1.7, 1.12 to 1.21; B-780). The scenes marked ○ are written from the code and the video notes, not walked: walk them once, then mark them ✓. Scene numbers are kept, so 1.13 now comes after 1.20, and 1.14 after 1.15. The landing page, the sign-in and Home go live together, or the landing page's Sign in opens the wrong page.
+
 ### Fusion's team opens the company
-**1.1 Sign in ✓** · Platform administrator
+**1.1 Sign in ○** · Platform administrator, "Fusion back office"
 1. Email › Continue › password › Sign in.
 
-**Point:** one sign-in for everyone; the email picks the space.
+**Point:** this door is only for Fusion's own team. Each company signs in at its own address, as Nadia does in a moment.
+Don't click "Sign in to your company" under the form: it leads to the companies' page.
 
-**1.2 Platform at a glance ✓** · Platform Home
-1. The companies that need you, worst first: one without an administrator, then an invitation not accepted.
-2. Scroll: sign-ins this week, Fusion's own health, the list of companies. Stop before the list's last line.
+**1.2 Platform at a glance ○** · Platform Home
+1. Top row, a card for each company that needs you, worst first: what's wrong, since when, one button. Point, don't click: Invite one, Resend and Resume act on real companies.
+2. "Signed in this week", with its twelve weeks of bars, and beside it Fusion's own services: "Fusion is running".
+3. Scroll to Companies: every company, its people and its modules. Stop before the list's last line.
 
 **Point:** Fusion's team opens companies, watches over them, and helps when one is stuck.
 **Next:** "A new client signed this morning." Top bar › Open a company.
@@ -77,7 +89,7 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 
 **1.7 Her Home ✓**
 1. The tour starts by itself; click through it.
-2. Her guide: Your brand · Your people · Invite · Roles. "Her whole first day, on one page."
+2. Her guide: Your brand · Your people · Roles and settings · Invite. "Her whole first day, on one page."
 
 **1.8 Your brand ✓** · guide, step 1
 1. Add `TMS Consult logo.png` › Use this logo › the blue from it.
@@ -112,18 +124,9 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 **1.12 Bring in ✓** ⚠
 1. Bring in 249 people. Watch the bubbles fill, then "TMS Consult is in Fusion".
 
-**Next:** Invite your 249 people.
-
-**1.13 Invite ✓** ⚠
-1. Everyone (249). See what they'll receive, in the company's colours.
-2. Hold to send: "249 invitations sent".
-
-**Next:** "Before they arrive, a few of the company's own rules." Settings.
+**Next:** the button after the bring-in, Roles and settings. "Before anyone is invited, a few of the company's own rules."
 
 ### The company's own rules
-**1.14 Settings at a glance ✓**
-1. Every topic on one page. "Everything here is the company's call."
-
 **1.15 Roles ✓**
 1. Employees and Managers filled themselves from the chart. HR is empty › open it.
 2. Members › A rule › Unit › HR Operations. "Anyone in our HR team."
@@ -131,6 +134,9 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 4. Save: the team's faces appear.
 
 **Point:** move into the team and you get the access, move out and it goes.
+
+**1.14 Settings at a glance ✓** · sidebar, Settings
+1. Every topic on one page. "Everything here is the company's call."
 
 **1.16 Approvals ✓** · Changes and approvals
 1. Job and unit › Waits for approval. "A manager's change comes to me first." Chapter 2 uses this.
@@ -141,8 +147,13 @@ Scroll the hero as you introduce Fusion. If it fails: the sign-in page, same wor
 - **1.19 AI:** "Nothing goes to AI unless the company says so."
 - **1.20 Notifications:** "Everything shows in Fusion; the company decides what also goes by email."
 
-**1.21 Done ✓**
-1. Sidebar "set up" › Back to Home › four ticks. "The company is ready. Now someone arrives."
+**1.13 Invite ○** ⚠ · Home, the guide's last step
+1. Sidebar "set up" › Home. The first three steps are ticked and Invite is open, on Home itself.
+2. Everyone is picked. Show what they'll receive, in the company's colours.
+3. Hold to invite 249 people: "249 invitations sent". Once only: inviting someone a second time sends nothing (B-875).
+
+**1.21 Done ○**
+1. Finish the setup › "TMS Consult is set up" › Go to your Home. "The company is ready. Now someone arrives."
 
 **Next:** Karim's window, his inbox.
 
@@ -306,9 +317,9 @@ Karim, his review of her:
 ## Before the demo
 **Days before** (Fusion 1 runs restarts and builds; each needs the user's yes)
 - [ ] Clean copies, their dates moved to that day: `demo-copy.mjs restore all`, then `restore midyear --day <yesterday>`. Seconds, and everyone signs in again. If restored the day before, `lateyear`'s reviews open by themselves the next working day. Only a change to the story or the database needs a new build and save (`data/README.md`).
-- [ ] No copy may hold the plain name TMS Consult: `demo-preset.mjs front none` (already so on 2026-12-24). To play chapter 1 again, delete the company it opened, only after that: `delete-company.mjs "TMS Consult"` deletes every company with that name.
+- [ ] No copy may hold the plain name TMS Consult: `demo-preset.mjs front none` (already so on 2026-12-24). To play chapter 1 again on the laptop: `delete-company.mjs "TMS Consult"`, which deletes every company with that name. Today that is the video's company, so only with the user's yes.
 - [ ] `seed-platform-roster.mjs`, so Platform's companies look recent (1.2).
-- [ ] Workbook, logo and Karim's photo on the desktop: `make-walkthrough-import-files.mjs tms-consult.test`.
+- [ ] Workbook, logo and Karim's photo on the desktop: `make-walkthrough-import-files.mjs tms-consult.test` writes them to `data/demo-presets/.work/walkthrough/`; copy the three over. On 2026-12-25 the desktop still has the 28 November workbook, which has none of the problems 1.11 fixes, and no photo.
 - [ ] Spare company for the import, under a second name.
 
 **The same day**
@@ -321,7 +332,7 @@ Karim, his review of her:
 ## Rehearsing on the live app
 The rehearsal is on the live app, not the laptop (user 2026-12-24). No list of runs, no extra tools: we click through this map in order.
 
-**Where it stands (2026-12-24).** The 15 companies are prepared and packed: the four copies, with `lateyear`'s reviews already open and written for 195 of 247 people, and eleven client companies. The laptop scripts under "Before the demo" are done for this set, so don't run them again for a rehearsal. Whether the set is on the live app yet: `STATE.md` or the hosting plan (`B-547-hosting-plan.md`).
+**Where it stands (2026-12-25).** The 15 companies are on the live app since 2026-12-24 13:06, and it runs `1112735d` since 2026-12-25 13:10: the four copies, with `lateyear`'s reviews already open and written for 195 of 247 people, and eleven client companies. The laptop scripts under "Before the demo" are done for this set, so don't run them again for a rehearsal. Until the next update the live app still has the old order, Invite before Roles.
 
 **Start, or go back to a clean start** (the user's yes each time; it erases everything done on the live app since)
 1. Only the first time, the user types the two passwords: `pwsh -File deploy/laptop.ps1 -Owner fusionhr.app`.
@@ -331,7 +342,7 @@ The rehearsal is on the live app, not the laptop (user 2026-12-24). No list of r
 
 The packed set keeps its dates. From 28 December, Kova Auto Parts' invitation in it has expired, so Fusion's Home (1.2) changes. New dates mean preparing again ("Before the demo") and packing again with `live-set.mjs`.
 
-**Who signs in where.** Three windows that don't share sign-ins (separate browser profiles). Sign in when a chapter first needs it, then stay signed in.
+**Who signs in where.** Three windows that don't share sign-ins (separate browser profiles). Sign in when a chapter first needs it, then stay signed in. One Fusion tab per window.
 | Window | Address, before `.fusionhr.app` | Chapters |
 |---|---|---|
 | Nadia's | `app`, as the platform administrator | 1, first scenes |
@@ -353,16 +364,20 @@ The packed set keeps its dates. From 28 December, Kova Auto Parts' invitation in
 - The new invitation page, on Kova Auto Parts: name filled in, "I work at" off.
 - All four copies open their own sign-in page.
 
-**First, before 0.1: three quick checks on the live app** (the user signs in)
+**First, before 0.1:** in Nadia's window, open the test inbox (`mail.fusionhr.app`) and sign in to it. Then 0.1 and 1.1 in that same window. Karim's window gets the inbox just before 1.22, His invitation.
+
+**In the break before chapter 2, two quick checks** (the user signs in)
 1. A sign-in: Karim, on `tms-consult-mid-year-build-31`.
-2. Ask Fusion: Ctrl K › `Who on my team is behind on their goals?`
-3. A mail: sign out › forgot password, for Karim. It shows in the test inbox; don't use its link.
+2. Ask Fusion, there: Ctrl K › `Who on my team is behind on their goals?`
 
 **Not tried on a packaged Fusion yet, so watch these**
 - Sending Yasmine's review, then Karim's, and his bell.
 - Any AI draft, Ask Fusion, or the import's reading of the workbook.
 - Changing a rating, releasing the results, then the "196 people have their results" headline and Yasmine's result.
 - Opening TMS Consult, its new address and its invitation mails.
+- Launching the year with Nizar left out. A draft kept in between can now be launched too (B-872).
+- Reports, the click on Rating: the old sentence stays until the new answer is there.
+- Calibration may say 195 where the Year page says 196 (B-873): say the number on the screen.
 - Staying signed in to several companies in one window.
 
 **Known:** Nadia's Home in `lateyear` says "115 people don't have Fusion access yet". It looks like the 115 people who left are counted. Not part of a scene; Fusion 1 has it.

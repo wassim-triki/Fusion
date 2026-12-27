@@ -31,6 +31,7 @@
 - [Self-critique before handover](self-critique-before-handover.md) — working ≠ done; polish pass on the screens before sending (B-709).
 - [Refine the liked version](vibecode-tells-tinted-hero-cards.md) — "could be nicer" = polish, not redraw; steppers and tinted hero cards read vibe-coded.
 - [Slop means research real UI](slop-means-research-real-ui.md) — after "AI slop", study shipped products for that moment, then one real idea.
+- [Landing page taste](landing-page-taste.md) — never the demo company, people or story on the public page; real screens; Granola liked, simpler.
 - [Beyond primitives](bespoke-ui-beyond-primitives.md) — crafted UI for specific moments; front pages: wow first, offer variants.
 - [Anti-vibecode governance](design-governance-antivibecode.md) — DESIGN.md §33 tells→rules, §34 test.
 - [DS preset provenance](ds-preset-provenance.md) — shadcn preset b6GMQMg3l; 5 deliberate overrides.
@@ -66,6 +67,7 @@
 - [Demo video first, live now first](demo-video-first.md) — 2026-12-16: live demo is the priority, planned in `plans/B-756-live-demo-map.md`; video later.
 - [Rehearsal ≠ live demo map](rehearsal-vs-live-demo-map.md) — B-548 rehearsal (surfaces, fixes) and B-756 map (own session) are separate; never touch the map here.
 - [Live demo map style](live-demo-map-style.md) — one step at a time from the start, compact, with accounts, data and scripts; brush a role's screen on its only visit.
+- [Demo video: pace and cuts](demo-video-pace.md) — show every navigation click, hard cuts, no fades, short rests, no camera until agreed.
 - [Demo beats by title](demo-beats-by-title.md) — say "Roles, the last setup step", never "1.14".
 - [No dead demo time](demo-no-dead-time.md) — every wait shows feedback sized to the data; long acts open their result running, then land.
 - [Demo wording: no jargon](demo-wording-no-jargon.md) — scripted texts in everyday words; rewritten in the story overhaul.

@@ -43,3 +43,23 @@ Nadia opening the reviews and adding the safety question live, Yasmine's praise 
 - `lateyear`'s reviews were opened through the API, not on stage. 7 ratings to check now, not 6: Rayen was added by the new copy's numbers. Karim must rate Yasmine's potential too, or Submit is refused.
 - Overview › Growth › Replay: the user had forgotten it and wants to decide "once we're in, just mention it". The chart's Replay shows the past as well, so only one of them should.
 - Never `delete-company.mjs "TMS Consult"` on the laptop without asking: the plain name belongs to the company the video records.
+
+## Rehearsal on the live app, run log
+User 2026-12-25: skip the landing page ("doesn't have any value for us"). The aims: nothing breaks on the live version, a ballpark of how long it takes, and what deserves a fix or polish. Times are from sending a scene to the user's answer, so reading is included.
+- 17:13 sent: 1.1 Sign in and 1.2 Platform at a glance.
+
+**Paused 2026-12-25 19:37, the user is on a break.**
+- Started on the live site from the platform administrator's sign-in, without the landing page (the user's choice). Scene 1, Fusion's team signs in (1.1 and 1.2, up to clicking Open a company), was given at 17:13 and not answered yet.
+- As far as known, nothing is opened or used up on the live site: chapter 1's company isn't open there and the four copies are unspent.
+- When they come back: ask first whether they played any of scene 1, and send it again if not. The 17:13 time no longer counts.
+- One scene per message. Per scene, a line here: time sent, time answered, what broke, what to polish. App problems also go on the board; wrong lines are corrected in the map.
+- Before scene "The invitation" (1.5): the test inbox open in Nadia's window; its login is the user's. Files for the import and Karim's photo: give the folder's path (map, Before the demo) when the scene needs them; the desktop's workbook is old.
+- Before chapter 2: the two quick checks (map), then remind them once that putting things back replaces all 15 live companies and resets a login in use there.
+- Expires: Kova Auto Parts' invitation, from 28 December; Fusion's Home (1.2) then looks different. TMS Consult's Home reads well until 27 December.
+- 2026-12-26 14:43: on hold at scene 1. The user wants the platform administrator's Home (1.2) redesigned first, a drawing before anything is built; given to Fusion 8 · Rehearsal polish, which takes the fixes found on the way. If it is built, 1.2 in the map needs new lines.
+- 2026-12-26 15:56 sent again: scene 1 (1.1 and 1.2), on today's Home; the user said "sure" to starting. The live site answers (200).
+- 2026-12-26 16:05: on hold again before scene 1 was played. User: "the film and live demo should show the new stuff". The rehearsal starts once the new Home (B-877) is on the live site; the update needs their yes. Then rewrite 1.2 (and 1.1 if the team sign-in, B-878, is approved). Fusion 1 told, for the video and the laptop.
+- 2026-12-26 16:14: user approved building the team sign-in (B-878): "Build it". Fusion 8 does it after B-877. Once built: rewrite the opening (open Fusion's own address, not the landing page's Sign in), 1.1 (drop "one sign-in for everyone") and 1.2.
+- 2026-12-26 19:30: 0.1's last step, 1.1 and 1.2 rewritten in the map for the new sign-in and Home (user: "Accept both", in Fusion 8's chat). Not walked. Rehearsal still waits for the live update.
+- 2026-12-27 00:22: chapter 1 rewritten for the invite step on Home and roles before invitations, which go live with the same update. Not walked. Live site still on the old version; nothing committed.
+- **After 27 December (rehearse with the live companies as they are):** Kova Auto Parts' card on Fusion's Home should say "Invitation expired" instead of waiting. If the jury notices: "Their administrator let the link run out, so our team sends a new one from here." Don't click it. On the TMS Consult copies' Home, dates drift: something due "soon" may show as late or past. Which lines exactly is not recorded, so note them when we walk it. If noticed: "This company was prepared a few days ago, so its dates have moved on." Neither seen on screen yet.

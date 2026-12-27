@@ -91,6 +91,14 @@ public static class ServiceCollectionExtensions
                 client.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : $"{baseUrl}/");
             client.Timeout = TimeSpan.FromSeconds(10);
         });
+        // Platform's Home asks Fusion's services through the gateway (B-877); without its address none of them answers.
+        services.AddHttpClient<Features.PlatformCompanies.IPlatformHealthReader, Features.PlatformCompanies.PlatformHealthReader>(client =>
+        {
+            var baseUrl = configuration["ServiceUrls:GatewayBaseUrl"];
+            if (!string.IsNullOrWhiteSpace(baseUrl))
+                client.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : $"{baseUrl}/");
+            client.Timeout = Features.PlatformCompanies.PlatformHealthReader.Patience;
+        });
         // The invitation page shows who the person will work with (B-756 2.2); without Core HR it opens without them.
         services.AddHttpClient<Infrastructure.Core.ICoreJoinerTeam, Infrastructure.Core.CoreJoinerTeam>(client =>
         {

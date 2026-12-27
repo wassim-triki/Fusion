@@ -59,16 +59,23 @@ export function ExpandedRow({
       <ModuleRow company={company} module={expanded.module} onClose={onClose} />
     );
   if (expanded.kind === "recover")
-    return <RecoverRow company={company} onClose={onClose} />;
+    return (
+      <Inlay>
+        <RecoverForm company={company} onClose={onClose} />
+      </Inlay>
+    );
   return <ResumeRow company={company} onClose={onClose} />;
 }
 
-function RecoverRow({
+/** Invites a new first administrator to a company that has none left. */
+export function RecoverForm({
   company,
   onClose,
+  className = "grid max-w-[460px] gap-3.5",
 }: {
   company: CompanySummary;
   onClose: () => void;
+  className?: string;
 }) {
   const t = useTranslations("home.recover");
   const [email, setEmail] = useState("");
@@ -110,42 +117,44 @@ function RecoverRow({
   }
 
   return (
-    <Inlay>
-      <form onSubmit={submit} className="grid max-w-[460px] gap-3.5">
-        <div className="grid gap-1.5">
-          <Label htmlFor={`recover-${company.tenantId}`}>{t("email")}</Label>
-          <Input
-            id={`recover-${company.tenantId}`}
-            type="email"
-            autoFocus
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="bg-card"
-          />
-        </div>
-        <label className="flex cursor-pointer items-center gap-2.5 type-body">
-          <Checkbox
-            className="size-[18px] bg-card"
-            checked={confirmed}
-            onCheckedChange={(value) => setConfirmed(value === true)}
-          />
-          {t("confirmed", { company: company.name })}
-        </label>
-        <div className="flex items-center gap-2">
-          <AsyncButton type="submit" pending={recover.isLoading} disabled={!ready}>
-            {t("send")}
-          </AsyncButton>
-          <Button variant="ghost" type="button" onClick={onClose}>
-            {t("notNow")}
-          </Button>
-        </div>
-        {problem ? (
-          <p className="type-meta text-destructive" role="alert">
-            {problem}
-          </p>
-        ) : null}
-      </form>
-    </Inlay>
+    <form onSubmit={submit} className={className}>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`recover-${company.tenantId}`}>{t("email")}</Label>
+        <Input
+          id={`recover-${company.tenantId}`}
+          type="email"
+          autoFocus
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="bg-card"
+        />
+      </div>
+      <label className="flex cursor-pointer items-center gap-2.5 type-body">
+        <Checkbox
+          className="size-[18px] bg-card"
+          checked={confirmed}
+          onCheckedChange={(value) => setConfirmed(value === true)}
+        />
+        {t("confirmed", { company: company.name })}
+      </label>
+      <div className="flex items-center gap-2">
+        <AsyncButton
+          type="submit"
+          pending={recover.isLoading}
+          disabled={!ready}
+        >
+          {t("send")}
+        </AsyncButton>
+        <Button variant="ghost" type="button" onClick={onClose}>
+          {t("notNow")}
+        </Button>
+      </div>
+      {problem ? (
+        <p className="type-meta text-destructive" role="alert">
+          {problem}
+        </p>
+      ) : null}
+    </form>
   );
 }
 

@@ -24,7 +24,8 @@
     "InvitationNotDelivered": "Invitation non remise",
     "InvitationExpired": "Invitation expirée",
     "InvitationRevoked": "Invitation retirée",
-    "NoAdministrator": "Aucun administrateur"
+    "NoAdministrator": "Aucun administrateur",
+    "SignInsFalling": "Connexions en baisse"
   },
   "strip": {
     "pauseConsequence": "Mettre {company} en pause déconnecte {people, plural, =0 {tout le monde} one {# personne} other {# personnes}} jusqu'à la reprise. Rien n'est supprimé.",

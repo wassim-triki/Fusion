@@ -24,7 +24,8 @@
     "InvitationNotDelivered": "Invitation not delivered",
     "InvitationExpired": "Invitation expired",
     "InvitationRevoked": "Invitation withdrawn",
-    "NoAdministrator": "No administrator"
+    "NoAdministrator": "No administrator",
+    "SignInsFalling": "Sign-ins falling"
   },
   "strip": {
     "pauseConsequence": "Pausing {company} signs out {people, plural, =0 {everyone} one {# person} other {# people}} and keeps them out until you resume. Nothing is deleted.",

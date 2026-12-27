@@ -24,7 +24,8 @@
     "InvitationNotDelivered": "لم تصل الدعوة",
     "InvitationExpired": "انتهت صلاحية الدعوة",
     "InvitationRevoked": "سُحبت الدعوة",
-    "NoAdministrator": "لا مسؤول"
+    "NoAdministrator": "لا مسؤول",
+    "SignInsFalling": "تسجيلات الدخول تتراجع"
   },
   "strip": {
     "pauseConsequence": "إيقاف {company} مؤقتًا يُخرج {people, plural, =0 {الجميع} other {# شخص}} ويمنعهم من الدخول حتى الاستئناف. لا يُحذف شيء.",

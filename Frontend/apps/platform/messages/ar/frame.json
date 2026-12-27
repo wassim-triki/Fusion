@@ -23,7 +23,8 @@
     "InvitationExpired": "انتهت صلاحية الدعوة",
     "InvitationRevoked": "سُحبت الدعوة",
     "NoAdministrator": "لا يوجد مسؤول يمكنه تسجيل الدخول",
-    "Paused": "متوقفة مؤقتًا"
+    "Paused": "متوقفة مؤقتًا",
+    "SignInsFalling": "تسجيلات الدخول تتراجع"
   },
   "search": {
     "label": "ابحث عن شركة",

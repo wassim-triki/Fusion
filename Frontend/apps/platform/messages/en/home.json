@@ -1,9 +1,5 @@
 {
   "open": "Open a company",
-  "title": {
-    "needs": "Needs you",
-    "calm": "Nothing needs you"
-  },
   "today": "Today",
   "allActivity": "All activity",
   "yesterday": "Yesterday",
@@ -19,30 +15,19 @@
     "InvitationExpired": "Invitation expired",
     "InvitationRevoked": "Invitation withdrawn",
     "NoAdministrator": "No administrator can sign in",
-    "archived": "Archived",
-    "firstWeek": "{count, plural, one {# person} other {# people}} brought in this week",
-    "activated": "Activated, nobody brought in yet",
-    "unknown": "People unknown for now",
-    "people": "{count, plural, one {# person} other {# people}}"
+    "SignInsFalling": "Sign-ins falling"
   },
   "row": {
-    "recover": "Get an administrator back",
-    "paused": "Paused",
-    "pausedSince": "since {date}",
-    "resume": "Resume",
     "resent": "Resent",
-    "justNow": "just now",
     "days": "{count, plural, one {# day} other {# days}}",
-    "waitingOn": "waiting on {name}",
     "resend": "Resend",
     "reissue": "Send a new link",
     "resentToast": "Invitation resent to {name}. The new link works for 7 days.",
     "reissuedToast": "A new invitation went to {name}.",
     "resendFailed": "The invitation couldn't be sent. Try again.",
-    "copyEmail": "{name}'s email",
-    "emailCopied": "{name}'s email copied",
-    "archived": "Archived",
-    "resendTo": "Resend to {name}"
+    "weeks": "{count, plural, one {# week} other {# weeks}}",
+    "invite": "Invite one",
+    "write": "Write to {name}"
   },
   "recover": {
     "email": "New first administrator's email",
@@ -118,87 +103,6 @@
     "empty": "Nothing here yet.",
     "older": "Show older"
   },
-  "head": {
-    "needs": "{count, plural, one {# company needs you} other {# companies need you}}",
-    "week": "{count} of {people} signed in",
-    "ring": "active"
-  },
-  "need": {
-    "blocked": "blocked",
-    "open": "Open {company}",
-    "blockedChip": "Blocked",
-    "why": {
-      "NoAdministrator": "{count, plural, one {# person} other {# people}} still signed in this week, but nobody can change settings, invite or approve.",
-      "InvitationNotDelivered": "The email to {name} bounced. The link expires {when}.",
-      "InvitationExpired": "The link sent to {name} expired {when}.",
-      "InvitationRevoked": "The invitation to {name} was withdrawn.",
-      "WaitingOnAdministrator": "Sent to {name}, not accepted yet. The link expires {when}.",
-      "NothingBroughtIn": "{name} activated it on {when} and hasn’t brought anyone in."
-    }
-  },
-  "across": {
-    "title": "Across Fusion",
-    "of": "of {people} signed in this week",
-    "fewer": "{count, number} fewer than last week",
-    "more": "{count, number} more than last week",
-    "dropFrom": "Most of the drop",
-    "riseFrom": "Most of the rise",
-    "thisWeek": "This week",
-    "chartLabel": "People signed in each week for {weeks} weeks, {now} this week"
-  },
-  "itself": {
-    "title": "Fusion itself",
-    "activity": "See platform activity",
-    "signIn": "Sign-in",
-    "coreHr": "Core HR",
-    "email": "Email",
-    "running": "Running",
-    "unreachable": "Can't be reached",
-    "delivered": "Delivered",
-    "notDelivered": "{count, plural, one {# not delivered} other {# not delivered}}",
-    "allRunning": "Everything's running",
-    "troubled": "{count, plural, one {One thing needs a look} other {# things need a look}}"
-  },
-  "table": {
-    "title": "Companies",
-    "show": "Show",
-    "tabs": {
-      "all": "All",
-      "needs": "Needs you",
-      "running": "Running",
-      "paused": "Paused"
-    },
-    "find": "Find a company",
-    "company": "Company",
-    "stage": "Stage",
-    "signedIn": "Signed in this week",
-    "weeks": "12 weeks",
-    "modules": "Modules in use",
-    "administrators": "Administrators",
-    "paused": "Paused",
-    "firstWeek": "First week",
-    "running": "Running",
-    "people": "{count, plural, one {# person} other {# people}}",
-    "opened": "opened {date}",
-    "moduleUsed": "{module}: on, used this week",
-    "moduleUnused": "{module}: on, not used this week",
-    "noAdmin": "None can sign in",
-    "noMatch": "No company matches “{query}”",
-    "none": "No company here.",
-    "hidden": "{sandboxes, plural, =0 {} one {# sandbox} other {# sandboxes}}{archived, plural, =0 {} other { and # archived}} hidden.",
-    "showHidden": "Show",
-    "hide": "Hide",
-    "invitedNote": "Invited, not accepted",
-    "seenNote": "Seen {when}",
-    "neverSeen": "Not signed in yet",
-    "moduleOff": "{module}: not on"
-  },
-  "modulesPanel": {
-    "title": "Modules",
-    "usedThisWeek": "{count, plural, =0 {Nobody used it this week} one {# company used it this week} other {# companies used it this week}}",
-    "ofCompanies": "of {total} on",
-    "offAll": "Not on anywhere: {list}"
-  },
   "latest": "Latest",
   "comingUp": "Coming up",
   "nothingYet": "Nothing has happened yet.",
@@ -207,5 +111,87 @@
     "morning": "Good morning",
     "afternoon": "Good afternoon",
     "evening": "Good evening"
+  },
+  "calm": "{greeting}, all is well",
+  "need": {
+    "NoAdministrator": "No administrator",
+    "NothingBroughtIn": "Nobody brought in",
+    "InvitationNotDelivered": "Invitation not delivered",
+    "InvitationExpired": "Invitation expired",
+    "InvitationRevoked": "Invitation withdrawn",
+    "WaitingOnAdministrator": "Invitation waiting",
+    "SignInsFalling": "Sign-ins falling"
+  },
+  "week": {
+    "title": "Signed in this week",
+    "of": "of {people} {count, plural, one {person} other {people}}",
+    "now": "Now",
+    "chart": "People signed in each week for {weeks} weeks, {now} this week"
+  },
+  "itself": {
+    "title": "Fusion is running",
+    "troubled": "{count, plural, one {One thing needs a look} other {# things need a look}}",
+    "down": "Down",
+    "failed": "Failed",
+    "answered": "Answered in {count} ms",
+    "noAnswer": "Didn't answer",
+    "emailSent": "Last one sent: {when}",
+    "emailFailed": "Last one couldn't be sent: {when}",
+    "noEmail": "None sent yet",
+    "services": {
+      "SignIn": "Sign-in",
+      "CoreHR": "Core HR",
+      "Performance": "Performance",
+      "Learning": "Learning",
+      "Assistant": "Ask Fusion",
+      "Email": "Email"
+    }
+  },
+  "table": {
+    "title": "Companies",
+    "show": "Show",
+    "tabs": {
+      "all": "All",
+      "needs": "Need you",
+      "running": "Running",
+      "paused": "Paused"
+    },
+    "none": "No company here.",
+    "sandbox": "Sandbox",
+    "archived": "Archived",
+    "paused": "Paused",
+    "invited": "Invited",
+    "empty": "Empty",
+    "resume": "Resume",
+    "weeks": "Sign-ins over {count} weeks",
+    "signedIn": "{count} of {people}",
+    "moduleOff": "{module}: not on",
+    "noAdmin": "No administrator",
+    "invitedNote": "invited, not accepted",
+    "seenNote": "last seen {when}",
+    "neverSeen": "not signed in yet",
+    "hide": "Hide",
+    "showHidden": "Show {sandboxes, plural, =0 {} one {# sandbox} other {# sandboxes}}{archived, plural, =0 {} other { {sandboxes, plural, =0 {} other {and }}# archived}}"
+  },
+  "due": {
+    "InvitationExpires": "{company} invitation expires",
+    "FirstWeekEnds": "{company} ends its first week",
+    "PausedTwoWeeks": "{company} paused two weeks"
+  },
+  "happened": {
+    "Opened": "{company} opened",
+    "InvitationFailed": "{company} invitation not delivered",
+    "InvitationResent": "{company} invitation resent",
+    "InvitationWithdrawn": "{company} invitation withdrawn",
+    "InvitationSent": "{company} got a new invitation",
+    "Activated": "{company} activated",
+    "Paused": "{company} paused",
+    "Resumed": "{company} resumed",
+    "Archived": "{company} archived",
+    "DetailsChanged": "{company} details changed",
+    "ModuleOn": "{company} got {module}",
+    "ModuleOff": "{company} lost {module}",
+    "Administrators": "{company} administrators changed",
+    "PeopleBroughtIn": "{count, plural, one {# person} other {# people}} joined {company}"
   }
 }

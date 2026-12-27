@@ -33,6 +33,7 @@ public enum CompanyMarkKind
     InvitationExpired = 3,
     InvitationRevoked = 4,
     NoAdministrator = 5,
+    SignInsFalling = 6,
 }
 
 public enum CompanyActivityKind
@@ -63,7 +64,17 @@ public sealed record CompanyInvitationDto(
 public sealed record CompanyComingUpDto(DateTime At, string Kind, string Text);
 
 public sealed record CompanyActivityDto(
-    Guid TenantId, string TenantName, DateTime OccurredAt, string Kind, string Text, string? ActorName, bool Warn);
+    Guid TenantId, string TenantName, DateTime OccurredAt, string Kind, string Text, string? ActorName, bool Warn)
+{
+    /// <summary>What happened, for a line shorter than <see cref="Text"/>: "Paused", "ModuleOn", "PeopleBroughtIn"…</summary>
+    public required string Event { get; init; }
+
+    /// <summary>The module turned on or off.</summary>
+    public string? Module { get; init; }
+
+    /// <summary>How many people were brought in.</summary>
+    public int? People { get; init; }
+}
 
 /// <summary>One company as Platform's Home draws it (B-559).</summary>
 public sealed record CompanySummaryDto
@@ -196,6 +207,11 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                 }
             }
 
+            var signedIn = weeks.Select(week => new CompanyWeekDto(week, signIns.GetValueOrDefault((tenant.Id, week)))).ToList();
+            if (tenant is { IsActive: true, IsArchived: false } && noAdministratorSince is null && facts?.Headcount > 0
+                && SignInsFallingSince(signedIn) is { } falling)
+                marks.Add(new(CompanyMarkKind.SignInsFalling.ToString(), falling.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)));
+
             var lastImport = imports.Count > 0 ? imports.MaxBy(item => item.BroughtInAt) : null;
 
             return new CompanySummaryDto
@@ -231,13 +247,27 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                         invitation.LastOutcome?.ToString(),
                         tenant.IsArchived ? [] : TenantDetailProjection.AllowedActionsFor(invitation.State))
                     : null,
-                Weeks = weeks
-                    .Select(week => new CompanyWeekDto(week, signIns.GetValueOrDefault((tenant.Id, week))))
-                    .ToList(),
+                Weeks = signedIn,
                 Latest = activity.FirstOrDefault(entry => entry.TenantId == tenant.Id),
                 ComingUp = ComingUp(tenant, invitation, firstImport, pausedAt, activated, now),
             };
         }).ToList();
+    }
+
+    /// <summary>
+    /// The week a company's sign-ins started falling: at least three finished weeks in a row without a rise that lost a
+    /// third of the people. This week isn't over, so it doesn't count.
+    /// </summary>
+    public static DateOnly? SignInsFallingSince(IReadOnlyList<CompanyWeekDto> weeks)
+    {
+        var last = weeks.Count - 2;
+        if (last < 0) return null;
+        var start = last;
+        while (start > 0 && weeks[start - 1].SignedIn >= weeks[start].SignedIn) start--;
+        // Level weeks before the first drop aren't part of the fall.
+        while (start < last && weeks[start + 1].SignedIn == weeks[start].SignedIn) start++;
+        var from = weeks[start].SignedIn;
+        return last - start >= 3 && from >= 5 && weeks[last].SignedIn * 3 <= from * 2 ? weeks[start + 1].WeekStart : null;
     }
 
     public async Task<IReadOnlyList<CompanyActivityDto>> GetActivityAsync(CompanyActivityQuery query, CancellationToken cancellationToken)
@@ -291,34 +321,38 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
             var module = Enum.TryParse<TenantModule>(item.Reason, out var parsed) ? ModuleName(parsed) : item.Reason;
             var opened = story?.Modules is { Count: > 1 } modules ? $"{company} with {ModuleList(modules)}" : company;
 
-            (CompanyActivityKind Kind, string Text, bool Warn)? line = item.EventType switch
+            (CompanyActivityKind Kind, string Text, bool Warn, string Event)? line = item.EventType switch
             {
                 TenantBootstrapAuditEventType.TenantProvisioned => (CompanyActivityKind.Handover,
                     invitee is null ? $"{who} opened {opened}"
-                    : $"{who} opened {opened}{(opened == company ? "" : ",")} and invited {invitee}", false),
+                    : $"{who} opened {opened}{(opened == company ? "" : ",")} and invited {invitee}", false, "Opened"),
                 TenantBootstrapAuditEventType.InvitationDeliveryAttempted when item.Outcome == nameof(InvitationDeliveryOutcome.Failed) => (CompanyActivityKind.Handover,
                     $"The invitation to {invitee ?? "the first administrator"} couldn't be delivered",
                     // A failure a later invitation got past is history, not an alarm.
-                    !activatedTenants.Contains(item.TenantId)),
+                    !activatedTenants.Contains(item.TenantId), "InvitationFailed"),
                 TenantBootstrapAuditEventType.InvitationResent => (CompanyActivityKind.Handover,
-                    $"{who} resent {Possessive(invitee)} invitation", false),
+                    $"{who} resent {Possessive(invitee)} invitation", false, "InvitationResent"),
                 TenantBootstrapAuditEventType.InvitationRevoked => (CompanyActivityKind.Handover,
-                    $"{who} withdrew {Possessive(invitee)} invitation", false),
+                    $"{who} withdrew {Possessive(invitee)} invitation", false, "InvitationWithdrawn"),
                 TenantBootstrapAuditEventType.InvitationReplaced or TenantBootstrapAuditEventType.InvitationReissued => (CompanyActivityKind.Handover,
-                    $"{who} sent {invitee ?? "the first administrator"} a new invitation", false),
+                    $"{who} sent {invitee ?? "the first administrator"} a new invitation", false, "InvitationSent"),
                 TenantBootstrapAuditEventType.BootstrapCompleted => (CompanyActivityKind.Handover,
-                    $"{actor ?? invitee ?? "The first administrator"} activated {company}", false),
-                TenantBootstrapAuditEventType.TenantDeactivated => (CompanyActivityKind.Standing, $"{who} paused {company}", false),
-                TenantBootstrapAuditEventType.TenantReactivated => (CompanyActivityKind.Standing, $"{who} resumed {company}", false),
-                TenantBootstrapAuditEventType.TenantArchived => (CompanyActivityKind.Standing, $"{who} archived {company}", false),
+                    $"{actor ?? invitee ?? "The first administrator"} activated {company}", false, "Activated"),
+                TenantBootstrapAuditEventType.TenantDeactivated => (CompanyActivityKind.Standing, $"{who} paused {company}", false, "Paused"),
+                TenantBootstrapAuditEventType.TenantReactivated => (CompanyActivityKind.Standing, $"{who} resumed {company}", false, "Resumed"),
+                TenantBootstrapAuditEventType.TenantArchived => (CompanyActivityKind.Standing, $"{who} archived {company}", false, "Archived"),
                 TenantBootstrapAuditEventType.TenantProfileChanged => (CompanyActivityKind.Details,
-                    story is { From: { } from, To: { } to } && from != to ? $"{who} renamed {from} to {to}" : $"{who} changed {company}'s details", false),
-                TenantBootstrapAuditEventType.ProductEnabled => (CompanyActivityKind.Modules, $"{who} turned on {module} for {company}", false),
-                TenantBootstrapAuditEventType.ProductDisabled => (CompanyActivityKind.Modules, $"{who} turned off {module} for {company}", false),
+                    story is { From: { } from, To: { } to } && from != to ? $"{who} renamed {from} to {to}" : $"{who} changed {company}'s details", false, "DetailsChanged"),
+                TenantBootstrapAuditEventType.ProductEnabled => (CompanyActivityKind.Modules, $"{who} turned on {module} for {company}", false, "ModuleOn"),
+                TenantBootstrapAuditEventType.ProductDisabled => (CompanyActivityKind.Modules, $"{who} turned off {module} for {company}", false, "ModuleOff"),
                 _ => null,
             };
             if (line is { } value)
-                entries.Add(new(item.TenantId, company, item.OccurredAt, value.Kind.ToString(), value.Text, actor, value.Warn));
+                entries.Add(new(item.TenantId, company, item.OccurredAt, value.Kind.ToString(), value.Text, actor, value.Warn)
+                {
+                    Event = value.Event,
+                    Module = value.Kind == CompanyActivityKind.Modules ? item.Reason : null,
+                });
         }
 
         foreach (var item in data.AdminEvents)
@@ -328,7 +362,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
             if (item.Action == AccessAuditActions.AuthorityRecognized) continue;
             var actor = item.ActorUserId is { } actorId ? data.UserNames.GetValueOrDefault(actorId) : null;
             entries.Add(new(item.TenantId, company, item.OccurredAt, CompanyActivityKind.Administrators.ToString(),
-                item.Summary, actor ?? NullIfBlank(item.ActorName), false));
+                item.Summary, actor ?? NullIfBlank(item.ActorName), false) { Event = "Administrators" });
         }
 
         foreach (var (tenantId, facts) in data.Facts)
@@ -339,7 +373,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                 var units = import.Units > 0 ? $" and {import.Units} {Plural(import.Units, "unit")}" : string.Empty;
                 entries.Add(new(tenantId, company, import.BroughtInAt, CompanyActivityKind.Handover.ToString(),
                     $"{company} brought in {import.People} {Plural(import.People, "person", "people")}{units}",
-                    NullIfBlank(import.BroughtInBy), false));
+                    NullIfBlank(import.BroughtInBy), false) { Event = "PeopleBroughtIn", People = import.People });
             }
         }
 

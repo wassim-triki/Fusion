@@ -1,9 +1,5 @@
 {
   "open": "Ouvrir une entreprise",
-  "title": {
-    "needs": "À traiter",
-    "calm": "Rien à traiter"
-  },
   "today": "Aujourd’hui",
   "allActivity": "Toute l’activité",
   "yesterday": "Hier",
@@ -19,30 +15,19 @@
     "InvitationExpired": "Invitation expirée",
     "InvitationRevoked": "Invitation retirée",
     "NoAdministrator": "Aucun administrateur ne peut se connecter",
-    "archived": "Archivée",
-    "firstWeek": "{count, plural, one {# personne ajoutée} other {# personnes ajoutées}} cette semaine",
-    "activated": "Activée, personne n’a encore été ajouté",
-    "unknown": "Effectif inconnu pour l’instant",
-    "people": "{count, plural, one {# personne} other {# personnes}}"
+    "SignInsFalling": "Connexions en baisse"
   },
   "row": {
-    "recover": "Rétablir un administrateur",
-    "paused": "En pause",
-    "pausedSince": "depuis le {date}",
-    "resume": "Reprendre",
     "resent": "Renvoyée",
-    "justNow": "à l’instant",
     "days": "{count, plural, one {# jour} other {# jours}}",
-    "waitingOn": "en attente de {name}",
     "resend": "Renvoyer",
     "reissue": "Envoyer un nouveau lien",
     "resentToast": "Invitation renvoyée à {name}. Le nouveau lien est valable 7 jours.",
     "reissuedToast": "Une nouvelle invitation a été envoyée à {name}.",
     "resendFailed": "L’invitation n’a pas pu être envoyée. Réessayez.",
-    "copyEmail": "E-mail de {name}",
-    "emailCopied": "E-mail de {name} copié",
-    "archived": "Archivée",
-    "resendTo": "Renvoyer à {name}"
+    "weeks": "{count, plural, one {# semaine} other {# semaines}}",
+    "invite": "En inviter un",
+    "write": "Écrire à {name}"
   },
   "recover": {
     "email": "E-mail du nouveau premier administrateur",
@@ -118,87 +103,6 @@
     "empty": "Rien ici pour l’instant.",
     "older": "Voir plus ancien"
   },
-  "head": {
-    "needs": "{count, plural, one {# entreprise a besoin de vous} other {# entreprises ont besoin de vous}}",
-    "week": "{count} sur {people} connectés",
-    "ring": "actifs"
-  },
-  "need": {
-    "blocked": "bloquée",
-    "open": "Ouvrir {company}",
-    "blockedChip": "Bloquée",
-    "why": {
-      "NoAdministrator": "{count, plural, one {# personne s’est connectée} other {# personnes se sont connectées}} cette semaine, mais personne ne peut modifier les réglages, inviter ou valider.",
-      "InvitationNotDelivered": "L’e-mail à {name} n’a pas été livré. Le lien expire {when}.",
-      "InvitationExpired": "Le lien envoyé à {name} a expiré {when}.",
-      "InvitationRevoked": "L’invitation à {name} a été retirée.",
-      "WaitingOnAdministrator": "Envoyée à {name}, pas encore acceptée. Le lien expire {when}.",
-      "NothingBroughtIn": "{name} l’a activée le {when} et n’a encore fait entrer personne."
-    }
-  },
-  "across": {
-    "title": "Sur tout Fusion",
-    "of": "sur {people} personnes connectées cette semaine",
-    "fewer": "{count, number} de moins que la semaine dernière",
-    "more": "{count, number} de plus que la semaine dernière",
-    "dropFrom": "L’essentiel de la baisse",
-    "riseFrom": "L’essentiel de la hausse",
-    "thisWeek": "Cette semaine",
-    "chartLabel": "Personnes connectées chaque semaine sur {weeks} semaines, {now} cette semaine"
-  },
-  "itself": {
-    "title": "Fusion lui-même",
-    "activity": "Voir l’activité de la plateforme",
-    "signIn": "Connexion",
-    "coreHr": "Core HR",
-    "email": "E-mails",
-    "running": "En marche",
-    "unreachable": "Injoignable",
-    "delivered": "Livrées",
-    "notDelivered": "{count, plural, one {# non livrée} other {# non livrées}}",
-    "allRunning": "Tout fonctionne",
-    "troubled": "{count, plural, one {Un point à vérifier} other {# points à vérifier}}"
-  },
-  "table": {
-    "title": "Entreprises",
-    "show": "Afficher",
-    "tabs": {
-      "all": "Toutes",
-      "needs": "À traiter",
-      "running": "En marche",
-      "paused": "En pause"
-    },
-    "find": "Trouver une entreprise",
-    "company": "Entreprise",
-    "stage": "Étape",
-    "signedIn": "Connectés cette semaine",
-    "weeks": "12 semaines",
-    "modules": "Modules utilisés",
-    "administrators": "Administrateurs",
-    "paused": "En pause",
-    "firstWeek": "Première semaine",
-    "running": "En marche",
-    "people": "{count, plural, one {# personne} other {# personnes}}",
-    "opened": "ouverte le {date}",
-    "moduleUsed": "{module} : activé, utilisé cette semaine",
-    "moduleUnused": "{module} : activé, pas utilisé cette semaine",
-    "noAdmin": "Aucun ne peut se connecter",
-    "noMatch": "Aucune entreprise ne correspond à « {query} »",
-    "none": "Aucune entreprise ici.",
-    "hidden": "{sandboxes, plural, =0 {} one {# bac à sable} other {# bacs à sable}}{archived, plural, =0 {} other { et # archivées}} masquées.",
-    "showHidden": "Afficher",
-    "hide": "Masquer",
-    "invitedNote": "Invité·e, pas encore accepté",
-    "seenNote": "Vu·e {when}",
-    "neverSeen": "Pas encore connecté·e",
-    "moduleOff": "{module} : pas activé"
-  },
-  "modulesPanel": {
-    "title": "Modules",
-    "usedThisWeek": "{count, plural, =0 {Personne ne l’a utilisé cette semaine} one {# entreprise l’a utilisé cette semaine} other {# entreprises l’ont utilisé cette semaine}}",
-    "ofCompanies": "sur {total} activé",
-    "offAll": "Activé nulle part : {list}"
-  },
   "latest": "Récemment",
   "comingUp": "À venir",
   "nothingYet": "Rien ne s’est encore passé.",
@@ -207,5 +111,87 @@
     "morning": "Bonjour",
     "afternoon": "Bon après-midi",
     "evening": "Bonsoir"
+  },
+  "calm": "{greeting}, tout va bien",
+  "need": {
+    "NoAdministrator": "Aucun administrateur",
+    "NothingBroughtIn": "Personne ajouté",
+    "InvitationNotDelivered": "Invitation non distribuée",
+    "InvitationExpired": "Invitation expirée",
+    "InvitationRevoked": "Invitation retirée",
+    "WaitingOnAdministrator": "Invitation en attente",
+    "SignInsFalling": "Connexions en baisse"
+  },
+  "week": {
+    "title": "Connectés cette semaine",
+    "of": "sur {people} {count, plural, one {personne} other {personnes}}",
+    "now": "Auj.",
+    "chart": "Personnes connectées chaque semaine pendant {weeks} semaines, {now} cette semaine"
+  },
+  "itself": {
+    "title": "Fusion fonctionne",
+    "troubled": "{count, plural, one {Un point à vérifier} other {# points à vérifier}}",
+    "down": "En panne",
+    "failed": "Échec",
+    "answered": "Réponse en {count} ms",
+    "noAnswer": "Pas de réponse",
+    "emailSent": "Dernier envoi : {when}",
+    "emailFailed": "Dernier envoi échoué : {when}",
+    "noEmail": "Aucun envoi pour l’instant",
+    "services": {
+      "SignIn": "Connexion",
+      "CoreHR": "Core HR",
+      "Performance": "Performance",
+      "Learning": "Learning",
+      "Assistant": "Ask Fusion",
+      "Email": "E-mail"
+    }
+  },
+  "table": {
+    "title": "Entreprises",
+    "show": "Afficher",
+    "tabs": {
+      "all": "Toutes",
+      "needs": "À traiter",
+      "running": "En service",
+      "paused": "En pause"
+    },
+    "none": "Aucune entreprise ici.",
+    "sandbox": "Bac à sable",
+    "archived": "Archivée",
+    "paused": "En pause",
+    "invited": "Invitée",
+    "empty": "Vide",
+    "resume": "Reprendre",
+    "weeks": "Connexions sur {count} semaines",
+    "signedIn": "{count} sur {people}",
+    "moduleOff": "{module} : non activé",
+    "noAdmin": "Aucun administrateur",
+    "invitedNote": "invitation non acceptée",
+    "seenNote": "vu {when}",
+    "neverSeen": "pas encore connecté",
+    "hide": "Masquer",
+    "showHidden": "Afficher {sandboxes, plural, =0 {} one {# bac à sable} other {# bacs à sable}}{archived, plural, =0 {} one { {sandboxes, plural, =0 {} other {et }}# archivée} other { {sandboxes, plural, =0 {} other {et }}# archivées}}"
+  },
+  "due": {
+    "InvitationExpires": "L’invitation de {company} expire",
+    "FirstWeekEnds": "{company} termine sa première semaine",
+    "PausedTwoWeeks": "{company} en pause depuis deux semaines"
+  },
+  "happened": {
+    "Opened": "{company} ouverte",
+    "InvitationFailed": "Invitation de {company} non distribuée",
+    "InvitationResent": "Invitation de {company} renvoyée",
+    "InvitationWithdrawn": "Invitation de {company} retirée",
+    "InvitationSent": "Nouvelle invitation pour {company}",
+    "Activated": "{company} activée",
+    "Paused": "{company} en pause",
+    "Resumed": "{company} a repris",
+    "Archived": "{company} archivée",
+    "DetailsChanged": "Détails de {company} modifiés",
+    "ModuleOn": "{module} activé pour {company}",
+    "ModuleOff": "{module} désactivé pour {company}",
+    "Administrators": "Administrateurs de {company} modifiés",
+    "PeopleBroughtIn": "{count, plural, one {# personne a rejoint} other {# personnes ont rejoint}} {company}"
   }
 }

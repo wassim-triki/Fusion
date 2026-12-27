@@ -23,7 +23,8 @@
     "InvitationExpired": "Invitation expired",
     "InvitationRevoked": "Invitation withdrawn",
     "NoAdministrator": "No administrator can sign in",
-    "Paused": "Paused"
+    "Paused": "Paused",
+    "SignInsFalling": "Sign-ins falling"
   },
   "search": {
     "label": "Find a company",

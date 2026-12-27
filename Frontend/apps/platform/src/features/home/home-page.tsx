@@ -1,21 +1,17 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "@repo/ds/toast";
 import {
   AlertTriangle,
-  ArrowRight,
-  CircleCheck,
-  Copy,
   LogIn,
   Mail,
   RefreshCw,
   RotateCcw,
-  Search,
   Sparkles,
-  Users,
+  UserPlus,
 } from "@repo/ds/icons";
 import {
   Tooltip,
@@ -26,33 +22,49 @@ import {
 import { PageFailure } from "@repo/auth";
 import { Segmented } from "@repo/ds/choice";
 import { Button } from "@repo/ds/components/ui/button";
-import { AsyncButton } from "@repo/ds/shell";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
-import { EmptyPage, FUSION_MODULE_ICONS, StatusBadge, type StatusTone } from "@repo/ds/shell";
+import { AsyncButton, EmptyPage, FUSION_MODULE_ICONS } from "@repo/ds/shell";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
 import { daysFromToday } from "@repo/ds/lib/dates";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { cn } from "@repo/ds/lib/utils";
 import { useInvitationRecovery } from "@/features/tenants/queries";
-import type { CompanyActivity, CompanySummary } from "@/features/companies/api";
+import type {
+  CompanyActivity,
+  CompanySummary,
+  FusionServiceName,
+} from "@/features/companies/api";
 import { CompanyTile } from "@/features/companies/company-tile";
 import {
   counted,
   daysSince,
   groupCompanies,
   markOf,
+  moduleName,
   MODULES,
   totals,
 } from "@/features/companies/model";
-import { useCompanies, useCompanyActivity } from "@/features/companies/queries";
+import {
+  useCompanies,
+  useCompanyActivity,
+  useFusionHealth,
+} from "@/features/companies/queries";
 import { companyHref, OPEN_COMPANY_HREF } from "@/features/companies/routes";
-import { ExpandedRow, type Expanded } from "./row-actions";
+import { ExpandedRow, RecoverForm } from "./row-actions";
 
 type Tab = "all" | "needs" | "running" | "paused";
+const TABS: Tab[] = ["all", "needs", "running", "paused"];
+
+const PAGE =
+  "mx-auto w-full max-w-[1400px] px-11 pt-9 pb-16 max-sm:px-4 max-sm:pt-5";
+const GRID = "grid grid-cols-12 gap-4 max-sm:gap-3";
+const CARD = "min-w-0 rounded-surface bg-card p-surface";
+const WIDE = cn(CARD, "col-span-12 @5xl:col-span-8");
+const SIDE = cn(CARD, "col-span-12 @5xl:col-span-4");
 
 /**
- * Platform's Home (B-574, drawing "Mix2" in `plans/B-573-platform-canvas/`): what needs Fusion's team as one action
- * list, the week across Fusion, Fusion itself, every company in one table, what happened and what's due around today.
+ * Platform's Home (B-877, `plans/B-877-platform-home.html`): one card per company that needs Fusion's team, the week,
+ * Fusion's own services, every company, and what's due and what happened.
  */
 export function HomePage() {
   const companies = useCompanies();
@@ -70,104 +82,82 @@ export function HomePage() {
 /** Home while it loads; also what the route shows while Platform access is checked, so nothing jumps. */
 export function HomeSkeleton() {
   return (
-    <div aria-busy className="grid gap-7 px-11 pt-9 pb-16 max-sm:grid-cols-1 max-sm:gap-5 max-sm:px-4 max-sm:pt-5">
-      <section className="grid gap-6 rounded-surface bg-card p-surface">
-        <div className="flex items-center gap-6 ps-2 max-sm:gap-4 max-sm:ps-0">
-          <Skeleton className="size-[88px] shrink-0 rounded-full" />
-          <div className="grid gap-2">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-10 w-72" />
-            <div className="flex gap-2">
-              <Skeleton className="h-8 w-32 rounded-full" />
-              <Skeleton className="h-8 w-28 rounded-full" />
-            </div>
-          </div>
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(290px,1fr))] gap-4">
-          {[0, 1, 2].map((need) => (
-            <div key={need} className="flex h-52 flex-col gap-3 rounded-surface bg-inlay p-[22px] [&_[data-slot=skeleton]]:bg-foreground/10">
-              <div className="mb-2 flex items-center gap-3">
+    <div aria-busy className={PAGE}>
+      <div className="@container">
+        <div className={GRID}>
+          <Skeleton className="col-span-12 mb-2 h-9 w-56" />
+          {[0, 1, 2, 3].map((need) => (
+            <div
+              key={need}
+              className="col-span-12 grid gap-4 rounded-surface bg-card p-5 @2xl:col-span-6 @5xl:col-span-3"
+            >
+              <div className="flex items-center gap-3">
                 <Skeleton className="size-9 rounded-control" />
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="ms-auto h-5 w-14 rounded-full" />
+                <Skeleton className="h-4 w-28" />
               </div>
-              <Skeleton className="h-4 w-36" />
-              <Skeleton className="h-3.5 w-4/5" />
-              <Skeleton className="mt-auto h-9 w-36 rounded-control" />
+              <Skeleton className="h-6 w-36" />
+              <Skeleton className="h-control w-28 rounded-control" />
             </div>
           ))}
-        </div>
-      </section>
-      <div className="flex gap-4">
-        <div className="flex h-[342px] min-w-0 flex-1 flex-col gap-4 rounded-surface bg-card p-surface">
-          <Skeleton className="h-5 w-32" />
-          <div className="flex min-h-0 flex-1 gap-10">
-            <div className="grid w-52 content-start gap-3">
-              <Skeleton className="h-12 w-14" />
-              <Skeleton className="h-3.5 w-44" />
-              <Skeleton className="h-3.5 w-32" />
+          <div className={WIDE}>
+            <Skeleton className="h-5 w-40" />
+            <div className="mt-3 flex items-center gap-9 max-sm:flex-col">
+              <Skeleton className="size-47 shrink-0 rounded-full" />
+              <div className="flex h-53 w-full flex-1 items-end gap-2">
+                {[38, 46, 56, 64, 72, 74, 80, 74, 78, 82, 84, 70].map(
+                  (height, week) => (
+                    <Skeleton
+                      key={week}
+                      className="flex-1 rounded-detail"
+                      style={{ height: `${height}%` }}
+                    />
+                  )
+                )}
+              </div>
             </div>
-            <div className="flex flex-1 items-end gap-1.5">
-              {[38, 46, 56, 64, 72, 74, 80, 74, 74, 40, 14, 8].map((height, week) => (
-                <Skeleton key={week} className="flex-1 rounded-b-none" style={{ height: `${height}%` }} />
-              ))}
-            </div>
+          </div>
+          <div className={cn(SIDE, "flex flex-col gap-5")}>
+            <Skeleton className="h-5 w-36" />
+            <ServiceTilesSkeleton />
+          </div>
+          <div className={WIDE}>
+            <Skeleton className="mb-4 h-5 w-28" />
+            <RowsSkeleton rows={8} />
+          </div>
+          <div className={SIDE}>
+            <Skeleton className="mb-4 h-5 w-24" />
+            <RowsSkeleton rows={5} />
           </div>
         </div>
-        <div className="flex w-[300px] flex-col gap-5 rounded-surface bg-card p-surface">
-          <Skeleton className="h-5 w-28" />
-          <div className="flex items-center gap-3.5"><Skeleton className="size-11 rounded-full" /><Skeleton className="h-4 w-36" /></div>
-          <div className="grid divide-y divide-border rounded-control bg-inlay px-4 [&_[data-slot=skeleton]]:bg-foreground/10">
-            {[0, 1, 2].map((line) => (
-              <div key={line} className="flex h-11 items-center justify-between"><Skeleton className="h-3.5 w-20" /><Skeleton className="h-3.5 w-14" /></div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="rounded-surface bg-card px-surface py-3">
-        {[0, 1, 2, 3, 4, 5].map((row) => (
-          <div key={row} className="flex h-16 items-center gap-3.5 border-t border-border first:border-t-0">
-            <Skeleton className="size-9 rounded-control" />
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="ms-auto h-4 w-28" />
-            <Skeleton className="h-4 w-20" />
-          </div>
-        ))}
       </div>
     </div>
   );
 }
 
+function RowsSkeleton({ rows }: { rows: number }) {
+  return (
+    <div className="grid">
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="flex h-13 items-center gap-3">
+          <Skeleton className="size-6 rounded-detail" />
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="ms-auto h-4 w-14" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const firstWord = (value: string) => value.trim().split(/\s+/)[0] ?? value;
-const lastOf = (company: CompanySummary) =>
-  company.weeks[company.weeks.length - 1]?.signedIn ?? 0;
-const beforeOf = (company: CompanySummary) =>
-  company.weeks[company.weeks.length - 2]?.signedIn ?? 0;
+const lastOf = (company: CompanySummary) => company.weeks.at(-1)?.signedIn ?? 0;
 
 function Home({ companies }: { companies: CompanySummary[] }) {
   const t = useTranslations("home");
-  const fmt = useFormat();
   const [now] = useState(() => new Date());
-  const [expanded, setExpanded] = useState<Expanded | null>(null);
-
-  const shown = counted(companies);
-  const groups = groupCompanies(companies);
-  const needs = groups.find((group) => group.key === "needs")?.companies ?? [];
-  const sums = totals(shown);
-  const thisWeek = sums[sums.length - 1]?.signedIn ?? 0;
-  const lastWeek = sums[sums.length - 2]?.signedIn ?? 0;
-  const people = shown.reduce((sum, company) => sum + (company.people ?? 0), 0);
-
-  const toggle = (next: Expanded) =>
-    setExpanded((current) =>
-      current?.tenantId === next.tenantId && current.kind === next.kind
-        ? null
-        : next
-    );
 
   if (companies.length === 0)
     return (
-      <div className="px-11 pt-9 pb-16 max-sm:px-4 max-sm:pt-5">
+      <div className={PAGE}>
         <EmptyPage
           headingLevel={1}
           title={t("empty.title")}
@@ -181,280 +171,179 @@ function Home({ companies }: { companies: CompanySummary[] }) {
       </div>
     );
 
+  const needs =
+    groupCompanies(companies).find((group) => group.key === "needs")
+      ?.companies ?? [];
+  const hour = now.getHours();
+  const greeting = t(
+    `greeting.${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}`
+  );
+
   return (
-    <div className="grid content-start gap-7 px-11 pt-9 pb-16 max-sm:grid-cols-1 max-sm:gap-5 max-sm:px-4 max-sm:pt-5">
-      <section className="grid gap-6 rounded-surface bg-card p-surface">
-      <header className="flex items-center gap-8">
-        <div className="flex min-w-0 items-center gap-6 ps-2 max-sm:gap-4 max-sm:ps-0">
-          <WeekRing share={people > 0 ? thisWeek / people : 0} />
-          <div className="grid min-w-0 gap-1">
-            <span className="type-body-secondary text-muted-foreground">
-              {fmt.parts(now, { weekday: "long", day: "numeric", month: "long" })}
-            </span>
-            <h1 className="type-display">
-              {t(
-                `greeting.${now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening"}`
-              )}
-            </h1>
-            <span className="mt-2 flex flex-wrap items-center gap-2">
-              {needs.length > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-subtle px-3 py-1 type-control-strong text-warning">
-                  <AlertTriangle aria-hidden="true" className="size-4" />
-                  {t("head.needs", { count: needs.length })}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 type-control-strong text-success">
-                  <CircleCheck aria-hidden="true" className="size-4" />
-                  {t("title.calm")}
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-inlay px-3 py-1 type-control text-muted-foreground">
-                <Users aria-hidden="true" className="size-4" />
-                {t("head.week", {
-                  count: fmt.number(thisWeek),
-                  people: fmt.number(people),
-                })}
-              </span>
-            </span>
+    <div className={PAGE}>
+      <TooltipProvider delayDuration={200}>
+        <div className="@container">
+          <div className={GRID}>
+            <header className="col-span-12 mb-2">
+              <h1 className="type-display">
+                {needs.length > 0 ? greeting : t("calm", { greeting })}
+              </h1>
+            </header>
+            <Needs companies={needs} now={now} />
+            <Week companies={counted(companies)} />
+            <FusionItself now={now} />
+            <Companies companies={companies} now={now} />
+            <Rail
+              companies={companies.filter((company) => !company.sandbox)}
+              now={now}
+            />
           </div>
         </div>
-      </header>
-
-      {needs.length > 0 ? (
-        <div aria-label={t("title.needs")} className="grid gap-4">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(290px,1fr))] gap-4">
-            {needs.map((company) => (
-              <NeedCard
-                key={company.tenantId}
-                company={company}
-                now={now}
-                onExpand={toggle}
-              />
-            ))}
-          </div>
-          {needs.map((company) =>
-            expanded?.tenantId === company.tenantId ? (
-              <div key={company.tenantId} className="rounded-surface bg-inlay py-2">
-                <ExpandedRow
-                  company={company}
-                  expanded={expanded}
-                  onClose={() => setExpanded(null)}
-                />
-              </div>
-            ) : null
-          )}
-        </div>
-      ) : null}
-      </section>
-
-      <section className="flex flex-wrap items-stretch gap-4">
-        <AcrossFusion
-          companies={shown}
-          sums={sums}
-          people={people}
-          thisWeek={thisWeek}
-          lastWeek={lastWeek}
-        />
-        <FusionItself companies={shown} />
-      </section>
-
-      <CompaniesTable
-        companies={companies}
-        now={now}
-        expanded={expanded}
-        onExpand={toggle}
-        onClose={() => setExpanded(null)}
-      />
-
-      <section className="flex flex-wrap items-stretch gap-4">
-        <ModulesPanel companies={shown} />
-        <AroundPanel companies={companies.filter((c) => !c.sandbox)} now={now} />
-      </section>
+      </TooltipProvider>
     </div>
   );
 }
 
 // ── Needs you ─────────────────────────────────────────
 
-/** This week's sign-ins as a share of everyone, drawn as a ring. */
-function WeekRing({ share }: { share: number }) {
-  const t = useTranslations("home.head");
-  const r = 54;
-  const c = 2 * Math.PI * r;
+const NEED_SPAN: Record<number, string> = {
+  1: "",
+  2: "@2xl:col-span-6",
+  3: "@2xl:col-span-6 @5xl:col-span-4",
+};
+
+function Needs({ companies, now }: { companies: CompanySummary[]; now: Date }) {
+  const [inviting, setInviting] = useState<string | null>(null);
+  const invited = companies.find((company) => company.tenantId === inviting);
   return (
-    <div className="relative grid size-[104px] shrink-0 place-items-center">
-      <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
-        <circle cx="60" cy="60" r={r} fill="none" strokeWidth="8" className="stroke-primary-tint" />
-        <circle
-          cx="60"
-          cy="60"
-          r={r}
-          fill="none"
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={`${c * share} ${c}`}
-          className="stroke-primary"
+    <>
+      {companies.map((company, index) => (
+        <NeedCard
+          key={company.tenantId}
+          company={company}
+          now={now}
+          first={index === 0}
+          className={
+            NEED_SPAN[companies.length] ?? "@2xl:col-span-6 @5xl:col-span-3"
+          }
+          onInvite={() =>
+            setInviting((current) =>
+              current === company.tenantId ? null : company.tenantId
+            )
+          }
         />
-      </svg>
-      <span className="grid justify-items-center">
-        <b className="type-panel-title tabular-nums">{Math.round(share * 100)}%</b>
-        <span className="type-meta text-muted-foreground">{t("ring")}</span>
-      </span>
-    </div>
+      ))}
+      {invited ? (
+        <div className="col-span-12 flex items-center gap-4 rounded-surface bg-card p-5 max-sm:items-start">
+          <CompanyTile company={invited} />
+          <RecoverForm
+            key={invited.tenantId}
+            company={invited}
+            onClose={() => setInviting(null)}
+            className="flex min-w-0 flex-1 flex-wrap items-end gap-x-5 gap-y-3"
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
 
-/** How long a company has needed the team, in days; null when it is blocked (no administrator). */
-function needAge(company: CompanySummary, now: Date): number | null {
-  if (markOf(company)?.kind === "NoAdministrator") return null;
-  return daysSince(
-    company.invitation
-      ? (company.marks[0]?.since ?? company.openedAt)
-      : (company.activatedAt ?? company.openedAt),
-    now
-  );
-}
-
-/** One thing Fusion's team has to do, as a card: the company, what's wrong and why it matters, the action. */
+/** One company that needs the team: what's wrong in a few words, since when, and the one thing to do. */
 function NeedCard({
   company,
   now,
-  onExpand,
+  first,
+  className,
+  onInvite,
 }: {
   company: CompanySummary;
   now: Date;
-  onExpand: (next: Expanded) => void;
+  first: boolean;
+  className?: string;
+  onInvite: () => void;
 }) {
   const t = useTranslations("home");
-  const when = useWhen();
-  const fmt = useFormat();
   const mark = markOf(company);
-  const kind = mark?.kind === "Paused" ? null : (mark?.kind ?? null);
-  const bad = mark?.tone === "bad";
-  const invitation = company.invitation;
-  const admin = company.administrators[0];
-  const invitee = firstWord(invitation?.name ?? "");
-
-  const days = needAge(company, now);
-  const age =
-    days === null ? t("need.blockedChip") : t("row.days", { count: days });
-
-  const why = (() => {
-    const expires = invitation ? when(invitation.expiresAt, now) : "";
-    if (
-      invitation?.lastDeliveryOutcome === "Failed" &&
-      kind === "WaitingOnAdministrator"
-    )
-      return t("need.why.InvitationNotDelivered", { name: invitee, when: expires });
-    switch (kind) {
-      case "NoAdministrator":
-        return t("need.why.NoAdministrator", { count: lastOf(company) });
-      case "InvitationNotDelivered":
-        return t("need.why.InvitationNotDelivered", { name: invitee, when: expires });
-      case "InvitationExpired":
-        return t("need.why.InvitationExpired", { name: invitee, when: expires });
-      case "InvitationRevoked":
-        return t("need.why.InvitationRevoked", { name: invitee });
-      case "WaitingOnAdministrator":
-        return t("need.why.WaitingOnAdministrator", { name: invitee, when: expires });
-      case "NothingBroughtIn":
-        return t("need.why.NothingBroughtIn", {
-          name: firstWord(admin?.name ?? ""),
-          when: company.activatedAt ? fmt.date(company.activatedAt) : "",
-        });
-      default:
-        return "";
-    }
-  })();
-
+  const kind = mark && mark.kind !== "Paused" ? mark.kind : null;
+  const since = company.marks.find((entry) => entry.kind === kind)?.since;
+  const days = since ? daysSince(since, now) : 0;
   return (
-    <article className="flex flex-col gap-4 rounded-surface bg-inlay p-[22px]">
-      <div className="flex items-center gap-3">
+    <article
+      className={cn(
+        "col-span-12 grid min-w-0 content-between gap-4 rounded-surface bg-card p-5",
+        className
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-3">
         <CompanyTile company={company} />
         <Link
           href={companyHref(company.tenantId)}
-          className="min-w-0 truncate font-semibold hover:underline"
+          className="min-w-0 flex-1 truncate type-body hover:underline"
         >
           {company.name}
         </Link>
+      </div>
+      <h2 className="type-section-title">{kind ? t(`need.${kind}`) : ""}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <NeedAction company={company} first={first} onInvite={onInvite} />
         <span
           className={cn(
-            "ms-auto rounded-full px-2.5 py-0.5 type-meta-strong whitespace-nowrap",
-            bad
-              ? "bg-destructive/10 text-destructive"
-              : "bg-warning-subtle text-warning"
+            "ms-auto type-control-strong whitespace-nowrap",
+            kind === "NoAdministrator" && "text-destructive"
           )}
         >
-          {age}
+          {days === 0
+            ? t("today")
+            : kind === "SignInsFalling"
+              ? t("row.weeks", { count: Math.max(1, Math.floor(days / 7)) })
+              : t("row.days", { count: days })}
         </span>
-      </div>
-      <div className="grid gap-1.5">
-        <h3 className="type-panel-title">{kind ? t(`sub.${kind}`) : ""}</h3>
-        <p className="type-body text-muted-foreground">{why}</p>
-      </div>
-      <div className="mt-auto">
-        <NeedAction company={company} onExpand={onExpand} />
       </div>
     </article>
   );
 }
 
-/** The one thing Platform can do about what's wrong; each says what happens (memory actions-say-what-happens). */
+/** The one thing Platform can do about it. */
 function NeedAction({
   company,
-  onExpand,
-  size = "default",
+  first,
+  onInvite,
 }: {
   company: CompanySummary;
-  onExpand: (next: Expanded) => void;
-  size?: "default" | "sm";
+  first: boolean;
+  onInvite: () => void;
 }) {
   const t = useTranslations("home.row");
   const [resent, setResent] = useState(false);
   const resend = useInvitationRecovery("resend");
   const reissue = useInvitationRecovery("reissue");
-  const mark = markOf(company);
+  const variant = first ? "default" : "outline";
   const invitation = company.invitation;
-  const admin = company.administrators[0];
 
-  if (company.standing === "Paused")
+  if (markOf(company)?.kind === "NoAdministrator")
     return (
       <Button
-        size={size}
-        variant="outline"
-        onClick={() => onExpand({ tenantId: company.tenantId, kind: "resume" })}
+        variant={variant}
+        onClick={onInvite}
       >
-        <RotateCcw data-icon="inline-start" />
-        {t("resume")}
-      </Button>
-    );
-
-  if (mark?.kind === "NoAdministrator")
-    return (
-      <Button
-        size={size}
-        onClick={() => onExpand({ tenantId: company.tenantId, kind: "recover" })}
-      >
-        <RotateCcw data-icon="inline-start" />
-        {t("recover")}
+        <UserPlus data-icon="inline-start" />
+        {t("invite")}
       </Button>
     );
 
   if (invitation) {
     if (resent)
       return (
-        <span className="type-control-strong text-success">{t("resent")}</span>
+        <span className="flex h-control items-center type-control-strong text-success">
+          {t("resent")}
+        </span>
       );
-    const action = invitation.allowedActions.includes("resend")
-      ? resend
-      : invitation.allowedActions.includes("reissue")
-        ? reissue
-        : null;
-    if (!action) return null;
-    const fresh = action === reissue;
+    const fresh = !invitation.allowedActions.includes("resend");
+    if (fresh && !invitation.allowedActions.includes("reissue")) return null;
+    const action = fresh ? reissue : resend;
     return (
       <AsyncButton
-        size={size}
+        variant={variant}
         pending={action.isLoading}
         onClick={async () => {
           try {
@@ -474,250 +363,230 @@ function NeedAction({
         }}
       >
         <RefreshCw data-icon="inline-start" />
-        {fresh
-          ? t("reissue")
-          : t("resendTo", { name: firstWord(invitation.name) })}
+        {t(fresh ? "reissue" : "resend")}
       </AsyncButton>
     );
   }
 
-  if (mark?.kind === "NothingBroughtIn" && admin)
-    return (
-      <Button
-        size={size}
-        onClick={() => {
-          void navigator.clipboard
-            ?.writeText(admin.email)
-            .catch(() => undefined);
-          toast.success(t("emailCopied", { name: admin.name }));
-        }}
-      >
-        <Copy data-icon="inline-start" />
-        {t("copyEmail", { name: firstWord(admin.name) })}
-      </Button>
-    );
-
-  return null;
+  const admin = company.administrators.find((entry) => entry.canSignIn);
+  if (!admin) return null;
+  return (
+    <Button asChild variant={variant}>
+      <a href={`mailto:${admin.email}`}>
+        <Mail data-icon="inline-start" />
+        {t("write", { name: firstWord(admin.name) })}
+      </a>
+    </Button>
+  );
 }
 
-// ── Across Fusion and Fusion itself ───────────────────
+// ── The week ──────────────────────────────────────────
 
-function AcrossFusion({
-  companies,
-  sums,
-  people,
-  thisWeek,
-  lastWeek,
-}: {
-  companies: CompanySummary[];
-  sums: { weekStart: string; signedIn: number }[];
-  people: number;
-  thisWeek: number;
-  lastWeek: number;
-}) {
-  const t = useTranslations("home.across");
+/** Everyone who signed in this week, as a share of the people at open companies, beside the last twelve weeks. */
+function Week({ companies }: { companies: CompanySummary[] }) {
+  const t = useTranslations("home.week");
   const fmt = useFormat();
-  const max = Math.max(1, ...sums.map((week) => week.signedIn));
-  const diff = thisWeek - lastWeek;
-  const movers = companies
-    .map((company) => ({ company, change: lastOf(company) - beforeOf(company) }))
-    .filter((entry) => (diff < 0 ? entry.change < 0 : entry.change > 0))
-    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-    .slice(0, 2);
+  const weeks = totals(companies);
+  const signedIn = weeks.at(-1)?.signedIn ?? 0;
+  const people = companies
+    .filter((company) => company.standing === "Active")
+    .reduce((sum, company) => sum + (company.people ?? 0), 0);
+  const share = people > 0 ? Math.min(1, signedIn / people) : 0;
+  const max = Math.max(1, ...weeks.map((week) => week.signedIn));
+  const round = 2 * Math.PI * 88;
+  const month = (value: string) => fmt.parts(value, { month: "short" });
 
   return (
-    <div className="flex min-w-0 flex-[999_1_560px] flex-wrap gap-x-10 gap-y-6 rounded-surface bg-card p-surface">
-      <div className="flex flex-[1_1_220px] flex-col gap-5">
-        <h2 className="type-section-title">{t("title")}</h2>
-        <div className="grid gap-1">
-          <span className="type-metric-lg tabular-nums">
-            {fmt.number(thisWeek)}
-          </span>
-          <span className="type-body text-muted-foreground">
-            {t("of", { people: fmt.number(people) })}
-          </span>
-          {diff !== 0 ? (
-            <span
-              className={cn(
-                "mt-1 type-control-strong",
-                diff < 0 ? "text-destructive" : "text-success"
-              )}
-            >
-              {diff < 0 ? "↓" : "↑"}{" "}
-              {t(diff < 0 ? "fewer" : "more", { count: Math.abs(diff) })}
+    <section className={cn(WIDE, "flex flex-col gap-3")}>
+      <h2 className="type-section-title">{t("title")}</h2>
+      <div className="flex flex-1 items-center gap-9 max-sm:flex-col max-sm:gap-4">
+        <div className="relative grid size-47 shrink-0 place-items-center text-center">
+          <svg
+            viewBox="0 0 200 200"
+            aria-hidden="true"
+            className="absolute inset-0 -rotate-90 fill-none"
+          >
+            <circle
+              cx="100"
+              cy="100"
+              r="88"
+              strokeWidth="9"
+              className="stroke-secondary"
+            />
+            {share > 0 ? (
+              <circle
+                cx="100"
+                cy="100"
+                r="88"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeDasharray={`${round * share} ${round}`}
+                className="stroke-primary"
+              />
+            ) : null}
+          </svg>
+          <span className="grid gap-1">
+            <b className="type-moment font-medium tabular-nums">
+              {fmt.number(signedIn)}
+            </b>
+            <span className="type-body">
+              {t("of", { count: people, people: fmt.number(people) })}
             </span>
-          ) : null}
+          </span>
         </div>
-        {movers.length > 0 ? (
-          <div className="mt-auto grid gap-2.5">
-            <span className="type-meta text-muted-foreground">
-              {t(diff < 0 ? "dropFrom" : "riseFrom")}
-            </span>
-            <ul className="grid gap-2">
-              {movers.map((entry) => (
-                <li key={entry.company.tenantId}>
-                  <Link
-                    href={companyHref(entry.company.tenantId)}
-                    className="flex items-center gap-2.5 type-body hover:underline"
-                  >
-                    <CompanyTile company={entry.company} size="xs" />
-                    <span className="min-w-0 truncate">{entry.company.name}</span>
-                    <span
-                      className={cn(
-                        "ms-auto type-control-strong tabular-nums",
-                        entry.change < 0 ? "text-destructive" : "text-success"
-                      )}
-                    >
-                      {entry.change > 0 ? "+" : "−"}
-                      {fmt.number(Math.abs(entry.change))}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
-      <figure
-        className="m-0 flex min-w-0 flex-[999_1_380px] flex-col justify-end gap-3"
-        role="img"
-        aria-label={t("chartLabel", { weeks: sums.length, now: thisWeek })}
-      >
-        <div className="flex h-[200px] items-end gap-[clamp(4px,1.2%,12px)]">
-          {sums.map((week, index) => {
-            const last = index === sums.length - 1;
+        <div
+          role="img"
+          aria-label={t("chart", { weeks: weeks.length, now: signedIn })}
+          className="flex h-53 min-w-0 flex-1 gap-2 max-sm:w-full max-sm:flex-none max-sm:gap-1"
+        >
+          {weeks.map((week, index) => {
+            const now = index === weeks.length - 1;
+            const before = weeks[index - 1];
+            const label = now
+              ? t("now")
+              : before &&
+                  index < weeks.length - 2 &&
+                  month(before.weekStart) !== month(week.weekStart)
+                ? month(week.weekStart)
+                : null;
             return (
               <div
                 key={week.weekStart}
-                className="group relative flex h-full flex-1 flex-col justify-end"
+                className="group flex min-w-0 flex-1 flex-col items-center"
               >
-                <span
-                  className={cn(
-                    "pb-1.5 text-center type-meta-strong tabular-nums",
-                    last
-                      ? "text-foreground"
-                      : "text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-                  )}
-                >
-                  {fmt.number(week.signedIn)}
+                <div className="flex w-full min-h-0 flex-1 flex-col justify-end">
+                  <span
+                    className={cn(
+                      "pb-1.5 text-center type-control-strong tabular-nums",
+                      !now && "opacity-0 group-hover:opacity-100"
+                    )}
+                  >
+                    {fmt.number(week.signedIn)}
+                  </span>
+                  <span
+                    className={cn(
+                      "min-h-0.5 rounded-detail transition-colors",
+                      now
+                        ? "bg-primary"
+                        : "bg-primary-tint group-hover:bg-primary/60 dark:bg-primary/30 dark:group-hover:bg-primary/60"
+                    )}
+                    style={{ height: `${(week.signedIn / max) * 86}%` }}
+                  />
+                </div>
+                <span className="h-6 pt-1.5 type-control whitespace-nowrap">
+                  {label}
                 </span>
-                <div
-                  className={cn(
-                    "rounded-t-control rounded-b-detail transition-colors",
-                    last
-                      ? "bg-primary"
-                      : "bg-primary-tint group-hover:bg-primary/45"
-                  )}
-                  style={{ height: `${Math.max((week.signedIn / max) * 80, 1.5)}%` }}
-                />
               </div>
             );
           })}
         </div>
-        <div className="flex gap-[clamp(4px,1.2%,12px)] type-meta text-muted-foreground">
-          {sums.map((week, index) => {
-            const last = index === sums.length - 1;
-            const shown = last || (index % 4 === 0 && index < sums.length - 2);
-            return (
-              <span
-                key={week.weekStart}
-                className={cn(
-                  "flex-1 text-center whitespace-nowrap",
-                  last && "text-foreground"
-                )}
-              >
-                {shown ? (last ? t("thisWeek") : fmt.date(week.weekStart)) : null}
-              </span>
-            );
-          })}
-        </div>
-      </figure>
-    </div>
+      </div>
+    </section>
   );
 }
 
-/** What Fusion can say about itself from what it just read: sign-in answered, Core HR answered, invitations delivered. */
-function FusionItself({ companies }: { companies: CompanySummary[] }) {
+// ── Fusion itself ─────────────────────────────────────
+
+const SERVICE_ICONS: Record<FusionServiceName, typeof Sparkles> = {
+  SignIn: LogIn,
+  CoreHR: FUSION_MODULE_ICONS.core!,
+  Performance: FUSION_MODULE_ICONS.performance!,
+  Learning: FUSION_MODULE_ICONS.learning!,
+  Assistant: Sparkles,
+};
+
+/** Each of Fusion's services, asked a moment ago, and the last email it sent. */
+function FusionItself({ now }: { now: Date }) {
   const t = useTranslations("home.itself");
-  const coreHrDown = companies.some(
-    (company) => company.activatedAt && company.people === null
-  );
-  const undelivered = companies.filter(
-    (company) =>
-      company.invitation?.lastDeliveryOutcome === "Failed" ||
-      company.marks.some((mark) => mark.kind === "InvitationNotDelivered")
-  ).length;
-  const lines = [
-    { name: t("signIn"), Icon: LogIn, ok: true, note: t("running") },
-    {
-      name: t("coreHr"),
-      Icon: Users,
-      ok: !coreHrDown,
-      note: coreHrDown ? t("unreachable") : t("running"),
-    },
-    {
-      name: t("email"),
-      Icon: Mail,
-      ok: undelivered === 0,
-      note:
-        undelivered === 0
-          ? t("delivered")
-          : t("notDelivered", { count: undelivered }),
-    },
-  ];
-  const troubled = lines.filter((line) => !line.ok).length;
+  const when = useDay();
+  const health = useFusionHealth();
+  const email = health.data?.lastEmail ?? null;
+  const tiles = health.data
+    ? [
+        ...health.data.services.map((service) => ({
+          key: service.name as string,
+          name: t(`services.${service.name}`),
+          Icon: SERVICE_ICONS[service.name],
+          trouble: service.running ? null : t("down"),
+          detail: service.running
+            ? t("answered", { count: service.milliseconds })
+            : t("noAnswer"),
+        })),
+        {
+          key: "Email",
+          name: t("services.Email"),
+          Icon: Mail,
+          trouble: email && !email.sent ? t("failed") : null,
+          detail: email
+            ? t(email.sent ? "emailSent" : "emailFailed", {
+                when: when(email.at, now),
+              })
+            : t("noEmail"),
+        },
+      ]
+    : [];
+  const troubled = tiles.filter((tile) => tile.trouble).length;
+
   return (
-    <div className="flex flex-[1_1_300px] flex-col gap-6 rounded-surface bg-card p-surface">
-      <h2 className="type-section-title">{t("title")}</h2>
-      <div className="flex items-center gap-4">
-        <span
-          className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-full",
-            troubled ? "bg-warning-subtle text-warning" : "bg-success-subtle text-success"
-          )}
-        >
-          {troubled ? (
-            <AlertTriangle className="size-6" />
-          ) : (
-            <CircleCheck className="size-6" />
-          )}
-        </span>
-        <span className="type-panel-title">
-          {troubled ? t("troubled", { count: troubled }) : t("allRunning")}
-        </span>
-      </div>
-      <ul className="grid divide-y divide-border rounded-control bg-inlay px-4">
-        {lines.map((line) => (
-          <li
-            key={line.name}
-            className="flex items-center gap-3 py-3 type-body whitespace-nowrap"
-          >
-            <line.Icon
-              aria-hidden="true"
-              className={cn(
-                "size-[18px] shrink-0",
-                line.ok ? "text-muted-foreground" : "text-warning"
-              )}
-            />
-            <span>{line.name}</span>
-            <span
-              className={cn(
-                "ms-auto type-body-secondary",
-                line.ok ? "text-success" : "text-warning"
-              )}
+    <section className={cn(SIDE, "flex flex-col gap-5")}>
+      <h2 className="type-section-title">
+        {troubled > 0 ? t("troubled", { count: troubled }) : t("title")}
+      </h2>
+      {health.error && !health.data ? (
+        <PageFailure
+          size="card"
+          error={health.error}
+          onRetry={() => void health.refetch()}
+        />
+      ) : !health.data ? (
+        <ServiceTilesSkeleton />
+      ) : (
+        <ul className="grid flex-1 grid-cols-6 gap-2">
+          {tiles.map((tile, index) => (
+            <li
+              key={tile.key}
+              // Five tiles fill their two rows too: three, then two wider.
+              className={
+                tiles.length === 5 && index > 2 ? "col-span-3" : "col-span-2"
+              }
             >
-              {line.note}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <Link
-        href="/activity"
-        className="mt-auto flex items-center gap-1.5 type-control-strong hover:underline"
-      >
-        {t("activity")}
-        <ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
-      </Link>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    tabIndex={0}
+                    className="relative grid h-full min-h-20 content-center justify-items-center gap-2 rounded-control bg-inlay px-1 py-3 text-center type-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <tile.Icon aria-hidden="true" className="size-5.5" />
+                    {tile.name}
+                    {tile.trouble ? (
+                      <b className="absolute -top-2 -inset-e-1 rounded-control-sm border border-warning bg-card px-1.5 type-meta-strong text-warning">
+                        {tile.trouble}
+                      </b>
+                    ) : null}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{tile.detail}</TooltipContent>
+              </Tooltip>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ServiceTilesSkeleton() {
+  return (
+    <div className="grid flex-1 grid-cols-6 gap-2">
+      {[0, 1, 2, 3, 4].map((tile) => (
+        <Skeleton
+          key={tile}
+          className={cn(
+            "h-full min-h-20 rounded-control",
+            tile > 2 ? "col-span-3" : "col-span-2"
+          )}
+        />
+      ))}
     </div>
   );
 }
@@ -730,145 +599,97 @@ function tabOf(company: CompanySummary): Tab | null {
   return company.marks.length > 0 ? "needs" : "running";
 }
 
-function CompaniesTable({
+function Companies({
   companies,
   now,
-  expanded,
-  onExpand,
-  onClose,
 }: {
   companies: CompanySummary[];
   now: Date;
-  expanded: Expanded | null;
-  onExpand: (next: Expanded) => void;
-  onClose: () => void;
 }) {
   const t = useTranslations("home.table");
   const [tab, setTab] = useState<Tab>("all");
-  const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
-  const q = query.trim().toLocaleLowerCase();
+  const [resuming, setResuming] = useState<string | null>(null);
+  const listed = companies.filter((company) => tabOf(company) !== null);
   const hidden = companies.filter((company) => tabOf(company) === null);
   const sandboxes = hidden.filter((company) => company.sandbox).length;
-  const archived = hidden.length - sandboxes;
-  const count = (key: Tab) =>
-    companies.filter((company) =>
-      key === "all" ? tabOf(company) !== null : tabOf(company) === key
-    ).length;
-  const rows = groupCompanies(companies)
-    .flatMap((group) => group.companies)
-    .filter((company) => {
-      const key = tabOf(company);
-      if (key === null) return showHidden && tab === "all";
-      return tab === "all" || key === tab;
-    })
-    .filter((company) => !q || company.name.toLocaleLowerCase().includes(q));
+  const inTab = (key: Tab) =>
+    key === "all" ? listed : listed.filter((company) => tabOf(company) === key);
+  const byUse = (a: CompanySummary, b: CompanySummary) =>
+    lastOf(b) - lastOf(a) ||
+    (b.people ?? 0) - (a.people ?? 0) ||
+    a.name.localeCompare(b.name);
+  const rows = [
+    ...inTab(tab).sort(byUse),
+    ...(showHidden && tab === "all" ? hidden : []),
+  ];
+  // A module no company has says nothing about any of them.
+  const modules = MODULES.filter((entry) =>
+    listed.some((company) => company.modules.includes(entry.module))
+  );
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-surface bg-card">
-      <div className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border px-6 py-3 max-sm:px-4">
-        <h2 className="type-section-title me-2">{t("title")}</h2>
+    <section className={cn(WIDE, "flex flex-col gap-3 pb-3")}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="type-section-title">{t("title")}</h2>
         <Segmented<Tab>
-          size="md"
           label={t("show")}
           value={tab}
           onChange={setTab}
-          options={(["all", "needs", "running", "paused"] as const).map(
-            (key) => ({
-              value: key,
-              label: (
-                <>
-                  {t(`tabs.${key}`)}
-                  <span className="tabular-nums text-muted-foreground">
-                    {count(key)}
-                  </span>
-                </>
-              ),
-            })
-          )}
+          options={TABS.map((key) => ({
+            value: key,
+            label: (
+              <>
+                {t(`tabs.${key}`)}
+                <span className="tabular-nums">{inTab(key).length}</span>
+              </>
+            ),
+          }))}
         />
-        <label className="ms-auto inline-flex h-9 w-60 max-sm:w-full items-center gap-2 rounded-control bg-inlay px-2.5 text-muted-foreground">
-          <Search className="size-[15px]" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("find")}
-            aria-label={t("find")}
-            className="w-full border-0 bg-transparent type-control text-foreground outline-none"
-          />
-        </label>
       </div>
-      <TooltipProvider delayDuration={200}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] border-collapse type-body max-sm:block max-sm:[&>tbody]:block max-sm:[&>thead]:hidden max-sm:min-w-0 max-sm:[&_:is(th,td):nth-child(n+3)]:hidden">
-          <thead>
-            <tr className="text-start type-meta whitespace-nowrap text-muted-foreground">
-              <th className="px-3 pt-3.5 pb-2.5 ps-6 text-start font-normal max-sm:ps-4">
-                {t("company")}
-              </th>
-              <th className="px-3 pt-3.5 pb-2.5 text-start font-normal">
-                {t("stage")}
-              </th>
-              <th className="px-3 pt-3.5 pb-2.5 text-end font-normal">
-                {t("signedIn")}
-              </th>
-              <th className="px-3 pt-3.5 pb-2.5 text-start font-normal">
-                {t("weeks")}
-              </th>
-              <th className="px-3 pt-3.5 pb-2.5 text-start font-normal">
-                {t("modules")}
-              </th>
-              <th className="px-3 pt-3.5 pb-2.5 text-start font-normal">
-                {t("administrators")}
-              </th>
-              <th className="px-3 pt-3.5 pb-2.5 pe-6" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((company) => (
-              <Fragment key={company.tenantId}>
-                <CompanyRow company={company} now={now} onExpand={onExpand} />
-                {expanded?.tenantId === company.tenantId ? (
-                  <tr>
-                    <td colSpan={7}>
-                      <ExpandedRow
-                        company={company}
-                        expanded={expanded}
-                        onClose={onClose}
-                      />
-                    </td>
-                  </tr>
-                ) : null}
-              </Fragment>
-            ))}
-            {rows.length === 0 ? (
-              <tr className="border-t border-border">
-                <td
-                  colSpan={7}
-                  className="px-6 py-4 type-body-secondary text-muted-foreground"
-                >
-                  {q ? t("noMatch", { query: query.trim() }) : t("none")}
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
-      </TooltipProvider>
-      {hidden.length > 0 ? (
-        <p className="flex min-h-12 items-center gap-1 border-t border-border px-6 type-meta text-muted-foreground">
-          {t("hidden", { sandboxes, archived })}{" "}
-          <button
-            type="button"
-            className="underline-offset-2 hover:text-foreground hover:underline"
-            onClick={() => {
-              setShowHidden((value) => !value);
-              setTab("all");
-            }}
-          >
-            {showHidden ? t("hide") : t("showHidden")}
-          </button>
-        </p>
+      {rows.length === 0 ? (
+        <p className="py-4 type-body">{t("none")}</p>
+      ) : (
+        <ul>
+          {rows.map((company) => (
+            <li key={company.tenantId}>
+              <CompanyRow
+                company={company}
+                modules={modules}
+                now={now}
+                onResume={() =>
+                  setResuming((current) =>
+                    current === company.tenantId ? null : company.tenantId
+                  )
+                }
+              />
+              {resuming === company.tenantId ? (
+                <div className="-mx-surface">
+                  <ExpandedRow
+                    company={company}
+                    expanded={{ tenantId: company.tenantId, kind: "resume" }}
+                    onClose={() => setResuming(null)}
+                  />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {hidden.length > 0 && tab === "all" ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-auto self-start"
+          onClick={() => setShowHidden((value) => !value)}
+        >
+          {showHidden
+            ? t("hide")
+            : t("showHidden", {
+                sandboxes,
+                archived: hidden.length - sandboxes,
+              })}
+        </Button>
       ) : null}
     </section>
   );
@@ -876,154 +697,121 @@ function CompaniesTable({
 
 function CompanyRow({
   company,
+  modules,
   now,
-  onExpand,
+  onResume,
 }: {
   company: CompanySummary;
+  modules: typeof MODULES;
   now: Date;
-  onExpand: (next: Expanded) => void;
+  onResume: () => void;
 }) {
   const t = useTranslations("home.table");
-  const sub = useTranslations("home.sub");
   const fmt = useFormat();
-  const when = useWhen();
-  const mark = markOf(company);
-  const now0 = lastOf(company);
-  const change = now0 - beforeOf(company);
-  const shares = company.weeks.map((week) =>
-    company.people ? Math.min(1, week.signedIn / company.people) : 0
+  const paused = company.standing === "Paused";
+  const tag = company.sandbox
+    ? t("sandbox")
+    : company.standing === "Archived"
+      ? t("archived")
+      : paused
+        ? t("paused")
+        : !company.activatedAt
+          ? t("invited")
+          : company.people === 0
+            ? t("empty")
+            : null;
+  const peak = Math.max(
+    company.people ?? 0,
+    ...company.weeks.map((week) => week.signedIn),
+    1
   );
-  const falling =
-    shares.length > 2 &&
-    shares[shares.length - 1]! < shares[shares.length - 2]! - 0.05;
-  const points = shares
-    .map(
-      (value, index) =>
-        `${(2 + index * (108 / Math.max(1, shares.length - 1))).toFixed(1)},${(25 - value * 22).toFixed(1)}`
-    )
-    .join(" ");
-
-  const stage: { text: string; tone: StatusTone } = (() => {
-    if (company.standing === "Archived") return { text: sub("archived"), tone: "muted" };
-    if (company.standing === "Paused") return { text: t("paused"), tone: "muted" };
-    if (mark && mark.kind !== "Paused")
-      return { text: sub(mark.kind), tone: mark.tone === "bad" ? "danger" : "warning" };
-    if (company.stage === "PeopleBroughtIn") return { text: t("firstWeek"), tone: "info" };
-    return { text: t("running"), tone: "success" };
-  })();
-
-  const lastWeekUse = (module: string) =>
-    (company.moduleUse
-      .find((use) => use.module === module)
-      ?.weeks.at(-1)?.signedIn ?? 0) > 0;
-
-  const usable = company.administrators.filter((admin) => admin.canSignIn);
-  const shownAdmins = usable.length > 0 ? usable : company.administrators;
-
-  const seen = shownAdmins
-    .map((admin) => admin.lastSignInAt)
-    .filter((value): value is string => !!value)
-    .sort()
-    .pop();
-  // What needs Fusion is acted on in the list above; the table keeps only Resume.
-  const acts = company.standing === "Paused";
 
   return (
-    <tr
-      className={cn(
-        "border-t border-border hover:bg-inlay/40 max-sm:flex max-sm:items-center",
-        company.standing !== "Active" && "opacity-70"
-      )}
-    >
-      <td className="min-w-[240px] py-3 ps-6 pe-4 max-sm:min-w-0 max-sm:flex-1 max-sm:ps-4 max-sm:pe-1">
-        <Link
-          href={companyHref(company.tenantId)}
-          className="flex items-center gap-3 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <CompanyTile company={company} />
-          <span className="grid min-w-0 flex-1">
-            <b className="truncate font-medium">{company.name}</b>
-            <span className="truncate type-meta text-muted-foreground">
-              {company.people !== null && company.people > 0
-                ? `${t("people", { count: company.people })} · `
-                : ""}
-              {t("opened", { date: fmt.date(company.openedAt) })}
-            </span>
-          </span>
-        </Link>
-      </td>
-      <td className="px-3 py-3 whitespace-nowrap">
-        <StatusBadge tone={stage.tone}>{stage.text}</StatusBadge>
-      </td>
-      <td className="px-3 py-3">
-        <div className="flex items-center justify-end gap-2.5">
-          <span className="w-16 text-end type-body-secondary tabular-nums whitespace-nowrap">
-            <b className="font-semibold">{fmt.number(now0)}</b>
-            <span className="text-muted-foreground">
-              {" "}
-              / {company.people ? fmt.number(company.people) : "—"}
-            </span>
-          </span>
+    <div className="relative grid h-13 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-control hover:bg-inlay/50 @2xl:grid-cols-[minmax(0,1fr)_156px_auto_172px] @6xl:gap-x-4 @6xl:grid-cols-[minmax(0,1fr)_232px_auto_172px]">
+      <Link
+        href={companyHref(company.tenantId)}
+        className="flex min-w-0 items-center gap-3 rounded-control type-body font-medium outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-ring"
+      >
+        <CompanyTile company={company} />
+        <span className="truncate">{company.name}</span>
+      </Link>
+      {tag ? (
+        <div className="flex items-center gap-2">
           <span
             className={cn(
-              "w-9 text-end type-meta tabular-nums",
-              change <= -5
-                ? "text-destructive"
-                : change > 0
-                  ? "text-success"
-                  : "text-muted-foreground"
+              "rounded-control-sm bg-inlay px-2.5 py-1 type-control",
+              paused && "max-sm:hidden"
             )}
           >
-            {change > 0 ? `+${change}` : change < 0 ? `−${Math.abs(change)}` : ""}
+            {tag}
+          </span>
+          {paused ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="relative"
+              onClick={onResume}
+            >
+              <RotateCcw data-icon="inline-start" />
+              {t("resume")}
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 @6xl:gap-4">
+          <span
+            role="img"
+            aria-label={t("weeks", { count: company.weeks.length })}
+            className="flex h-7 w-17 shrink-0 items-end gap-0.5 @6xl:w-33"
+          >
+            {company.weeks.map((week, index) => (
+              <span
+                key={week.weekStart}
+                className={cn(
+                  "min-h-0.5 flex-1 rounded-full",
+                  index === company.weeks.length - 1
+                    ? "bg-primary"
+                    : "bg-foreground/20"
+                )}
+                style={{ height: `${(week.signedIn / peak) * 100}%` }}
+              />
+            ))}
+          </span>
+          <span className="type-body whitespace-nowrap tabular-nums max-sm:hidden">
+            {company.people === null
+              ? fmt.number(lastOf(company))
+              : t("signedIn", {
+                  count: fmt.number(lastOf(company)),
+                  people: fmt.number(company.people),
+                })}
           </span>
         </div>
-      </td>
-      <td className="px-3 py-3">
-        <svg width="84" height="28" viewBox="0 0 112 28" preserveAspectRatio="none" aria-hidden="true">
-          <polyline
-            points={points}
-            fill="none"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-            className={
-              company.standing !== "Active" || !company.people
-                ? "stroke-muted-foreground/40"
-                : falling
-                  ? "stroke-destructive"
-                  : "stroke-foreground"
-            }
-          />
-        </svg>
-      </td>
-      <td className="px-3 py-3">
-        <ModuleStrip
-          on={company.modules}
-          used={lastWeekUse}
-          faded={company.standing !== "Active"}
-        />
-      </td>
-      <td className="min-w-[190px] px-3 py-3">
-        {company.invitation ? (
-          <AdminCell
-            name={company.invitation.name}
-            note={t("invitedNote")}
-            faded
-          />
-        ) : usable.length === 0 && company.standing === "Active" ? (
-          <span className="type-body-secondary text-destructive">{t("noAdmin")}</span>
-        ) : shownAdmins[0] ? (
-          <AdminCell
-            name={shownAdmins[0].name}
-            more={shownAdmins.length - 1}
-            note={seen ? t("seenNote", { when: when(seen, now) }) : t("neverSeen")}
-            faded={usable.length === 0}
-          />
-        ) : null}
-      </td>
-      <td className="py-3 ps-3 pe-6 text-end whitespace-nowrap">
-        {acts ? <NeedAction company={company} onExpand={onExpand} size="sm" /> : null}
-      </td>
-    </tr>
+      )}
+      <ul className="flex gap-1 @max-2xl:hidden">
+        {modules.map(({ module }) => {
+          const Icon = MODULE_ICONS[module] ?? Sparkles;
+          const on = company.modules.includes(module);
+          const name = moduleName(module);
+          return (
+            <li key={module}>
+              <Hint text={on ? name : t("moduleOff", { module: name })}>
+                <span
+                  className={cn(
+                    "grid size-7 place-items-center rounded-control-sm bg-inlay",
+                    !on && "opacity-30"
+                  )}
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+              </Hint>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="min-w-0 @max-2xl:hidden">
+        <Administrator company={company} now={now} />
+      </div>
+    </div>
   );
 }
 
@@ -1035,96 +823,65 @@ const MODULE_ICONS: Record<string, typeof Sparkles> = {
   Interview: FUSION_MODULE_ICONS.interview!,
 };
 
-/** Every module as its icon: the company's own as tiles (filled when used this week), the rest stacked after them. */
-function ModuleStrip({
-  on,
-  used,
-  faded,
-}: {
-  on: string[];
-  used: (module: string) => boolean;
-  faded: boolean;
-}) {
-  const t = useTranslations("home.table");
-  // Ask Fusion stays out of the strip (user 2026-11-28).
-  const shown = MODULES.filter((entry) => entry.module !== "Assistant");
-  const mine = shown.filter((entry) => on.includes(entry.module));
-  const rest = shown.filter((entry) => !on.includes(entry.module));
-  const tile = (entry: (typeof MODULES)[number], kind: "used" | "on" | "off", index: number) => {
-    const Icon = MODULE_ICONS[entry.module] ?? Sparkles;
-    return (
-      <Tooltip key={entry.module}>
-        <TooltipTrigger asChild>
-          <span
-            tabIndex={0}
-            aria-label={t(kind === "used" ? "moduleUsed" : kind === "on" ? "moduleUnused" : "moduleOff", { module: entry.name })}
-            className={cn(
-              "grid shrink-0 place-items-center rounded-detail outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              kind === "off"
-                ? cn("size-6 bg-inlay text-muted-foreground/60 ring-2 ring-card", index > 0 &&
-                    "-ms-3 transition-[margin] group-hover/stack:ms-0.5 group-focus-within/stack:ms-0.5")
-                : cn("size-7", kind === "used" ? "bg-foreground text-background" : "bg-inlay text-foreground")
-            )}
-          >
-            <Icon aria-hidden="true" className={kind === "off" ? "size-3" : "size-4"} />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>
-          {t(kind === "used" ? "moduleUsed" : kind === "on" ? "moduleUnused" : "moduleOff", { module: entry.name })}
-        </TooltipContent>
-      </Tooltip>
-    );
-  };
+/** More on hover or focus, above the row's own link. */
+function Hint({ text, children }: { text: string; children: ReactNode }) {
   return (
-    <span className={cn("flex items-center gap-1", faded && "opacity-60")}>
-      {mine.map((entry, index) => tile(entry, used(entry.module) ? "used" : "on", index))}
-      {rest.length > 0 ? (
-        <span className="group/stack ms-1.5 flex items-center">
-          {rest.map((entry, index) => tile(entry, "off", index))}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          tabIndex={0}
+          aria-label={text}
+          className="relative block rounded-control-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {children}
         </span>
-      ) : null}
-    </span>
+      </TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
   );
 }
 
-/** An administrator in the table: their avatar, name and one line of state. */
-function AdminCell({
-  name,
-  note,
-  more = 0,
-  faded = false,
-}: {
-  name: string;
-  note: string;
-  more?: number;
-  faded?: boolean;
-}) {
-  return (
-    <span className={cn("flex items-center gap-2.5", faded && "opacity-60")}>
-      <PersonAvatar name={name} size="sm" />
-      <span className="grid min-w-0">
-        <span className="truncate type-body-secondary whitespace-nowrap">
-          {name}
-          {more > 0 ? <span className="text-muted-foreground"> +{more}</span> : null}
-        </span>
-        <span className="truncate type-meta whitespace-nowrap text-muted-foreground">{note}</span>
-      </span>
-    </span>
-  );
-}
-
-// ── Around today and Modules ──────────────────────────
-
-/** What's due in the next week beside what just happened, each line with its company's tile. */
-function AroundPanel({
-  companies,
+/** Who runs the company, or who was invited to. */
+function Administrator({
+  company,
   now,
 }: {
-  companies: CompanySummary[];
+  company: CompanySummary;
   now: Date;
 }) {
-  const t = useTranslations("home");
+  const t = useTranslations("home.table");
   const when = useWhen();
+  const invited = company.invitation;
+  const usable = company.administrators.filter((admin) => admin.canSignIn);
+  const admin = usable[0] ?? company.administrators[0];
+  if (!invited && usable.length === 0 && company.standing === "Active")
+    return (
+      <span className="block truncate type-body text-destructive">
+        {t("noAdmin")}
+      </span>
+    );
+  const name = invited?.name ?? admin?.name;
+  if (!name) return null;
+  const state = invited
+    ? t("invitedNote")
+    : admin?.lastSignInAt
+      ? t("seenNote", { when: when(admin.lastSignInAt, now) })
+      : t("neverSeen");
+  return (
+    <Hint text={`${name}: ${state}`}>
+      <span className="flex min-w-0 items-center gap-2">
+        <PersonAvatar name={name} size="sm" />
+        <span className="truncate type-body">{name}</span>
+      </span>
+    </Hint>
+  );
+}
+
+// ── Coming up and Latest ──────────────────────────────
+
+function Rail({ companies, now }: { companies: CompanySummary[]; now: Date }) {
+  const t = useTranslations("home");
+  const day = useDay();
   const activity = useCompanyActivity({ limit: 8 });
   const byId = new Map(companies.map((company) => [company.tenantId, company]));
   const soon = companies
@@ -1136,27 +893,25 @@ function AroundPanel({
     .slice(0, 4);
 
   return (
-    <div className="flex min-w-0 flex-[3_1_560px] flex-wrap rounded-surface bg-card">
-      <div className="flex min-w-[260px] flex-1 flex-col gap-4 p-7 max-sm:p-surface">
+    <section className={cn(SIDE, "flex flex-col gap-5")}>
+      <div className="grid gap-2">
         <h2 className="type-section-title">{t("comingUp")}</h2>
         {soon.length === 0 ? (
-          <p className="type-body-secondary text-muted-foreground">
-            {t("nothingComing")}
-          </p>
+          <p className="type-body">{t("nothingComing")}</p>
         ) : (
-          <ul className="grid gap-1">
+          <ul>
             {soon.map(({ item, company }) => (
-              <AroundLine
+              <RailLine
                 key={`${company.tenantId}-${item.kind}`}
                 company={company}
-                text={item.text}
-                when={when(item.at, now)}
+                text={t(`due.${item.kind}`, { company: company.name })}
+                when={day(item.at, now)}
               />
             ))}
           </ul>
         )}
       </div>
-      <div className="flex min-w-[260px] flex-1 flex-col gap-4 border-s border-border p-7 max-sm:border-s-0 max-sm:border-t max-sm:p-surface">
+      <div className="grid gap-2">
         <h2 className="type-section-title">{t("latest")}</h2>
         {activity.error ? (
           <PageFailure
@@ -1165,166 +920,68 @@ function AroundPanel({
             onRetry={() => void activity.refetch()}
           />
         ) : !activity.data ? (
-          Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-9" />
-          ))
+          <RowsSkeleton rows={4} />
         ) : latest.length === 0 ? (
-          <p className="type-body-secondary text-muted-foreground">
-            {t("nothingYet")}
-          </p>
+          <p className="type-body">{t("nothingYet")}</p>
         ) : (
-          <ul className="grid gap-1">
+          <ul>
             {latest.map((entry, index) => (
-              <AroundLine
+              <RailLine
                 key={`${entry.occurredAt}-${index}`}
                 company={byId.get(entry.tenantId)!}
-                text={emphasise(entry.text, [entry.tenantName, entry.actorName])}
-                when={when(entry.occurredAt, now)}
-                warn={entry.warn}
+                text={t(`happened.${entry.event}`, {
+                  company: entry.tenantName,
+                  module: entry.module ? moduleName(entry.module) : "",
+                  count: entry.people ?? 0,
+                })}
+                when={day(entry.occurredAt, now)}
               />
             ))}
           </ul>
         )}
-        <Link
-          href="/activity"
-          className="mt-auto flex items-center gap-1.5 pt-2 type-control-strong hover:underline"
-        >
-          {t("allActivity")}
-          <ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
-        </Link>
       </div>
-    </div>
+      <Button asChild variant="outline" className="mt-auto">
+        <Link href="/activity">{t("allActivity")}</Link>
+      </Button>
+    </section>
   );
 }
 
-function AroundLine({
+function RailLine({
   company,
   text,
   when,
-  warn = false,
 }: {
   company: CompanySummary;
-  text: ReactNode;
+  text: string;
   when: string;
-  warn?: boolean;
 }) {
   return (
     <li>
       <Link
         href={companyHref(company.tenantId)}
-        className="-mx-2 flex items-start gap-3 rounded-inset px-2 py-2 hover:bg-inlay/60"
+        className="flex min-h-13 items-center gap-3 rounded-control type-body outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
         <CompanyTile company={company} size="xs" />
-        <span
-          className={cn(
-            "min-w-0 flex-1 type-body-secondary",
-            warn ? "text-destructive" : "text-foreground"
-          )}
-        >
-          {text}
-        </span>
-        <span
-          className={cn(
-            "shrink-0 pt-0.5 type-meta whitespace-nowrap",
-            warn ? "text-destructive" : "text-muted-foreground"
-          )}
-        >
-          {when}
-        </span>
+        <span className="min-w-0 flex-1">{text}</span>
+        <span className="shrink-0 whitespace-nowrap">{when}</span>
       </Link>
     </li>
   );
 }
 
-/** The modules some company has on, with how many used them this week; the rest in one line. */
-function ModulesPanel({ companies }: { companies: CompanySummary[] }) {
-  const t = useTranslations("home.modulesPanel");
-  const total = companies.length;
-  const rows = MODULES.filter((entry) => entry.module !== "Assistant").map(
-    (entry) => {
-      const on = companies.filter((company) =>
-        company.modules.includes(entry.module)
-      ).length;
-      const used = companies.filter(
-        (company) =>
-          company.modules.includes(entry.module) &&
-          (company.moduleUse
-            .find((use) => use.module === entry.module)
-            ?.weeks.at(-1)?.signedIn ?? 0) > 0
-      ).length;
-      return { ...entry, on, used };
-    }
-  );
-  const live = rows.filter((row) => row.on > 0);
-  const off = rows.filter((row) => row.on === 0);
-
-  return (
-    <div className="flex flex-[2_1_380px] flex-col gap-5 rounded-surface bg-card p-surface">
-      <h2 className="type-section-title">{t("title")}</h2>
-      <ul className="grid gap-5">
-        {live.map((row) => {
-          const Icon = MODULE_ICONS[row.module] ?? Sparkles;
-          return (
-            <li key={row.module} className="grid gap-2.5">
-              <span className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-control bg-inlay">
-                  <Icon aria-hidden="true" className="size-[18px]" />
-                </span>
-                <span className="grid min-w-0">
-                  <span className="type-body">{row.name}</span>
-                  <span className="type-meta text-muted-foreground">
-                    {t("usedThisWeek", { count: row.used })}
-                  </span>
-                </span>
-                <span className="ms-auto type-body-secondary whitespace-nowrap tabular-nums text-muted-foreground">
-                  <b className="type-panel-title text-foreground">{row.on}</b>{" "}
-                  {t("ofCompanies", { total })}
-                </span>
-              </span>
-              <span
-                className="flex h-2 overflow-hidden rounded-full bg-inlay"
-                aria-hidden="true"
-              >
-                <span
-                  className="bg-primary"
-                  style={{ width: `${(row.used / Math.max(1, total)) * 100}%` }}
-                />
-                <span
-                  className="bg-primary-tint"
-                  style={{
-                    width: `${((row.on - row.used) / Math.max(1, total)) * 100}%`,
-                  }}
-                />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {off.length > 0 ? (
-        <div className="mt-auto flex items-center gap-3 border-t border-border pt-4">
-          <span className="flex items-center" aria-hidden="true">
-            {off.map((row, index) => {
-              const Icon = MODULE_ICONS[row.module] ?? Sparkles;
-              return (
-                <span
-                  key={row.module}
-                  className={cn(
-                    "grid size-7 place-items-center rounded-detail bg-inlay text-muted-foreground ring-2 ring-card",
-                    index > 0 && "-ms-2"
-                  )}
-                >
-                  <Icon className="size-3.5" />
-                </span>
-              );
-            })}
-          </span>
-          <span className="type-body-secondary text-muted-foreground">
-            {t("offAll", { list: off.map((row) => row.name).join(", ") })}
-          </span>
-        </div>
-      ) : null}
-    </div>
-  );
+/** "Today", "Yesterday", "Tuesday" within a week, then the date. */
+function useDay() {
+  const t = useTranslations("home");
+  const fmt = useFormat();
+  return (value: string, now: Date) => {
+    const days = daysFromToday(value, now) ?? 0;
+    if (days === 0) return t("today");
+    if (days === -1) return t("yesterday");
+    if (days === 1) return t("tomorrow");
+    if (Math.abs(days) < 7) return fmt.parts(value, { weekday: "long" });
+    return fmt.date(value);
+  };
 }
 
 // ── Shared with the company page and Activity ─────────

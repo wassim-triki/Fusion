@@ -41,6 +41,7 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
     [Theory]
     [InlineData("/api/identity/platform-admin/companies")]
     [InlineData("/api/identity/platform-admin/activity")]
+    [InlineData("/api/identity/platform-admin/health")]
     public async Task Only_a_platform_administrator_may_read_the_companies(string path)
     {
         await using var factory = new IdentityApiFactory();
@@ -78,6 +79,44 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
         var platform = factory.CreateClient();
         platform.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(PlatformRole.PlatformAdmin));
         Assert.Equal(HttpStatusCode.NotFound, (await platform.PutAsync(path, Body())).StatusCode);
+    }
+
+    /// <summary>Ask Fusion refusing an anonymous caller is running; a gateway answering for a dead service isn't.</summary>
+    [Fact]
+    public async Task Health_says_which_services_answer_and_asks_Learning_only_once_a_company_has_it()
+    {
+        await using var db = TestDbContextFactory.CreateWithoutTenant();
+        using var gateway = new HttpClient(new Gateway()) { BaseAddress = new Uri("http://gateway.test/") };
+
+        var health = await new PlatformHealthReader(gateway, db).GetAsync(default);
+
+        Assert.Equal(["SignIn", "CoreHR", "Performance", "Assistant"], health.Services.Select(service => service.Name));
+        Assert.Equal([true, true, false, true], health.Services.Select(service => service.Running));
+        Assert.Null(health.LastEmail);
+    }
+
+    private sealed class Gateway : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(request.RequestUri!.AbsolutePath switch
+            {
+                "/api/corehr/health/ready" => HttpStatusCode.OK,
+                "/api/assistant/health" => HttpStatusCode.Unauthorized,
+                _ => HttpStatusCode.BadGateway,
+            }));
+    }
+
+    /// <summary>The last number is this week, which isn't over and never counts.</summary>
+    [Theory]
+    [InlineData(new[] { 13, 26, 25, 21, 15, 15, 9 }, true)]
+    [InlineData(new[] { 137, 136, 136, 121, 118, 40 }, false)]
+    [InlineData(new[] { 20, 30, 10, 12, 2 }, false)]
+    public void Sign_ins_fall_after_three_finished_weeks_that_lost_a_third(int[] signedIn, bool falling)
+    {
+        var monday = new DateOnly(2026, 10, 5);
+        var weeks = signedIn.Select((count, index) => new CompanyWeekDto(monday.AddDays(7 * index), count)).ToList();
+
+        Assert.Equal(falling ? monday.AddDays(14) : null, PlatformCompaniesReader.SignInsFallingSince(weeks));
     }
 
     private static readonly Guid Actor = Guid.NewGuid();

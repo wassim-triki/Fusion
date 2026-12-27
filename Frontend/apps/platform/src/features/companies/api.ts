@@ -1,7 +1,7 @@
 import { createPlatformApiClient } from "@repo/api";
 import type { TenantModule } from "@/features/tenants/api";
 
-/** Platform's picture of every company (B-559, B-560): `GET platform-admin/companies` and `/activity`. */
+/** Platform's picture of every company (B-559, B-560): `GET platform-admin/companies`, `/activity` and `/health`. */
 
 const BASE = "/identity/platform-admin";
 const client = createPlatformApiClient();
@@ -18,13 +18,30 @@ export type CompanyMarkKind =
   | "InvitationNotDelivered"
   | "InvitationExpired"
   | "InvitationRevoked"
-  | "NoAdministrator";
+  | "NoAdministrator"
+  | "SignInsFalling";
 export type CompanyActivityKind =
   | "Handover"
   | "Modules"
   | "Administrators"
   | "Standing"
   | "Details";
+
+export type CompanyEvent =
+  | "Opened"
+  | "InvitationFailed"
+  | "InvitationResent"
+  | "InvitationWithdrawn"
+  | "InvitationSent"
+  | "Activated"
+  | "Paused"
+  | "Resumed"
+  | "Archived"
+  | "DetailsChanged"
+  | "ModuleOn"
+  | "ModuleOff"
+  | "Administrators"
+  | "PeopleBroughtIn";
 
 export interface CompanyMark {
   kind: CompanyMarkKind;
@@ -75,6 +92,9 @@ export interface CompanyActivity {
   text: string;
   actorName: string | null;
   warn: boolean;
+  event: CompanyEvent;
+  module: TenantModule | null;
+  people: number | null;
 }
 
 export interface CompanySummary {
@@ -110,6 +130,23 @@ export interface CompanyActivityFilter {
   company?: string;
   kind?: CompanyActivityKind;
   limit?: number;
+}
+
+export type FusionServiceName =
+  | "SignIn"
+  | "CoreHR"
+  | "Performance"
+  | "Learning"
+  | "Assistant";
+
+export interface FusionHealth {
+  /** Learning only once a company has it. */
+  services: { name: FusionServiceName; running: boolean; milliseconds: number }[];
+  lastEmail: { at: string; sent: boolean } | null;
+}
+
+export function getFusionHealth(signal?: AbortSignal): Promise<FusionHealth> {
+  return client.get<FusionHealth>(`${BASE}/health`, { signal });
 }
 
 export function listCompanies(signal?: AbortSignal): Promise<CompanySummary[]> {

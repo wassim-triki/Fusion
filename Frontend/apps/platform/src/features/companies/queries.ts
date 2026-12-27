@@ -3,6 +3,7 @@
 import { useApiQuery } from "@repo/api/query";
 import { tenantKeys } from "@/features/tenants/queries";
 import {
+  getFusionHealth,
   listCompanies,
   listCompanyActivity,
   type CompanyActivityFilter,
@@ -20,6 +21,13 @@ export function useCompanies(enabled = true) {
   return useApiQuery(companyKeys.list, (signal) => listCompanies(signal), {
     enabled,
     staleTime: 30_000,
+  });
+}
+
+/** Fusion's own services, asked again every minute while Home is open. */
+export function useFusionHealth() {
+  return useApiQuery(["fusion-health"], (signal) => getFusionHealth(signal), {
+    refetchInterval: 60_000,
   });
 }
 

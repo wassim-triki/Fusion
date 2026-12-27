@@ -432,7 +432,8 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
       if (arrivingByLink || id === selected) {
         const node = placeOf(layout, id);
         // Check placement after the change panel closes, when an approval no longer previews the move.
-        const preferAround = arrivingByLink || fitRequest.preferAround;
+        // A link stays on the whole company and flies to the person there; Around you is the viewer's own next click.
+        const preferAround = fitRequest.mode === "center" && fitRequest.preferAround;
         if (!node || preferAround) {
           const around = viewerKey && (view === "focus" ? layout
             : layoutChart(tree, { view: "focus", focus: viewerKey, folded, unfolded }));
@@ -638,8 +639,11 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const switchView = (next: WorkspaceView) => {
     holdStill();
     setView(next);
-    setSpot(null);
-    setLit(null);
+    // Someone just found stays marked in Around you when they are part of it.
+    const kept = next === "focus" && spot && viewerKey
+      && placeOf(layoutChart(tree, { view: "focus", focus: viewerKey, folded, unfolded }), spot) ? spot : null;
+    setSpot(kept);
+    setLit(kept);
     relayout(phone && viewerKey && next === "focus" ? { mode: "ids", ids: nearby(tree, viewerKey) } : { mode: next === "focus" ? "top" : "fit" });
   };
   // Replay (Organization's time bar): the whole company, the camera fitting it as it grows at each step.

@@ -15,8 +15,8 @@ namespace EY.HRPlatform.Performance.Tests;
 
 public sealed class ReviewRoundsTests
 {
-    private static readonly DateOnly Start = new(2026, 1, 1);
-    private static readonly DateOnly End = new(2026, 12, 31);
+    private static readonly DateOnly Start = Today.AddMonths(-6);
+    private static readonly DateOnly End = Today.AddMonths(6);
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     [Fact]

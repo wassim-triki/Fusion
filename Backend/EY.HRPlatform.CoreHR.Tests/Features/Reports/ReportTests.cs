@@ -217,8 +217,8 @@ public sealed class ReportTests
         var flows = await engine.RunAsync(Definition("joiners-leavers") with { Fields = ["name", "event", "on", "manager"] }, Hr, default);
         var left = Assert.Single(flows.People, p => p.Values["event"] == "left");
         Assert.Equal(("Person2 Test", Today.AddDays(-20).ToString("yyyy-MM-dd")), (left.Values["name"], left.Values["on"]));
-        var earlier = await engine.RunAsync(Definition() with { Fields = ["name", "manager"] }, Hr, default, focus: 0);
-        Assert.Equal(0, earlier.Focus);
+        var earlier = await engine.RunAsync(Definition() with { Interval = "month", Fields = ["name", "manager"] }, Hr, default, focus: 1);
+        Assert.Equal(1, earlier.Focus);
         Assert.Equal("Person0 Test", earlier.People.Single(p => p.Values["name"] == "Person1 Test").Values["manager"]);
     }
 

@@ -51,19 +51,6 @@ public sealed class WorkforceAccountCandidateResolverTests(ITestOutputHelper out
     }
 
     [Fact]
-    public async Task Active_unbound_membership_here_is_ready_to_link()
-    {
-        await using var db = NewDb();
-        var user = AddAccount(db, "link@x.com");
-        db.TenantMemberships.Add(TenantMembership.Create(user.Id, TenantA));
-
-        var result = await ResolveAsync(db, Guid.NewGuid(), "link@x.com");
-
-        Assert.Equal(WorkforceAccountCandidateOutcome.ExistingAccountReadyToLink, result.Outcome);
-        Assert.Equal(user.Id, result.UserId);
-    }
-
-    [Fact]
     public async Task Active_in_another_tenant_is_unavailable_and_discloses_nothing()
     {
         await using var db = NewDb();

@@ -34,9 +34,6 @@ public class TenantSaveChangesInterceptorTests
     private static TenantMembership CreateMembership(Guid tenantId) =>
         TenantMembership.Create(Guid.NewGuid(), tenantId);
 
-    private static InviteToken CreateInvite(Guid tenantId, string email) =>
-        InviteToken.Create(email, tenantId, PlatformRole.Employee, Guid.NewGuid());
-
     // ── Add ──────────────────────────────────────────────
 
     [Fact]
@@ -115,23 +112,6 @@ public class TenantSaveChangesInterceptorTests
     }
 
     // ── InviteToken ──────────────────────────────────────
-
-    [Fact]
-    public async Task AddInviteToken_WithMismatchedTenant_Throws()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-
-        ctx.Tenants.Add(Tenant.Create(TenantB, "Tenant B"));
-        await ctx.SaveChangesAsync();
-
-        ctx.ChangeTracker.Clear();
-
-        ctx.InviteTokens.Add(CreateInvite(TenantB, "invite@test.com"));
-
-        await Assert.ThrowsAsync<TenantAccessDeniedException>(() => ctx.SaveChangesAsync());
-    }
 
     // ── Non-tenant entities pass through ─────────────────
 

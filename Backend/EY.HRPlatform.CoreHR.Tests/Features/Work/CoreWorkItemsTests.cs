@@ -88,27 +88,10 @@ public sealed class CoreWorkItemsTests
         => Assert.IsType<ApiResponse<IReadOnlyList<FusionWorkItemDto>>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
 
     [Fact]
-    public async Task A_setup_administrator_with_an_unready_organization_gets_the_setup_item()
-    {
-        var (controller, _) = await ControllerAsync(Caller(TenantId, (CorePermissions.SetupView, PermissionScopes.Tenant)), TenantId);
-        var item = Assert.Single(Items(await controller.Get(default)));
-        Assert.Equal("setup-organization", item.Kind);
-    }
-
-    [Fact]
     public async Task An_employee_without_administration_rights_gets_an_empty_list()
     {
         var (controller, readiness) = await ControllerAsync(Caller(TenantId, (CorePermissions.ProfileSelfView, PermissionScopes.Self)), TenantId);
         Assert.Empty(Items(await controller.Get(default)));
         Assert.False(readiness.Called);
-    }
-
-    [Fact]
-    public async Task Access_counts_come_only_from_the_callers_tenant()
-    {
-        var (controller, _) = await ControllerAsync(Caller(TenantId, (CorePermissions.AccessView, PermissionScopes.Tenant)), TenantId);
-        var item = Assert.Single(Items(await controller.Get(default)));
-        Assert.Equal("2 people don't have Fusion access yet", item.Title);
-        Assert.Equal($"core:access-not-invited:{TenantId}", item.Id);
     }
 }

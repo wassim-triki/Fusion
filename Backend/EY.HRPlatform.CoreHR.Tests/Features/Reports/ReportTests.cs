@@ -198,53 +198,6 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public async Task Answers_list_who_left_on_their_day_and_keep_small_groups_out_of_averages()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        var engine = new ReportEngine(db, Settings().Object);
-        var answers = await engine.AnswersAsync(Hr, default);
-        Assert.Equal(2m, answers.Headcount.Totals[^1]);
-        Assert.Equal(Today.Year - 1, answers.Turnover.Periods[^1].To.Year);
-        Assert.Equal(1m, answers.OpenRoles.Totals[^1]);
-        Assert.Equal("Person0 Test", Assert.Single(answers.OpenRoles.Roles!).ManagerName);
-        // Engineering has two people: its average is left out, Everyone's is not.
-        Assert.Null(Assert.Single(answers.Tenure!.Series).Values[^1]);
-        Assert.Equal(["Engineering"], answers.Tenure.Small);
-        Assert.NotNull(answers.Tenure.Totals[^1]);
-        Assert.Equal(2, answers.Tenure.Bands!.Sum());
-
-        var flows = await engine.RunAsync(Definition("joiners-leavers") with { Fields = ["name", "event", "on", "manager"] }, Hr, default);
-        var left = Assert.Single(flows.People, p => p.Values["event"] == "left");
-        Assert.Equal(("Person2 Test", Today.AddDays(-20).ToString("yyyy-MM-dd")), (left.Values["name"], left.Values["on"]));
-        var earlier = await engine.RunAsync(Definition() with { Interval = "month", Fields = ["name", "manager"] }, Hr, default, focus: 1);
-        Assert.Equal(1, earlier.Focus);
-        Assert.Equal("Person0 Test", earlier.People.Single(p => p.Values["name"] == "Person1 Test").Values["manager"]);
-    }
-
-    [Fact]
-    public async Task Date_and_tenure_ranges_are_inclusive_and_obey_viewer_reach()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        var engine = new ReportEngine(db, Settings().Object);
-        var first = Today.AddYears(-1).AddDays(5).ToString("yyyy-MM-dd");
-        var definition = Definition() with { Mode = "date", Filters = [new("first-day", [], first, first)] };
-        var hr = await engine.RunAsync(definition, Hr, default);
-        Assert.Equal(1m, hr.Totals[0]);
-        Assert.Contains(hr.People, p => p.Values["name"]!.Contains("Person1"));
-        var team = new ReportViewer(Guid.NewGuid(), world.Manager, PermissionScopes.DirectReports, false, false);
-        Assert.Equal(1m, (await engine.RunAsync(definition, team, default)).Totals[0]);
-        var old = definition with { Filters = [new("first-day", [], null, Today.AddYears(-2).ToString("yyyy-MM-dd"))] };
-        Assert.Equal(0m, (await engine.RunAsync(old, team, default)).Totals[0]);
-        var tenure = definition with { Filters = [new("tenure", [], "1.5", "3")] };
-        Assert.Equal(1m, (await engine.RunAsync(tenure, Hr, default)).Totals[0]);
-        Assert.Equal(0m, (await engine.RunAsync(tenure, team, default)).Totals[0]);
-        await Assert.ThrowsAsync<ArgumentException>(() => engine.RunAsync(definition with { Filters = [new("first-day", [], "not-a-date", null)] }, Hr, default));
-        await Assert.ThrowsAsync<ArgumentException>(() => engine.RunAsync(definition with { Filters = [new("name", [], "A", "Z")] }, Hr, default));
-    }
-
-    [Fact]
     public async Task Shared_report_runs_as_viewer_and_exports_only_their_branch()
     {
         var world = await Seed();

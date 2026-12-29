@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { FeedbackDto, FeedbackRequestDto, PraiseDto } from "@repo/api";
+import type { PraiseDto } from "@repo/api";
 import { FeedbackComposer } from "./composers";
 import { PraiseDrawer } from "./drawers";
-import { FeedbackWorkspace } from "./feedback-workspace";
 
 const state = vi.hoisted(() => ({
   params: new URLSearchParams(),
@@ -54,23 +53,6 @@ vi.mock("../../api/use-conversations", () => ({
   useDirectory: () => ({ data: [], isLoading: false, error: null }),
 }));
 
-function feedback(overrides: Partial<FeedbackDto> = {}): FeedbackDto {
-  return {
-    id: "f1", author: { id: "leila", name: "Leila Baccouche" }, receiver: { id: "me", name: "Rim Mahjoub" }, visibility: "Shared",
-    addressedManager: null, subject: null, message: "Your API review comments were specific and kind.", requestId: null,
-    requestQuestion: null, sentAt: "2026-10-03T08:00:00Z", ...overrides,
-  };
-}
-
-function request(overrides: Partial<FeedbackRequestDto> = {}): FeedbackRequestDto {
-  return {
-    id: "r1", version: 1, requester: { id: "leila", name: "Leila Baccouche" }, question: "How did the launch go?", subject: null,
-    dueDate: "2026-10-01", state: "Open", requestedAt: "2026-09-20T08:00:00Z", closedAt: null, closeReason: null, overdue: true,
-    viewerRole: "Invitee", invitees: null, answers: null, mine: { person: { id: "me", name: "Rim" }, status: "Waiting", respondedAt: null, declineReason: null },
-    myAnswer: null, can: { answer: true, decline: true, close: false }, goal: null, ...overrides,
-  };
-}
-
 const praise: PraiseDto = {
   id: "p1", author: { id: "amine", name: "Amine Jaziri" }, recipients: [{ id: "nour", name: "Nour Trabelsi" }], value: { id: "v", name: "Ownership" },
   message: "Zero downtime.", givenAt: "2026-10-17T08:00:00Z", reactions: [], canDelete: false,
@@ -86,27 +68,6 @@ beforeEach(() => {
   state.requests = { toAnswer: [], mine: [] };
   state.answer.mutate.mockClear();
   state.replace.mockClear();
-});
-
-describe("Feedback workspace", () => {
-  it("opens a question asked of you in its panel, and thanks the colleague who answered you with praise", () => {
-    state.requests = {
-      toAnswer: [{ ...request(), myStatus: "Waiting", subject: null, invitees: null, latestAnswer: null, answered: 0, declined: 0, invited: 0 }],
-      mine: [{ ...request({ id: "r2", question: "How are the reviews working?", viewerRole: "Requester" }), requester: { id: "me", name: "Rim Mahjoub" }, myStatus: null, answered: 1, declined: 0, invited: 2, invitees: [
-        { person: { id: "leila", name: "Leila Baccouche" }, status: "Answered", respondedAt: null, declineReason: null },
-        { person: { id: "nour", name: "Nour Trabelsi" }, status: "Waiting", respondedAt: null, declineReason: null },
-      ], latestAnswer: null }],
-    };
-    state.feedback = [feedback({ requestId: "r2", requestQuestion: "How are the reviews working?" })];
-    render(<FeedbackWorkspace />);
-    expect(screen.getByRole("heading", { name: "Waiting on you" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "What you asked" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
-    expect(state.replace).toHaveBeenCalledWith("/feedback?request=r1", { scroll: false });
-    expect(screen.getByText(/answered you/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Praise" }));
-    expect(screen.getByRole("heading", { name: "Praise someone" })).toBeTruthy();
-  });
 });
 
 describe("feedback composer", () => {

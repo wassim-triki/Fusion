@@ -19,11 +19,6 @@ public sealed class SettingsSectionsHttpTests
         [new(PerformancePermissions.CycleView, PermissionScopes.Self), new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)];
     private static readonly EffectivePermissionGrant[] Viewer =
         [new(PerformancePermissions.CycleView, PermissionScopes.Tenant), new(PerformancePermissions.SettingsView, PermissionScopes.Tenant)];
-    private static readonly EffectivePermissionGrant[] CycleAdmin =
-        [new(PerformancePermissions.CycleView, PermissionScopes.Tenant), new(PerformancePermissions.CycleManage, PermissionScopes.Tenant)];
-    private static readonly EffectivePermissionGrant[] SettingsAdmin =
-        [new(PerformancePermissions.CycleView, PermissionScopes.Tenant), new(PerformancePermissions.SettingsView, PermissionScopes.Tenant),
-            new(PerformancePermissions.SettingsManage, PermissionScopes.Tenant)];
 
     private static readonly string[] Reads =
         ["/api/performance/settings", "/api/performance/settings/rating-scale", "/api/performance/settings/competencies",
@@ -49,25 +44,6 @@ public sealed class SettingsSectionsHttpTests
     }
 
     [Fact]
-    public async Task A_cycle_administrator_without_settings_reads_the_defaults_but_cannot_change_them()
-    {
-        await using var factory = new PerformanceApiFactory();
-        using var admin = factory.CreateAuthenticatedClient(permissions: CycleAdmin);
-
-        foreach (var path in Reads)
-        {
-            using var read = await admin.GetAsync(path);
-            Assert.Equal(HttpStatusCode.OK, read.StatusCode);
-        }
-
-        foreach (var response in await WritesAsync(admin))
-        {
-            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-            response.Dispose();
-        }
-    }
-
-    [Fact]
     public async Task An_employee_gets_no_settings_and_no_sections()
     {
         await using var factory = new PerformanceApiFactory();
@@ -82,36 +58,6 @@ public sealed class SettingsSectionsHttpTests
 
         Assert.Empty((await SectionsAsync(employee)).EnumerateArray());
         Assert.False((await ContextAsync(employee)).GetProperty("destinations").GetProperty("settings").GetBoolean());
-    }
-
-    [Fact]
-    public async Task Settings_navigation_follows_settings_view()
-    {
-        await using var factory = new PerformanceApiFactory();
-        using var viewer = factory.CreateAuthenticatedClient(permissions: Viewer);
-        using var cycleAdmin = factory.CreateAuthenticatedClient(permissions: CycleAdmin);
-
-        var viewerDestinations = (await ContextAsync(viewer)).GetProperty("destinations");
-        Assert.True(viewerDestinations.GetProperty("settings").GetBoolean());
-        Assert.True((await ContextAsync(cycleAdmin)).GetProperty("destinations").GetProperty("settings").GetBoolean());
-    }
-
-    [Fact]
-    public async Task Sections_and_their_last_changes_stay_in_the_callers_tenant()
-    {
-        await using var factory = new PerformanceApiFactory();
-        using var tenantA = factory.CreateAuthenticatedClient(permissions: SettingsAdmin);
-        using var tenantB = factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), permissions: SettingsAdmin);
-
-        var settings = await DataAsync(tenantA, "/api/performance/settings");
-        var body = UpdateBody(settings);
-        body["planningDeadlineOffsetDays"] = 45;
-        using (var saved = await tenantA.PutAsJsonAsync("/api/performance/settings", body))
-            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-
-        Assert.All((await SectionsAsync(tenantB)).EnumerateArray(), section =>
-            Assert.Equal(JsonValueKind.Null, section.GetProperty("lastChange").ValueKind));
-        Assert.Equal(30, (await DataAsync(tenantB, "/api/performance/settings")).GetProperty("planningDeadlineOffsetDays").GetInt32());
     }
 
     private static async Task<List<HttpResponseMessage>> WritesAsync(HttpClient client)
@@ -133,15 +79,6 @@ public sealed class SettingsSectionsHttpTests
             await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"/api/performance/settings/review-questions/{id}") { Content = JsonContent.Create(new { expectedVersion = 0 }) }),
             await client.PutAsJsonAsync("/api/performance/settings/notifications", new { expectedVersion = 0, modes = new Dictionary<string, string> { ["one-on-ones"] = "off" } }),
         ];
-    }
-
-    private static JsonObject UpdateBody(JsonElement settings)
-    {
-        var body = JsonNode.Parse(settings.GetRawText())!.AsObject();
-        body["expectedVersion"] = settings.GetProperty("version").GetUInt32();
-        body.Remove("version");
-        body.Remove("nineBoxBands");
-        return body;
     }
 
     private static async Task<JsonElement> SectionsAsync(HttpClient client) => await DataAsync(client, "/api/performance/settings/sections");

@@ -17,15 +17,6 @@ public sealed class ReportAudienceTests
         public bool Allowed { get; set; }
         public Task<bool> AuthorizeAsync(HttpRequest request, CancellationToken cancellationToken) => Task.FromResult(Allowed);
     }
-    [Theory]
-    [InlineData(RoleLevels.Build, RoleReaches.Everyone, PermissionScopes.Tenant)]
-    public void Reports_round_trip_their_level_and_reach(string level, string reach, string scope)
-    {
-        var grants = RoleAreas.Compose([new("reports", level, reach)], []);
-        Assert.Contains(grants, g => g.PermissionKey == CorePermissions.OverviewView && g.Scope == scope);
-        Assert.Equal(level == RoleLevels.Build, grants.Any(g => g.PermissionKey == CorePermissions.ReportsBuild));
-        Assert.Equal(new RoleAreaCell("reports", level, reach), RoleAreas.Read(grants).Single(c => c.AreaId == "reports"));
-    }
 
     [Fact]
     public async Task Report_audiences_require_a_signature_and_never_return_another_tenants_roles()

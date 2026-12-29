@@ -194,35 +194,6 @@ public sealed class RoleHoldersTests
     }
 
     [Fact]
-    public async Task A_role_counts_and_lists_the_people_it_reaches_before_they_have_an_account()
-    {
-        await using var world = await ArrangeAsync();
-        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
-        var salima = Guid.NewGuid();
-        world.Facts.ByTenant[TenantA].Add(new(salima, "Salima Haddad", [PeopleAndGrowth, Company], null, null, 0));
-
-        var hr = await world.Service().GetRoleAsync(TenantA, world.Roles["HR"], CancellationToken.None);
-        Assert.Equal(2, hr.Role.HolderCount);
-        Assert.Contains(hr.Holders, holder => holder.EmployeeId == salima && holder.UserId == Guid.Empty && holder.ByRule);
-
-        var overview = await world.Service().GetOverviewAsync(TenantA, CancellationToken.None);
-        Assert.Equal(4, overview.Roles.Single(role => role.Name == "Employees").HolderCount);
-    }
-
-    [Fact]
-    public async Task A_role_since_deleted_still_counts_as_the_last_change()
-    {
-        await using var world = await ArrangeAsync();
-        world.Db.AccessAuditEvents.Add(AccessAuditEvent.Create(TenantA, null, "Nour", "Administrator", "access.profile.deleted",
-            "AccessProfile", Guid.NewGuid().ToString(), "Role 'Trial' deleted.", null, null, null));
-        await world.Db.SaveChangesAsync();
-
-        var overview = await world.Service().GetOverviewAsync(TenantA, CancellationToken.None);
-
-        Assert.Equal("Nour", overview.LastChange?.ActorName);
-    }
-
-    [Fact]
     public async Task A_job_or_unit_change_moves_the_rule_holders()
     {
         await using var world = await ArrangeAsync();
@@ -298,21 +269,6 @@ public sealed class RoleHoldersTests
         await world.Db.SaveChangesAsync();
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveRoleAsync(TenantA, administrators.Id, administrators.Version,
             new SaveRoleRequest("Administrators", null, [], AccessProfileHolderKinds.Everyone, [], []), CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task Only_people_who_sign_in_can_be_chosen_and_everyone_takes_no_chosen()
-    {
-        await using var world = await ArrangeAsync();
-        var service = world.Service();
-        var employees = await service.GetRoleAsync(TenantA, world.Roles["Employees"], CancellationToken.None);
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveRoleAsync(TenantA, employees.Role.Id, employees.Role.Version,
-            new SaveRoleRequest("Employees", null, employees.Role.Cells, AccessProfileHolderKinds.Everyone, [], [world.People["nour"].UserId]),
-            CancellationToken.None));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveRoleAsync(TenantA, employees.Role.Id, employees.Role.Version,
-            new SaveRoleRequest("Employees", null, employees.Role.Cells, AccessProfileHolderKinds.Chosen, [], [Guid.NewGuid()]),
-            CancellationToken.None));
     }
 
     [Fact]

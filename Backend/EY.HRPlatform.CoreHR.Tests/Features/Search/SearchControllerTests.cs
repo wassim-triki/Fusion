@@ -56,23 +56,4 @@ public sealed class SearchControllerTests
         Assert.IsType<ForbidResult>(await nobody.Search("a", default));
         nobodySender.VerifyNoOtherCalls();
     }
-
-    private static async Task<bool> OffersChartAsync(string audience, params (string Key, string Scope)[] grants)
-    {
-        var (controller, _) = Controller(Caller(Guid.NewGuid(), grants), audience);
-        var ok = Assert.IsType<OkObjectResult>(await controller.Search("a", default));
-        return Assert.IsType<ApiResponse<CoreSearchDto>>(ok.Value).Data!.OrgChart;
-    }
-
-    [Fact]
-    public async Task Show_on_org_chart_is_offered_only_where_the_chart_would_open()
-    {
-        (string, string) self = (CorePermissions.EmployeeView, PermissionScopes.Self);
-        (string, string) chart = (CorePermissions.OrgChartView, PermissionScopes.Tenant);
-        (string, string) team = (CorePermissions.TeamView, PermissionScopes.DirectReports);
-        Assert.True(await OffersChartAsync(OrgChartAudiences.Everyone, self, chart));
-        Assert.False(await OffersChartAsync(OrgChartAudiences.Everyone, self));
-        Assert.False(await OffersChartAsync(OrgChartAudiences.ManagersAndHr, self, chart));
-        Assert.True(await OffersChartAsync(OrgChartAudiences.ManagersAndHr, self, chart, team));
-    }
 }

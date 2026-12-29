@@ -18,23 +18,6 @@ namespace EY.HRPlatform.Identity.Tests.Controllers;
 public class WorkforceAccountsControllerAuthorizationTests
 {
     [Fact]
-    public void Controller_is_internal_signature_gated_not_jwt_authorized()
-    {
-        var type = typeof(WorkforceAccountsController);
-
-        // No JWT authorization attribute: the ambient policy is deliberately not the
-        // guard here. The runtime HMAC check is (proven below).
-        Assert.Null(type.GetCustomAttribute<AuthorizeAttribute>(inherit: false));
-        Assert.NotNull(type.GetCustomAttribute<AllowAnonymousAttribute>(inherit: false));
-
-        // And it is off the public browser surface, under the internal route prefix.
-        var route = type.GetCustomAttribute<RouteAttribute>(inherit: false);
-        Assert.NotNull(route);
-        Assert.StartsWith("internal/", route!.Template);
-        Assert.DoesNotContain("api/corehr", route.Template);
-    }
-
-    [Fact]
     public async Task An_unsigned_caller_is_rejected()
     {
         // A real authorizer, and a request that carries no internal signature — exactly

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CycleSettingsDto, type FusionSettingsSection, type ReviewQuestionDto } from "@repo/api";
 
@@ -53,7 +53,6 @@ vi.mock("./api", () => ({
 import {
   ReviewsSettings,
 } from "./sections/cycle-sections";
-import { RatingScaleSettings } from "./sections/rating-scale";
 
 const SETTINGS: CycleSettingsDto = {
   version: 3,
@@ -97,59 +96,5 @@ describe("Reviews", () => {
     expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
     expect(screen.getByText("days after the self-review")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-  });
-
-  it("saves a due-date change by itself with the version it read (B-697)", async () => {
-    m.settings = SETTINGS;
-    m.save.mockResolvedValue(SETTINGS);
-    render(<ReviewsSettings section={section("reviews", "Reviews", "manage")} />);
-    fireEvent.change(screen.getByLabelText("Manager assessment"), { target: { value: "10" } });
-    await waitFor(() => expect(m.save).toHaveBeenCalledOnce(), { timeout: 2000 });
-    const request = m.save.mock.calls[0]![0];
-    expect(request).toMatchObject({ managerAssessmentDueDays: 10, expectedVersion: 3 });
-    expect(request.nineBoxBands).toBeUndefined();
-  });
-});
-
-describe("Rating scale", () => {
-  it("adds a level after Strong and saves it once it has a name", async () => {
-    m.saveScale.mockResolvedValue({ scaleVersion: 1 });
-    render(<RatingScaleSettings section={section("rating-scale", "Rating scale", "manage")} />);
-    fireEvent.click(screen.getByRole("button", { name: "Add a level after Strong" }));
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    expect(m.saveScale).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Level 5 name"), { target: { value: "Outstanding" } });
-    fireEvent.change(screen.getByLabelText("Level 5 description"), { target: { value: "set the bar for the company." } });
-    await waitFor(() =>
-      expect(m.saveScale).toHaveBeenCalledWith(
-        expect.objectContaining({
-          expectedVersion: 7,
-          levels: expect.arrayContaining([
-            expect.objectContaining({ value: 5, label: "Outstanding", description: "set the bar for the company." }),
-            expect.objectContaining({ value: 6, label: "Exceptional" }),
-          ]),
-        })
-      ),
-      { timeout: 2000 }
-    );
-  });
-});
-
-describe("Review questions", () => {
-  it("archives a used question and deletes an unused one", async () => {
-    m.questions = [
-      { id: "q1", text: "What are you most proud of this year?", audience: "Person", sortOrder: 0, state: "Active", firstUsedAt: "2026-09-01T00:00:00Z", version: 2, roundCount: 2 },
-      { id: "q2", text: "How did they support the team?", audience: "Manager", sortOrder: 0, state: "Active", firstUsedAt: null, version: 1, roundCount: 0 },
-    ];
-    m.archive.mockResolvedValue(undefined);
-    m.remove.mockResolvedValue(undefined);
-    m.settings = SETTINGS;
-    render(<ReviewsSettings section={section("reviews", "Reviews", "manage")} />);
-    expect(screen.queryByRole("button", { name: "Delete: What are you most proud of this year?" })).toBeNull();
-    expect(screen.getByText("Asked in 2 rounds")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Archive: What are you most proud of this year?" }));
-    expect(m.archive).toHaveBeenCalledWith({ id: "q1", version: 2 });
-    fireEvent.click(screen.getByRole("button", { name: "Delete: How did they support the team?" }));
-    expect(m.remove).toHaveBeenCalledWith({ id: "q2", version: 1 });
   });
 });

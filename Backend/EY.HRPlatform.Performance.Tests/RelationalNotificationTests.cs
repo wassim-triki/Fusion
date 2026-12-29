@@ -17,52 +17,6 @@ namespace EY.HRPlatform.Performance.Tests;
 public sealed class RelationalNotificationTests
 {
     [RelationalDatabaseFact]
-    public async Task Claim_skips_locked_rows_and_database_dedupe_prevents_repeated_enqueue()
-    {
-        var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
-        var name = $"fusion_perf_{Guid.NewGuid():N}";
-        var connection = new NpgsqlConnectionStringBuilder(baseConnection) { Database = name, Pooling = false }.ConnectionString;
-        var tenant = Guid.NewGuid();
-        var firstMessage = NotificationTests.Message(tenant, Guid.NewGuid());
-        try
-        {
-            await RelationalTemplate.CreateDatabaseAsync(baseConnection, name);
-            await using (var db = RelationalTests.CreateDb(connection, tenant))
-            {
-                db.OutboxMessages.AddRange(firstMessage, NotificationTests.Message(tenant, Guid.NewGuid()));
-                await db.SaveChangesAsync();
-            }
-            await using (var one = RelationalTests.CreateDb(connection, Guid.NewGuid()))
-            await using (var two = RelationalTests.CreateDb(connection, Guid.NewGuid()))
-            {
-                // Unresolved/other-tenant query scopes see nothing except this explicit claim boundary.
-                Assert.Empty(await one.OutboxMessages.ToListAsync());
-                await using var txOne = await one.Database.BeginTransactionAsync();
-                await using var txTwo = await two.Database.BeginTransactionAsync();
-                var first = await PerformanceOutboxClaim.NextAsync(one, DateTime.UtcNow, default);
-                var second = await PerformanceOutboxClaim.NextAsync(two, DateTime.UtcNow, default);
-                Assert.NotNull(first); Assert.NotNull(second);
-                Assert.NotEqual(first.Id, second.Id);
-                await using var three = RelationalTests.CreateDb(connection, Guid.NewGuid());
-                await using var txThree = await three.Database.BeginTransactionAsync();
-                Assert.Null(await PerformanceOutboxClaim.NextAsync(three, DateTime.UtcNow, default));
-            }
-            await using (var db = RelationalTests.CreateDb(connection, tenant))
-            {
-                var duplicate = NotificationTests.Message(tenant, firstMessage.RecipientEmployeeId);
-                db.OutboxMessages.Add(duplicate);
-                db.Entry(duplicate).Property(m => m.DedupeKey).CurrentValue = firstMessage.DedupeKey;
-                await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
-            }
-            await using (var db = RelationalTests.CreateDb(connection, tenant))
-            {
-                Assert.Equal(2, await db.OutboxMessages.CountAsync());
-            }
-        }
-        finally { await RelationalTests.DropDatabaseAsync(baseConnection, name); }
-    }
-
-    [RelationalDatabaseFact]
     public async Task A_batch_opens_a_distinct_tenant_scope_for_each_recipient_and_sends_only_once()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;

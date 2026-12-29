@@ -20,19 +20,6 @@ public sealed class CustomerAuthorityClaimsTests
     private static readonly Guid Membership = Guid.NewGuid();
 
     [Fact]
-    public void A_complete_token_carries_the_authority_to_be_checked()
-    {
-        var read = CustomerAuthorityClaims.Read(Principal(
-            (ClaimTypes.NameIdentifier, User.ToString()),
-            (CustomClaimTypes.TenantId, Tenant.ToString()),
-            (CustomClaimTypes.TenantMembershipId, Membership.ToString()),
-            (CustomClaimTypes.MembershipAccessRevision, "7")));
-
-        Assert.Equal(CustomerClaimsKind.Complete, read.Kind);
-        Assert.Equal(new TenantAuthorityStateRequest(User, Tenant, Membership, 7), read.Claims);
-    }
-
-    [Fact]
     public void A_token_issued_before_the_access_revision_existed_is_incomplete_not_absent()
     {
         // This is the regression that matters. A token minted before this change

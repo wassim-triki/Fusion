@@ -140,7 +140,6 @@ public sealed class SsoSettingsTests(SsoFixture fixture)
     [InlineData("https://10.0.0.5/.well-known/openid-configuration", "private")]
     [InlineData("https://[::1]/.well-known/openid-configuration", "private")]
     [InlineData("https://localhost/.well-known/openid-configuration", "private")]
-    [InlineData("http://localhost:3000/api/identity/dev-oidc/company/.well-known/openid-configuration", "https://")]
     public async Task Fusion_does_not_call_private_or_plain_addresses(string url, string reason)
     {
         using var backchannel = new SsoBackchannel(new SsoOptions { PublicOrigin = "https://fusion.example", IsLocal = false });

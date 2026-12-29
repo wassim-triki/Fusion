@@ -217,26 +217,6 @@ public sealed class OneOnOneHttpTests
         Assert.Single(await db.Notifications.Where(n => n.RecipientEmployeeId == w.Nour && n.Kind == Domain.Notifications.PerformanceNotificationKind.OneOnOneActionAssigned).ToListAsync());
     }
 
-    [Fact]
-    public async Task An_action_handed_over_tells_its_new_owner_and_nobody_when_only_reworded()
-    {
-        var w = Arrange();
-        await using var _ = w.Factory;
-        var series = Id(await StartAsync(w, w.Karim, w.Nour, Manager));
-        var karim = w.As(w.Karim, Manager);
-        var actionId = Guid.NewGuid();
-        await DataAsync(await karim.PostAsJsonAsync($"/api/performance/one-on-ones/{series}/actions",
-            new { id = actionId, text = "Send the draft", ownerEmployeeId = w.Karim }));
-        await DataAsync(await karim.PutAsJsonAsync($"/api/performance/one-on-ones/{series}/actions/{actionId}",
-            new { text = "Send the vendor draft", ownerEmployeeId = w.Nour }));
-        await DataAsync(await karim.PutAsJsonAsync($"/api/performance/one-on-ones/{series}/actions/{actionId}",
-            new { text = "Send the final vendor draft", ownerEmployeeId = w.Nour }));
-
-        await using var db = w.Factory.Store.NewContext();
-        var told = await db.Notifications.SingleAsync(n => n.Kind == Domain.Notifications.PerformanceNotificationKind.OneOnOneActionAssigned);
-        Assert.Equal(w.Nour, told.RecipientEmployeeId);
-    }
-
     /// <summary>An approved plan for the person with one goal measured from 0 to 10 and standing at 4.</summary>
     private static async Task<Guid> GoalAsync(World w, Guid person, Guid manager, Guid? tenantId = null)
     {

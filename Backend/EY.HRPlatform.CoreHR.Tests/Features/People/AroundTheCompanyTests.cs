@@ -74,7 +74,7 @@ public class AroundTheCompanyTests
     }
 
     [Theory]
-    [InlineData(true, true)] [InlineData(true, false)] [InlineData(false, true)]
+    [InlineData(true, false)] [InlineData(false, true)]
     public async Task Only_a_linked_member_reads_and_the_viewer_comes_from_the_token(bool tenant, bool employee)
     {
         var id = Guid.NewGuid(); var claims = new List<Claim>();

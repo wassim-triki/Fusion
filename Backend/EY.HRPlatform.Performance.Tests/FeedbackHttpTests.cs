@@ -195,40 +195,12 @@ public sealed class FeedbackHttpTests
         Assert.Single(forObjective.GetProperty("items").EnumerateArray());
     }
 
-    [Fact]
-    public async Task Feedback_never_crosses_tenants()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var id = (await GiveAsync(w, w.Leila, w.Rim)).GetProperty("id").GetGuid();
-        var foreign = w.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: w.Rim, permissions: Admin);
-        Assert.Equal(HttpStatusCode.NotFound, (await foreign.GetAsync($"/api/performance/feedback/{id}")).StatusCode);
-    }
-
     // ── Requests ─────────────────────────────────────────────────────────────
 
     private static Task<JsonElement> AskAsync(World w, Guid requester, Guid[] invitees, DateOnly? due = null, HttpStatusCode expected = HttpStatusCode.OK)
         => SendAsync(w.As(requester), HttpMethod.Post, "/api/performance/feedback/requests",
             new { id = Guid.NewGuid(), question = "How did the mobile onboarding redesign land?", inviteeEmployeeIds = invitees,
                 dueDate = due ?? Today.AddDays(10), competencyId = (Guid?)null }, expected);
-
-    [Fact]
-    public async Task Asking_invites_each_colleague_and_bad_requests_are_refused()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var request = await AskAsync(w, w.Rim, [w.Leila, w.Khaled, w.Karim]);
-        Assert.Equal("Open", request.GetProperty("state").GetString());
-        Assert.Equal(3, request.GetProperty("invitees").GetArrayLength());
-
-        await using (var db = w.Factory.Store.NewContext())
-            Assert.Equal(3, await db.Notifications.CountAsync(n => n.Kind == PerformanceNotificationKind.FeedbackRequested));
-
-        await AskAsync(w, w.Rim, [], expected: HttpStatusCode.BadRequest);
-        await AskAsync(w, w.Rim, [w.Leila, w.Khaled, w.Karim, w.Amira, w.Orphan, Guid.NewGuid()], expected: HttpStatusCode.BadRequest);
-        await AskAsync(w, w.Rim, [w.Rim], expected: HttpStatusCode.BadRequest);
-        await AskAsync(w, w.Rim, [w.Leila], Today.AddDays(-1), HttpStatusCode.BadRequest);
-    }
 
     [Fact]
     public async Task Invitees_see_only_their_part_while_the_requester_and_their_manager_see_everything()

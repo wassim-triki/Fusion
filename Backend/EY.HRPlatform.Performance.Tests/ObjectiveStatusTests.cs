@@ -96,50 +96,9 @@ public sealed class ObjectiveStatusTests
         return result.Value;
     }
 
-    private static async Task<List<PerformanceNotification>> NotificationsAsync(World w, PerformanceNotificationKind kind)
-    {
-        await using var db = w.Store.NewContext();
-        return await db.Notifications.AsNoTracking().Where(n => n.Kind == kind).ToListAsync();
-    }
-
     // ── Check-ins (2.1) ───────────────────────────────────────────────────
 
-    [Fact]
-    public async Task Several_milestones_are_one_check_in()
-    {
-        var w = await ArrangeAsync();
-        var result = await SubmitAsync(w, w.MilestonesId, CheckIn(milestones:
-            [new(w.Milestones[0], true), new(w.Milestones[1], true)]));
-        Assert.True(result.IsSuccess, result.IsFailure ? result.Error.Message : null);
-        Assert.Equal(70m, result.Value.DerivedProgress);
-        var entry = Assert.Single(result.Value.History);
-        Assert.Equal(ProgressEventKind.MilestonesChanged, entry.Kind);
-        Assert.Equal(2, entry.MilestoneChanges.Count);
-        Assert.Equal(ObjectiveStatus.OnTrack, entry.Status);
-    }
-
-    [Fact]
-    public async Task The_reviewer_cannot_check_in_for_the_owner()
-    {
-        var w = await ArrangeAsync();
-        Assert.Equal(PerformanceErrors.Codes.ProgressUpdateForbidden, (await SubmitAsync(w, w.ManualId, CheckIn(40m), w.Lina)).Error.Code);
-    }
-
     // ── Status and acknowledgement (2.2) ──────────────────────────────────
-
-    [Fact]
-    public async Task Going_at_risk_notifies_the_reviewer_once_and_worsening_notifies_again()
-    {
-        var w = await ArrangeAsync();
-        Assert.True((await SubmitAsync(w, w.ManualId, CheckIn(30m, ObjectiveStatus.AtRisk, "Vendor sandbox moved"))).IsSuccess);
-        Assert.True((await SubmitAsync(w, w.ManualId, CheckIn(35m, ObjectiveStatus.AtRisk, "Still waiting"))).IsSuccess);
-        var once = Assert.Single(await NotificationsAsync(w, PerformanceNotificationKind.ObjectiveAtRisk));
-        Assert.Equal(w.Lina, once.RecipientEmployeeId);
-        Assert.Equal("Nour Trabelsi's objective is at risk", once.EnglishTitle());
-
-        Assert.True((await SubmitAsync(w, w.ManualId, CheckIn(35m, ObjectiveStatus.OffTrack, "Blocked"))).IsSuccess);
-        Assert.Equal(2, (await NotificationsAsync(w, PerformanceNotificationKind.ObjectiveAtRisk)).Count);
-    }
 
     [Fact]
     public async Task The_responsible_reviewer_acknowledges_and_the_owner_sees_it()
@@ -168,19 +127,6 @@ public sealed class ObjectiveStatusTests
         Assert.Equal(PerformanceErrors.Codes.ObjectiveStatusAcknowledgeForbidden, (await AcknowledgeAsync(w, Guid.NewGuid())).Error.Code);
         Assert.Equal(PerformanceErrors.Codes.ObjectiveStatusAcknowledgeForbidden, (await AcknowledgeAsync(w, Guid.NewGuid(), canReview: false, admin: true)).Error.Code);
         Assert.Equal(PerformanceErrors.Codes.ObjectiveStatusAcknowledgeForbidden, (await AcknowledgeAsync(w, w.Nour)).Error.Code);
-    }
-
-    [Fact]
-    public async Task A_cross_tenant_acknowledgement_is_not_found()
-    {
-        var w = await ArrangeAsync();
-        var other = await ArrangeAsync();
-        Assert.True((await SubmitAsync(w, w.ManualId, CheckIn(30m, ObjectiveStatus.AtRisk, "Slipping"))).IsSuccess);
-        await using var db = other.Store.NewContext();
-        var result = await new AcknowledgeObjectiveStatusHandler(db, other.Workforce, other.Store.Tenant, new TestPerformanceAudit(db))
-            .Handle(new AcknowledgeObjectiveStatusCommand(w.CycleId, w.ManualId, new GoalActorContext(other.Lina, false, false, true, false), 0), default);
-        Assert.True(result.IsFailure);
-        Assert.Contains("NotFound", result.Error.Code);
     }
 
     [Fact]

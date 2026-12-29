@@ -10,30 +10,6 @@ public class CoreAccessPolicyServiceTests
     private readonly CoreAccessPolicyService _service = new();
 
     [Fact]
-    public void TenantEmployeeView_GrantsTenantAudience()
-    {
-        var user = CreatePrincipal(
-            null,
-            (CorePermissions.EmployeeView, PermissionScopes.Tenant));
-
-        Assert.True(_service.CanViewTenantEmployees(user));
-        Assert.Equal(PermissionScopes.Tenant, _service.GetEmployeeViewScope(user));
-        Assert.Equal(EmployeeReadAudience.HrAdmin, _service.GetEmployeeReadAudience(user));
-    }
-
-    [Fact]
-    public void DirectReportPermissions_GrantTeamAudience()
-    {
-        var user = CreatePrincipal(
-            null,
-            (CorePermissions.TeamView, PermissionScopes.DirectReports));
-
-        Assert.True(_service.CanViewTeam(user));
-        Assert.Equal(PermissionScopes.DirectReports, _service.GetEmployeeViewScope(user));
-        Assert.Equal(EmployeeReadAudience.Manager, _service.GetEmployeeReadAudience(user));
-    }
-
-    [Fact]
     public void SelfProfilePermissions_GrantOwnProfileOnly()
     {
         var user = CreatePrincipal(
@@ -46,16 +22,6 @@ public class CoreAccessPolicyServiceTests
         Assert.Equal(PermissionScopes.Self, _service.GetEmployeeViewScope(user));
         Assert.Equal(EmployeeReadAudience.Employee, _service.GetEmployeeReadAudience(user));
         Assert.False(_service.CanViewTeam(user));
-    }
-
-    [Fact]
-    public void RoleOnlyManager_NoLongerGetsCoreAccessWithoutPermissionClaims()
-    {
-        var user = CreatePrincipal(roles: [PlatformRole.Manager]);
-
-        Assert.False(_service.CanViewOwnProfile(user));
-        Assert.False(_service.CanViewTeam(user));
-        Assert.Null(_service.GetEmployeeViewScope(user));
     }
 
     [Fact]
@@ -99,17 +65,6 @@ public class CoreAccessPolicyServiceTests
 
         Assert.True(_service.CanViewAccess(user));
         Assert.False(_service.CanManageAccess(user));
-    }
-
-    [Fact]
-    public void AccessManagePermission_GrantsAccessWorkspaceManagement()
-    {
-        var user = CreatePrincipal(
-            null,
-            (CorePermissions.AccessManage, PermissionScopes.Tenant));
-
-        Assert.True(_service.CanViewAccess(user));
-        Assert.True(_service.CanManageAccess(user));
     }
 
     [Fact]

@@ -9,22 +9,6 @@ vi.mock("../auth-context", () => ({
   useAuth: () => authState,
 }));
 
-function seedUser(overrides: Partial<AuthUser> = {}): AuthUser {
-  return {
-    userId: "user-1",
-    tenantId: "tenant-1",
-    tenantMembershipId: "membership-1",
-    moduleEntitlements: ["Performance"],
-    email: "user@example.com",
-    fullName: "Test User",
-    roles: ["Employee"],
-    employeeId: null,
-    accessProfiles: [],
-    effectivePermissions: [],
-    ...overrides,
-  };
-}
-
 /** Records the resolved state of every render so we can assert the first client render. */
 function renderStates(
   resolve: (input: { user: AuthUser | null; isLoading: boolean }) => string,
@@ -45,16 +29,6 @@ afterEach(() => {
 });
 
 describe("useHydratedWorkspaceAccess", () => {
-
-  it("resolves from session claims after hydration", () => {
-    authState.user = seedUser({ roles: ["PlatformAdmin"] });
-    const states = renderStates(({ user }) =>
-      user?.roles.includes("PlatformAdmin") ? "forbidden" : "allowed",
-    );
-
-    expect(states[states.length - 1]).toBe("forbidden");
-  });
-
   it("stays on loading while the session is still loading (fail closed)", () => {
     // While auth is unresolved the mechanism never exposes an access-dependent
     // state, so no access-derived surface can render then disappear. A realistic

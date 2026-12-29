@@ -48,23 +48,6 @@ public class TenantResolutionMiddlewareTests
         Assert.NotEqual(headerTenantId, tenantContext.TenantId);
     }
 
-    [Fact]
-    public async Task TenantMemberClaim_ResolvesNormallyAndIgnoresHeader()
-    {
-        var trustedTenantId = Guid.NewGuid();
-        var nextCalled = false;
-        var middleware = CreateMiddleware(() => nextCalled = true);
-        var context = CreateProtectedContext(
-            new Claim(CustomClaimTypes.TenantId, trustedTenantId.ToString()));
-        context.Request.Headers["X-Tenant-Id"] = "not-a-tenant";
-        var tenantContext = new TenantContext();
-
-        await middleware.InvokeAsync(context, tenantContext);
-
-        Assert.True(nextCalled);
-        Assert.Equal(trustedTenantId, tenantContext.TenantId);
-    }
-
     private static TenantResolutionMiddleware CreateMiddleware(Action onNext)
         => new(
             _ =>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { SsoSettingsDto } from "@repo/api";
 import { IntlTestProvider } from "@repo/ds/testing";
 import dsEn from "@repo/ds/messages/en.json";
@@ -78,26 +78,5 @@ describe("Settings › Sign-in › Single sign-on", () => {
     expect(screen.getByText("You signed in with it in the last 15 minutes")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Require Carthage Digital" })).toBeDisabled();
     expect(screen.getByText("No password: Rim Gharbi.")).toBeInTheDocument();
-  });
-
-  it("reads without controls for someone who can't change it", async () => {
-    settings = base({ canManage: false });
-    await renderBlock();
-
-    expect(screen.getByRole("switch", { name: "Sign in with Microsoft" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
-  });
-
-  it("shows an unproved domain's TXT record and checks DNS for it", async () => {
-    settings = base();
-    settings.domains = [{ ...settings.domains[0]!, provedAt: null }];
-    await renderBlock();
-
-    expect(screen.getByText("Waiting for its DNS record")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "TXT record" })).toHaveValue("_fusion-challenge.carthagedigital.tn");
-    expect(screen.getByRole("textbox", { name: "Value" })).toHaveValue("fusion-domain-verification=3f9a0c1d2e4b5a6978c0d1e2f3a4b5c6");
-    fireEvent.click(screen.getByRole("button", { name: "Check DNS" }));
-    expect(commands.checkDomain).toHaveBeenCalledWith("carthagedigital.tn");
   });
 });

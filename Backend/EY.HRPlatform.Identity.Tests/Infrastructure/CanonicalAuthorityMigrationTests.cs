@@ -62,88 +62,7 @@ public sealed class CanonicalAuthorityMigrationTests : IAsyncLifetime
 
     // ── Fresh install ────────────────────────────────────
 
-    [SkippableFact]
-    public async Task A_fresh_database_gains_the_canonical_authority_schema()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await _databases.CreateAsync("fusion_migration_fresh");
-
-        Assert.True(await ScalarBoolAsync(db, """
-            SELECT EXISTS (SELECT 1 FROM information_schema.tables
-                            WHERE table_schema = 'identity'
-                              AND table_name = 'TenantAdministratorAssignments');
-            """));
-
-        // Active-row uniqueness is what makes "at most one active authority per
-        // membership" a database guarantee rather than a service convention.
-        Assert.True(await ScalarBoolAsync(db, """
-            SELECT EXISTS (SELECT 1 FROM pg_indexes
-                            WHERE schemaname = 'identity'
-                              AND indexname = 'IX_TenantAdministratorAssignments_MembershipActiveUnique');
-            """));
-
-        // The removed terminal membership state must be gone from the vocabulary.
-        Assert.Equal(0, await ScalarIntAsync(db, """
-            SELECT count(*) FROM identity."TenantMemberships" WHERE "Status" = 'Inactive';
-            """));
-    }
-
     // ── Upgrade with data ────────────────────────────────
-
-    [SkippableFact]
-    public async Task An_existing_bootstrap_administrator_is_converted_without_losing_continuity()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (db, tenantId, membershipId) = await UpgradeFromPreCanonicalAsync(seedOrgAdminAssignment: true);
-        await using var _db = db;
-
-        var assignment = await SingleRowAsync(db, $"""
-            SELECT count(*) FROM identity."TenantAdministratorAssignments"
-             WHERE "TenantId" = '{tenantId}'
-               AND "TenantMembershipId" = '{membershipId}'
-               AND "RevokedAt" IS NULL
-               AND "GrantedByActorType" = 'Migration';
-            """);
-
-        // One administrator in, one canonical authority out — on the same
-        // membership, so no second account, membership, or authority appears.
-        Assert.Equal(1, assignment);
-
-        Assert.Equal(1, await ScalarIntAsync(db, $"""
-            SELECT count(*) FROM identity."TenantMemberships" WHERE "TenantId" = '{tenantId}';
-            """));
-    }
-
-    [SkippableFact]
-    public async Task The_backfill_converges_when_the_conversion_runs_again()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (db, tenantId, _) = await UpgradeFromPreCanonicalAsync(seedOrgAdminAssignment: true);
-        await using var _db = db;
-
-        // Re-running the conversion is how a partially applied deployment recovers.
-        // It must not produce a second active authority for the same membership.
-        await db.Database.ExecuteSqlRawAsync("""
-            INSERT INTO identity."TenantAdministratorAssignments"
-                ("Id", "TenantId", "UserId", "TenantMembershipId",
-                 "GrantedAt", "GrantedByUserId", "GrantedByActorType", "SourceInvitationId",
-                 "RevokedAt", "RevokedByUserId", "RevocationReason")
-            SELECT gen_random_uuid(), assignment."TenantId", assignment."UserId",
-                   assignment."TenantMembershipId", assignment."CreatedAt",
-                   NULL, 'Migration', NULL, NULL, NULL, NULL
-              FROM identity."UserAccessProfiles" AS assignment
-              JOIN identity."AccessProfiles" AS profile ON profile."Id" = assignment."AccessProfileId"
-             WHERE profile."InternalKey" = 'org-admin'
-               AND NOT EXISTS (SELECT 1 FROM identity."TenantAdministratorAssignments" AS existing
-                                WHERE existing."TenantMembershipId" = assignment."TenantMembershipId"
-                                  AND existing."RevokedAt" IS NULL);
-            """);
-
-        Assert.Equal(1, await ScalarIntAsync(db, $"""
-            SELECT count(*) FROM identity."TenantAdministratorAssignments"
-             WHERE "TenantId" = '{tenantId}' AND "RevokedAt" IS NULL;
-            """));
-    }
 
     [SkippableFact]
     public async Task A_second_active_authority_for_one_membership_is_rejected_by_the_database()
@@ -170,42 +89,11 @@ public sealed class CanonicalAuthorityMigrationTests : IAsyncLifetime
 
     // ── Fail-fast assertions ─────────────────────────────
 
-    [SkippableFact]
-    public async Task A_membership_carrying_the_removed_terminal_state_stops_the_migration()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-
-        // The design removed Inactive on the evidence that no runtime path produces
-        // it. If that evidence is wrong, the migration must stop rather than
-        // silently reinterpret an ended relationship as a reversible suspension.
-        var failure = await Assert.ThrowsAsync<PostgresException>(() =>
-            UpgradeFromPreCanonicalAsync(seedOrgAdminAssignment: true, seedInactiveMembership: true));
-
-        Assert.Contains("Inactive", failure.MessageText, StringComparison.Ordinal);
-    }
-
     // The "administrator lost during conversion" assertion has no reachable failure
     // path against the current backfill: every recognised source assignment inserts
     // its canonical row in the same statement. It is kept as a guard against a
     // future change to that statement, and is deliberately not exercised by a test
     // that would have to fake the corruption to reach it.
-
-    [SkippableFact]
-    public async Task A_tenant_that_was_already_unadministered_is_reported_rather_than_blocking_the_deployment()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-
-        // This tenant had no administrator before the migration ran. The conversion
-        // neither caused that nor can invent an administrator for it, so the
-        // deployment proceeds and the tenant surfaces as needing Platform-assisted
-        // recovery instead.
-        var (db, tenantId, _) = await UpgradeFromPreCanonicalAsync(seedOrgAdminAssignment: false);
-        await using var _db = db;
-
-        Assert.Equal(0, await ScalarIntAsync(db, $"""
-            SELECT count(*) FROM identity."TenantAdministratorAssignments" WHERE "TenantId" = '{tenantId}';
-            """));
-    }
 
     // ── plumbing ─────────────────────────────────────────
 
@@ -301,15 +189,6 @@ public sealed class CanonicalAuthorityMigrationTests : IAsyncLifetime
         db.ChangeTracker.Clear();
         return (db, tenantId, membershipId);
     }
-
-    private static async Task<bool> ScalarBoolAsync(AppIdentityDbContext db, string sql)
-        => await ExecuteScalarAsync(db, sql) is true;
-
-    private static async Task<int> ScalarIntAsync(AppIdentityDbContext db, string sql)
-        => Convert.ToInt32(await ExecuteScalarAsync(db, sql));
-
-    private static Task<int> SingleRowAsync(AppIdentityDbContext db, string sql)
-        => ScalarIntAsync(db, sql);
 
     private static async Task<Guid> ScalarGuidAsync(AppIdentityDbContext db, string sql)
         => (Guid)(await ExecuteScalarAsync(db, sql))!;

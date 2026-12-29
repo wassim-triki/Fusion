@@ -66,25 +66,4 @@ describe("Calibration by exception", () => {
     await waitFor(() => expect(m.decide).toHaveBeenCalledWith({ reviewId: "r-Rim Mahjoub", rating: 4, reason: "Carried the move alone", expectedVersion: 3 }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Rim is now Strong; Omar reads why"));
   });
-
-  it("a checked rating shows what was decided against last year, and can be undone", async () => {
-    render(<CalibrationPage roundId="round-1" />);
-    fireEvent.click(screen.getByRole("button", { name: /^Mouna/ }));
-    expect(screen.getByText("Needs improvement to Developing")).toBeTruthy();
-    expect(screen.getByText("Hiring slipped twice; a plan is agreed.")).toBeTruthy();
-    expect(screen.getByText("FY2026")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Next: Rim" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(m.undo).toHaveBeenCalledWith({ reviewId: "r-Mouna Trabelsi", expectedVersion: 9 }));
-  });
-
-  it("keeps all of a high-rating manager's reviews in one go", async () => {
-    const high = { kind: "ratesHigh" as const, grade: null, managerAverage: 4.2, managerReviews: 6, everyoneAverage: 3.5, everyoneReviews: 96, lastRating: null, lastCycle: null };
-    m.decideAll.mockResolvedValue({ saved: 2, error: null });
-    m.data = { ...m.data!, flagged: [card("Rim Mahjoub", { flag: high }), card("Sami Gharbi", { flag: high })] };
-    render(<CalibrationPage roundId="round-1" />);
-    expect(screen.getByText("Omar rates higher than other managers, 4.2 against 3.5 on average")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Keep all 2" }));
-    await waitFor(() => expect(m.decideAll.mock.calls[0]![0].map((d: { reviewId: string }) => d.reviewId)).toEqual(["r-Rim Mahjoub", "r-Sami Gharbi"]));
-  });
 });

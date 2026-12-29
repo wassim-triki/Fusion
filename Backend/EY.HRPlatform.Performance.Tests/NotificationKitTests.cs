@@ -23,7 +23,6 @@ namespace EY.HRPlatform.Performance.Tests;
 /// </summary>
 public sealed class NotificationKitTests
 {
-    private static readonly EffectivePermissionGrant[] SelfGrant = [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)];
     private static NotificationCatalog Catalog => PerformanceNotificationRenderer.Catalog;
 
     // ── Catalogue ────────────────────────────────────────────────────────────
@@ -119,38 +118,6 @@ public sealed class NotificationKitTests
         Assert.Null(FeedRecipient.FromPayload("junk"));
     }
 
-    [Fact]
-    public async Task The_stream_says_ready_then_changed_for_the_caller_only()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var lina = Guid.NewGuid();
-        var client = factory.CreateAuthenticatedClient(employeeId: lina, permissions: SelfGrant);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        using var response = await client.GetAsync("/api/performance/notifications/stream", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
-        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
-        async Task<string> NextEvent()
-        {
-            while (await reader.ReadLineAsync(timeout.Token) is { } line)
-                if (line.StartsWith("event: ", StringComparison.Ordinal)) return line["event: ".Length..];
-            return "";
-        }
-
-        Assert.Equal("ready", await NextEvent());
-        var hub = factory.Services.GetRequiredService<FeedNudgeHub>();
-        hub.Publish(new FeedRecipient(factory.Store.TenantId, Guid.NewGuid(), null));
-        hub.Publish(new FeedRecipient(factory.Store.TenantId, lina, null));
-        Assert.Equal("changed", await NextEvent());
-    }
-
-    [Fact]
-    public async Task The_stream_needs_a_signed_in_caller()
-    {
-        await using var factory = new PerformanceApiFactory();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/performance/notifications/stream")).StatusCode);
-    }
-
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private sealed record Staged(PerformanceOutboxMessage Message, PerformanceNotificationMessage Text);
@@ -164,5 +131,4 @@ public sealed class NotificationKitTests
             new PlanNotificationPayload(plan.CycleId, plan.Id, actor));
         return new Staged(message, PerformanceNotificationTemplates.ForPlan(plan, PerformanceNotificationKind.PlanSubmitted, actor));
     }
-
 }

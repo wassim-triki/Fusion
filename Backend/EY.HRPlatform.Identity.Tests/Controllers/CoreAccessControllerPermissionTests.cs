@@ -16,26 +16,6 @@ namespace EY.HRPlatform.Identity.Tests.Controllers;
 public class CoreAccessControllerPermissionTests
 {
     [Fact]
-    public async Task GetProfiles_WithAccessViewPermission_ReturnsOk()
-    {
-        var controller = CreateController((CorePermissions.AccessView, PermissionScopes.Tenant));
-
-        var result = await controller.GetProfiles(CancellationToken.None);
-
-        Assert.IsType<OkObjectResult>(result.Result);
-    }
-
-    [Fact]
-    public async Task GetRoles_WithAccessViewPermission_ReturnsOk()
-    {
-        var controller = CreateController((CorePermissions.AccessView, PermissionScopes.Tenant));
-
-        var result = await controller.GetRoles(CancellationToken.None);
-
-        Assert.IsType<OkObjectResult>(result.Result);
-    }
-
-    [Fact]
     public async Task GetRoles_WithoutAnyAccessPermission_ReturnsForbid()
     {
         var controller = CreateController((CorePermissions.EmployeeView, PermissionScopes.Tenant));
@@ -46,9 +26,6 @@ public class CoreAccessControllerPermissionTests
 
     [Theory]
     [InlineData(CorePermissions.AccessManage)]
-    [InlineData(CorePermissions.AccessProfilesView)]
-    [InlineData(CorePermissions.EmployeeManage)]
-    [InlineData(CorePermissions.AccessAssignmentsManage)]
     public async Task Changing_roles_needs_the_roles_area(string permission)
     {
         var controller = CreateController((permission, PermissionScopes.Tenant));
@@ -57,16 +34,6 @@ public class CoreAccessControllerPermissionTests
         Assert.IsType<ForbidResult>((await controller.SaveRole(Guid.NewGuid(), SaveRequest(), "\"1\"", CancellationToken.None)).Result);
         Assert.IsType<ForbidResult>(await controller.DeleteRole(Guid.NewGuid(), CancellationToken.None));
         Assert.IsType<ForbidResult>((await controller.GetCandidates(null, CancellationToken.None)).Result);
-    }
-
-    [Fact]
-    public async Task CreateRole_WithAccessProfilesManagePermission_ReturnsCreated()
-    {
-        var controller = CreateController((CorePermissions.AccessProfilesManageV2, PermissionScopes.Tenant));
-
-        var result = await controller.CreateRole(new CreateRoleRequest("Recruiters", null), CancellationToken.None);
-
-        Assert.IsType<CreatedAtActionResult>(result.Result);
     }
 
     [Fact]

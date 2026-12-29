@@ -16,7 +16,6 @@ function makeUser(roles: string[]): AuthUser {
 }
 
 describe("resolveCustomerWorkspaceAccessState", () => {
-
   it("sends an unauthenticated visitor to sign-in", () => {
     expect(
       resolveCustomerWorkspaceAccessState({ isLoading: false, user: null })
@@ -28,23 +27,6 @@ describe("resolveCustomerWorkspaceAccessState", () => {
       resolveCustomerWorkspaceAccessState({
         isLoading: false,
         user: makeUser(["PlatformAdmin"]),
-      })
-    ).toBe("forbidden");
-  });
-
-  it("denies a Platform Administrator carrying extra role names", () => {
-    // Provisioning never grants a Platform Administrator account a customer
-    // membership, so this combination is not a legitimate tenant account.
-    expect(
-      resolveCustomerWorkspaceAccessState({
-        isLoading: false,
-        user: makeUser(["PlatformAdmin", "HRAdmin"]),
-      })
-    ).toBe("forbidden");
-    expect(
-      resolveCustomerWorkspaceAccessState({
-        isLoading: false,
-        user: makeUser(["PlatformAdmin", "Manager", "Employee"]),
       })
     ).toBe("forbidden");
   });

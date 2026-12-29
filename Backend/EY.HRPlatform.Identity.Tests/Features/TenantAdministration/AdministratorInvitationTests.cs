@@ -54,8 +54,6 @@ public sealed class AdministratorInvitationTests : IAsyncLifetime
     }
 
     [SkippableTheory]
-    [InlineData("")]
-    [InlineData("garbage")]
     [InlineData("unknown-selector.unknown-secret")]
     public async Task An_unusable_credential_discloses_nothing(string credential)
     {

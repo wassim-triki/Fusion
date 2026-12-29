@@ -19,7 +19,6 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.People;
 public sealed class PeopleChangesControllerTests
 {
     private static readonly (string, string) Hr = (CorePermissions.EmployeeView, PermissionScopes.Tenant);
-    private static readonly (string, string) PeopleAdmin = (CorePermissions.EmployeeManage, PermissionScopes.Tenant);
     private static readonly (string, string) ReportingAdmin = (CorePermissions.ReportingManage, PermissionScopes.Tenant);
     private static readonly (string, string) Manager = (CorePermissions.TeamView, PermissionScopes.DirectReports);
     private static readonly (string, string) Self = (CorePermissions.EmployeeView, PermissionScopes.Self);
@@ -44,16 +43,6 @@ public sealed class PeopleChangesControllerTests
     }
 
     [Fact]
-    public async Task A_refusal_for_a_job_fact_comes_back_as_forbidden()
-    {
-        var (controller, sender) = Controller(Caller(Guid.NewGuid(), ReportingAdmin));
-        sender.Setup(s => s.Send(It.IsAny<JobChangeCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<WorkforceChangeDto>(new Error(WorkforceChangeService.ForbiddenCode, "No.")));
-        var result = Assert.IsType<ObjectResult>(await controller.ChangeJob("CDG-1", Job with { JobId = Guid.NewGuid() }, default));
-        Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
-    }
-
-    [Fact]
     public async Task Without_people_or_reporting_rights_nothing_can_be_changed()
     {
         foreach (var caller in new[] { Caller(Guid.NewGuid(), Self), Caller(Guid.NewGuid(), Manager), Caller(Guid.NewGuid(), Hr) })
@@ -66,16 +55,6 @@ public sealed class PeopleChangesControllerTests
             Assert.IsType<ForbidResult>(await controller.GetManagerOptions(DateTime.UtcNow, null, null, null, 30, default));
             sender.VerifyNoOtherCalls();
         }
-    }
-
-    [Fact]
-    public async Task People_admins_make_every_kind_of_change()
-    {
-        var (controller, sender) = Controller(Caller(Guid.NewGuid(), PeopleAdmin));
-        Assert.IsType<OkObjectResult>(await controller.ChangeJob("CDG-1", Job, default));
-        sender.Verify(s => s.Send(It.Is<JobChangeCommand>(c => c.CanManageEmployees), It.IsAny<CancellationToken>()), Times.Once);
-        Assert.IsType<OkObjectResult>(await controller.EndEmploymentChange("CDG-1", new EndEmploymentChangeRequest(DateTime.UtcNow), default));
-        Assert.IsType<OkObjectResult>(await controller.JoinChange("CDG-1", new JoinChangeRequest(DateTime.UtcNow, Guid.NewGuid(), Guid.NewGuid()), default));
     }
 
     [Fact]

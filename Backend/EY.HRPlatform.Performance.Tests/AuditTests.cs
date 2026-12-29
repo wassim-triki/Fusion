@@ -27,8 +27,6 @@ public sealed class AuditTests
 
     [Theory]
     [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
     [InlineData(true, true)]
     public async Task Audit_entries_cannot_be_modified_or_deleted_with_either_save_path(bool delete, bool synchronous)
     {

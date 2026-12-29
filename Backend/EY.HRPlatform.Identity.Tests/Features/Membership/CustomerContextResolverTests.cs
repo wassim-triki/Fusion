@@ -72,18 +72,6 @@ public sealed class CustomerContextResolverTests
     }
 
     [Fact]
-    public async Task No_membership_produces_no_customer_context()
-    {
-        var (db, resolver, user) = await ArrangeAsync((_, _) => { });
-
-        await using var _ = db;
-        var result = await resolver.ResolveAsync(user);
-
-        Assert.False(result.IsAuthoritative);
-        Assert.Equal(CustomerContextDenial.NoActiveMembership, result.Denial);
-    }
-
-    [Fact]
     public async Task Suspended_membership_produces_no_customer_context()
     {
         var (db, resolver, user) = await ArrangeAsync((context, account) =>

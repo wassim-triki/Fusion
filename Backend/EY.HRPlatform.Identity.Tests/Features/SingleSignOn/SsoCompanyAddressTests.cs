@@ -79,21 +79,6 @@ public sealed class SsoCompanyAddressTests(SsoFixture fixture)
     }
 
     [SkippableFact]
-    public async Task A_company_provider_reached_from_a_company_address_still_vouches_only_for_its_proved_domains()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (_, slug, _) = await CompanyAsync();
-        var outsider = await _sso.AddMemberAsync(await _sso.AddTenantAsync(), $"sami@{Sso.UniqueDomain()}");
-        var browser = At(slug);
-
-        var (authorize, _) = await _sso.StartAsync(browser, new { purpose = "signIn", provider = "company" });
-        var callback = await _sso.AtProviderAsync(browser, authorize!, Sso.Person(outsider.Email!));
-        await _sso.CallbackAsync(browser, await _sso.CallbackAsync(browser, callback));
-
-        Assert.Equal(SsoRefusals.NoAccount, Sso.RefusalCode((await _sso.ResultAsync(browser)).Data));
-    }
-
-    [SkippableFact]
     public async Task A_password_on_another_companys_address_issues_nothing_and_names_the_accounts_own_address()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

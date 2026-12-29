@@ -174,46 +174,6 @@ public sealed class YearTests
         Assert.True(other.IsFailure);
     }
 
-    [Fact]
-    public async Task A_manager_reads_their_people_by_goal_state_and_hr_the_company_goals_that_came_along()
-    {
-        var w = await World.ArrangeAsync();
-        var tenant = w.Store.TenantId;
-        await using (var arrange = w.Store.NewContext())
-        {
-            var plan = await arrange.EmployeePlans.SingleAsync(p => p.EmployeeId == w.Yasmine);
-            Objective Goal(string title, ObjectiveStatus status)
-            {
-                var goal = Objective.CreateEmployee(tenant, w.Cycle.Id, plan.Id, w.Yasmine, title, null, null, Start, End,
-                    ObjectiveMeasurement.ManualPercentage(), 50m, Start, End, Start, End);
-                goal.ReportStatus(status, DateTime.UtcNow);
-                return goal;
-            }
-            var last = PerformanceCycle.CreateDraft(tenant, "2025", Start.AddYears(-1), Start.AddDays(-1), Start.AddYears(-1).AddDays(20)).Activated();
-            last.Close();
-            var company = Objective.CreateStrategic(tenant, last.Id, "Grow the company", null, w.Karim, last.StartDate, last.EndDate,
-                ObjectiveMeasurement.ManualPercentage(), last.StartDate, last.EndDate);
-            company.Publish();
-            arrange.Cycles.Add(last);
-            arrange.Objectives.AddRange(Goal("Ship the API", ObjectiveStatus.OffTrack), Goal("Write the runbooks", ObjectiveStatus.AtRisk),
-                company, company.CarryInto(w.Cycle.Id, null, Start, End));
-            await arrange.SaveChangesAsync();
-        }
-        await using var db = w.Store.NewContext();
-
-        var karim = (await new GetYearHandler(db).Handle(new(w.Cycle.Id, new CycleVisibilityActor(w.Karim, false, null)), default)).Value;
-        var yasmine = Assert.Single(karim.Steps[1].Groups.SelectMany(g => g.People));
-        Assert.Equal((YearStandings.Never, ObjectiveStatus.OffTrack, "Ship the API", 0),
-            (yasmine.Standing, yasmine.GoalState, yasmine.GoalTitle, yasmine.MoreGoals));
-        Assert.Null(karim.CompanyGoals);
-
-        var hr = (await new GetYearHandler(db).Handle(new(w.Cycle.Id, new CycleVisibilityActor(Guid.NewGuid(), true, "Tenant")), default)).Value;
-        var goals = Assert.IsType<YearCompanyGoalsDto>(hr.CompanyGoals);
-        Assert.Equal((0, "2025", "Grow the company"), (goals.Published, goals.FromYear, Assert.Single(goals.Carried).Title));
-        // The company never reads a person's goal state.
-        Assert.All(hr.Steps.SelectMany(s => s.Groups).SelectMany(g => g.People), p => Assert.Null(p.GoalState));
-    }
-
     private static string[] Names(YearStepDto step) => step.Groups.SelectMany(g => g.People).Select(p => p.Name).OrderBy(n => n).ToArray();
 
     private static string Standing(YearStepDto step, string name) => step.Groups.Single(g => g.People.Any(p => p.Name == name)).Standing;

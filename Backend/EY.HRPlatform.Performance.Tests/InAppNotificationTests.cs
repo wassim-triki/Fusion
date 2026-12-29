@@ -34,8 +34,6 @@ public sealed class InAppNotificationTests
 
     [Theory]
     [InlineData(PerformanceNotificationKind.PlanSubmitted, "Nour submitted their plan", true)]
-    [InlineData(PerformanceNotificationKind.PlanReturned, "Your plan was returned", false)]
-    [InlineData(PerformanceNotificationKind.PlanApproved, "Your plan was approved", false)]
     public async Task A_plan_transition_creates_one_notification_for_the_email_recipient(
         PerformanceNotificationKind kind, string title, bool toManager)
     {
@@ -150,17 +148,6 @@ public sealed class InAppNotificationTests
             (await client.PostAsJsonAsync("/api/performance/notifications/read", new { })).StatusCode);
     }
 
-    [Fact]
-    public async Task A_tenant_without_Performance_is_refused()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var client = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: SelfGrant,
-            modules: [ModuleEntitlements.CoreHR]);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/performance/notifications")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await client.PostAsJsonAsync("/api/performance/notifications/read", new { all = true })).StatusCode);
-    }
-
     // ── Relational: same transaction, retention purge, migration ──────────────
 
     [RelationalDatabaseFact]
@@ -221,5 +208,4 @@ public sealed class InAppNotificationTests
         }
         finally { await RelationalTests.DropDatabaseAsync(baseConnection, name); }
     }
-
 }

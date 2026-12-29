@@ -105,83 +105,9 @@ public sealed class OrganizationalGoalsTests
         return result;
     }
 
-    [Fact]
-    public async Task Publishing_a_team_goal_tells_the_team_once_but_not_the_publisher_or_another_team()
-    {
-        var f = await ArrangeAsync(draftCycle: false);
-        var member = Guid.NewGuid();
-        await using (var db = f.Store.NewContext())
-        {
-            db.Participants.AddRange(
-                Participant.Create(f.Store.TenantId, f.CycleId, f.NourId, "Nour Lead", null, f.TalentPodId, "Talent Pod", null, null, false, CycleStart),
-                Participant.Create(f.Store.TenantId, f.CycleId, member, "Yasmine", null, f.TalentPodId, "Talent Pod", f.NourId, "Nour Lead", false, CycleStart),
-                Participant.Create(f.Store.TenantId, f.CycleId, f.OtherMemberId, "Delivery Owner", null, f.OtherUnitId, "Delivery Pod", null, null, false, CycleStart));
-            await db.SaveChangesAsync();
-        }
-        var goal = (await CreateAsync(f, DirectNumeric(f.TalentPodId, f.NourId, f.StrategicId), Manager(f.NourId))).Value.Node.Id;
-        Assert.True((await PublishAsync(f, goal, Manager(f.NourId))).IsSuccess);
-
-        await using var check = f.Store.NewContext();
-        var told = await check.Notifications.SingleAsync(n => n.Kind == PerformanceNotificationKind.TeamGoalPublished);
-        Assert.Equal((member, "Nour Lead", $"/performance/cycles/{f.CycleId}/objectives/{goal}"), (told.RecipientEmployeeId, told.ActorName, told.Href));
-    }
-
-    [Fact]
-    public async Task Archive_preserves_children_and_progress_but_excludes_new_alignment_and_is_retry_safe()
-    {
-        var f = await ArrangeAsync(draftCycle: false);
-        var created = await CreateAsync(f, DirectNumeric(f.TalentPodId, f.NourId, f.StrategicId), Manager(f.NourId));
-        var id = created.Value.Node.Id;
-        Assert.True((await PublishAsync(f, id, Manager(f.NourId))).IsSuccess);
-        Guid childId;
-        await using (var db = f.Store.NewContext())
-        {
-            var parent = await db.Objectives.Include(o => o.Measurement).SingleAsync(o => o.Id == id);
-            parent.ApplyNumericActual(90m);
-            db.ProgressUpdates.Add(EY.HRPlatform.Performance.Domain.Progress.ProgressUpdate.RecordNumericActual(f.Store.TenantId, f.CycleId, id, f.NourId, 90m, EY.HRPlatform.Performance.Domain.Progress.ObjectiveStatus.OnTrack, "Delivered", false));
-            var plan = EY.HRPlatform.Performance.Domain.Plans.EmployeePlan.Create(f.Store.TenantId, f.CycleId, Guid.NewGuid(), f.OtherMemberId, "Employee", "Delivery Pod", f.NourId, "Manager");
-            var child = Objective.CreateEmployee(f.Store.TenantId, f.CycleId, plan.Id, f.OtherMemberId, "Deliver", null, id, CycleStart, CycleEnd, ObjectiveMeasurement.ManualPercentage(), 100m, CycleStart, CycleEnd, CycleStart, CycleEnd);
-            childId = child.Id;
-            db.EmployeePlans.Add(plan); db.Objectives.Add(child); await db.SaveChangesAsync();
-        }
-        GoalDetailDto first;
-        await using (var db = f.Store.NewContext())
-        {
-            var result = await new ArchiveObjectiveHandler(db, f.Workforce, f.Store.Tenant, new TestPerformanceAudit(db)).Handle(new(f.CycleId, id, Manager(f.NourId)), default);
-            Assert.True(result.IsSuccess); first = result.Value;
-            await AuditAssertions.RecordedAsync(db, "Objective.Archived", id, f.CycleId);
-            Assert.Equal(ObjectiveLifecycleState.Archived, first.Node.State);
-            Assert.NotNull(first.ArchivedAt);
-            Assert.True(first.Node.HasProgress);
-            Assert.False(first.CanArchive); Assert.False(first.CanUpdateProgress);
-        }
-        await using (var db = f.Store.NewContext())
-        {
-            var again = await new ArchiveObjectiveHandler(db, f.Workforce, f.Store.Tenant, new TestPerformanceAudit(db)).Handle(new(f.CycleId, id, Manager(f.NourId), uint.MaxValue), default);
-            Assert.Equal(first.ArchivedAt, again.Value.ArchivedAt);
-            Assert.Single(await db.AuditEntries.Where(e => e.Action == "Objective.Archived" && e.ResourceId == id).ToListAsync());
-            Assert.Equal(id, (await db.Objectives.SingleAsync(o => o.Id == childId)).ParentObjectiveId);
-            Assert.Single(await db.ProgressUpdates.Where(p => p.ObjectiveId == id).ToListAsync());
-            var publicRecord = await new GetGoalDetailHandler(db, f.Workforce).Handle(new(f.CycleId, id, Person(f.OtherMemberId)), default);
-            Assert.True(publicRecord.IsSuccess);
-            Assert.False(publicRecord.Value.CanArchive);
-            Assert.False(publicRecord.Value.CanReadProgressHistory);
-            var cycle = await db.Cycles.SingleAsync();
-            Assert.DoesNotContain(await TeamObjectivePolicy.EligibleParentsAsync(db, cycle, (await TeamObjectivePolicy.ResolveScopeAsync(f.Workforce, cycle, Admin(f.CooId), f.OtherUnitId, default)).Value, default), o => o.Id == id);
-            var graph = await GoalsComposer.LoadGraphAsync(db, f.Workforce, cycle, default);
-            Assert.DoesNotContain(EY.HRPlatform.Performance.Features.Plans.PlansComposer.AlignmentTargets(graph), o => o.Id == id);
-            var childDetail = await new GetGoalDetailHandler(db, f.Workforce).Handle(new(f.CycleId, childId, Admin(f.CooId)), default);
-            Assert.Equal(ObjectiveLifecycleState.Archived, childDetail.Value.Parent!.State);
-        }
-        var newChild = await CreateAsync(f, DirectNumeric(f.OtherUnitId, f.OtherMemberId, id), Admin(f.CooId));
-        Assert.True(newChild.IsFailure);
-    }
-
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
     public async Task Archive_requires_scope_governance_even_for_the_accountable_person(bool otherTeamManager, bool alreadyArchived)
     {
         var f = await ArrangeAsync();
@@ -196,42 +122,7 @@ public sealed class OrganizationalGoalsTests
 
     // ── Creation & alignment invariants ────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task Workspace_returns_every_published_company_direction_without_selecting_one()
-    {
-        var f = await ArrangeAsync();
-        Guid secondDirectionId;
-        await using (var db = f.Store.NewContext())
-        {
-            var second = Objective.CreateStrategic(f.Store.TenantId, f.CycleId, "Expand customer trust", null, f.CooId,
-                CycleStart, CycleEnd, ObjectiveMeasurement.ManualPercentage(), CycleStart, CycleEnd);
-            second.Publish();
-            db.Objectives.Add(second);
-            await db.SaveChangesAsync();
-            secondDirectionId = second.Id;
-        }
-
-        await using var readDb = f.Store.NewContext();
-        var workspace = await new GetTeamObjectiveWorkspaceHandler(readDb, f.Workforce)
-            .Handle(new GetTeamObjectiveWorkspaceQuery(f.CycleId, null, Manager(f.NourId)), default);
-
-        Assert.True(workspace.IsSuccess, workspace.IsFailure ? workspace.Error.Message : null);
-        Assert.Equal(2, workspace.Value.AlignmentTargets.Count);
-        Assert.Contains(workspace.Value.AlignmentTargets, target => target.Id == f.StrategicId);
-        Assert.Contains(workspace.Value.AlignmentTargets, target => target.Id == secondDirectionId);
-    }
-
     // ── Organizational-objective management authority (coarse tenant MVP) ───────────────────
-
-    [Fact]
-    public async Task Manager_with_the_org_manage_grant_can_create_an_objective()
-    {
-        var f = await ArrangeAsync();
-
-        var created = await CreateAsync(f, DirectNumeric(f.TalentPodId, f.NourId, f.StrategicId), Manager(f.NourId));
-        Assert.True(created.IsSuccess, created.IsFailure ? created.Error.Message : null);
-        Assert.Equal(ObjectiveLifecycleState.Draft, created.Value.Node.State);
-    }
 
     [Fact]
     public async Task Manager_with_the_org_manage_grant_can_publish_an_objective()

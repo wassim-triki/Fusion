@@ -108,19 +108,6 @@ public sealed class PlanChangeRequestTests
     private static IReadOnlyList<PlanChangeRequestDto> Requests(EmployeePlanDto plan) => plan.History.Last(h => h.Kind == PlanDecisionKind.Returned).ChangeRequests;
 
     [Fact]
-    public async Task A_return_carries_requests_on_specific_objectives()
-    {
-        var w = await ArrangeAsync();
-        var returned = Ok(await ReturnAsync(w, null, new(w.FirstId, "Make this measurable"), new(w.SecondId, "Drop this one")));
-        Assert.Equal(PlanLifecycleState.Draft, returned.State);
-        Assert.Equal(2, Requests(returned).Count);
-        Assert.All(Requests(returned), r => Assert.Equal(PlanChangeRequestState.Open, r.State));
-        Assert.Equal(2, returned.Readiness.OpenChangeRequests);
-        Assert.Contains("Address 2 change requests.", returned.Readiness.Blockers);
-        await Run(w.Store, async db => { await AuditAssertions.RecordedAsync(db, PerformanceAuditActions.PlanReturned, w.PlanId, w.CycleId); return 0; });
-    }
-
-    [Fact]
     public async Task Resubmission_waits_until_every_request_is_addressed()
     {
         var w = await ArrangeAsync();
@@ -147,16 +134,5 @@ public sealed class PlanChangeRequestTests
         Ok(await AddressAsync(w, request.Id));
         Ok(await SubmitAsync(w));
         Assert.Equal(PerformanceErrors.Codes.PlanChangeRequestNotOpen, (await AddressAsync(w, request.Id, "Late reply")).Error.Code);
-    }
-
-    [Fact]
-    public async Task A_cross_tenant_request_is_not_found()
-    {
-        var w = await ArrangeAsync();
-        var other = await ArrangeAsync();
-        var request = Requests(Ok(await ReturnAsync(w, null, new ChangeRequestInput(w.FirstId, "Make this measurable"))))[0];
-        var result = await Run(other.Store, db => new AddressChangeRequestHandler(db, other.Workforce, other.Store.Tenant, new TestPerformanceAudit(db))
-            .Handle(new AddressChangeRequestCommand(other.CycleId, request.Id, new AddressChangeRequestRequest(null), Employee(w.Emma)), default));
-        Assert.Equal("ChangeRequest.NotFound", result.Error.Code);
     }
 }

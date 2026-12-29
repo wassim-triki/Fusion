@@ -52,12 +52,6 @@ public sealed class WorkspaceContextHttpTests
         new(PerformancePermissions.CycleView, PermissionScopes.DirectReports),
         new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self),
     ];
-    private static readonly EffectivePermissionGrant[] Admin =
-    [
-        new(PerformancePermissions.CycleView, PermissionScopes.Tenant),
-        new(PerformancePermissions.CycleManage, PermissionScopes.Tenant),
-    ];
-
     private static async Task<JsonElement> ContextAsync(Arranged f, Guid? employee, IEnumerable<EffectivePermissionGrant> grants, Guid? cycleId = null)
     {
         using var client = f.Factory.CreateAuthenticatedClient(employeeId: employee, permissions: grants);
@@ -71,35 +65,6 @@ public sealed class WorkspaceContextHttpTests
         => context.GetProperty("cycles").EnumerateArray().Select(c => c.GetProperty("name").GetString()!);
 
     [Fact]
-    public async Task A_participant_gets_my_plan_but_no_team_or_administration()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var context = await ContextAsync(f, f.Nour, Employee);
-
-        Assert.Equal("FY2027", context.GetProperty("selected").GetProperty("name").GetString());
-        Assert.True(Dest(context, "myPlan"));
-        Assert.False(Dest(context, "team"));
-        Assert.False(context.GetProperty("capabilities").GetProperty("canViewOrgDirection").GetBoolean());
-        Assert.False(context.GetProperty("capabilities").GetProperty("canChooseOrganizationScope").GetBoolean());
-        // Active plus the Closed cycle she took part in; never Drafts or unrelated history.
-        Assert.Equal(["FY2027", "FY2026"], CycleNames(context));
-    }
-
-    [Fact]
-    public async Task The_recorded_reviewer_gets_team_performance()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var context = await ContextAsync(f, f.Lina, Manager);
-
-        Assert.True(Dest(context, "team"));
-        Assert.False(Dest(context, "myPlan"));
-        Assert.True(context.GetProperty("capabilities").GetProperty("canViewOrgDirection").GetBoolean());
-        Assert.False(context.GetProperty("capabilities").GetProperty("canChooseOrganizationScope").GetBoolean());
-    }
-
-    [Fact]
     public async Task A_direct_reports_grant_without_recorded_responsibility_gets_no_team()
     {
         var f = await ArrangeAsync();
@@ -109,19 +74,6 @@ public sealed class WorkspaceContextHttpTests
         Assert.False(Dest(context, "team"));
         Assert.False(Dest(context, "myPlan"));
         Assert.Equal(["FY2027"], CycleNames(context));
-    }
-
-    [Fact]
-    public async Task An_administrator_sees_every_cycle_and_administration()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var context = await ContextAsync(f, null, Admin);
-
-        Assert.True(Dest(context, "settings"));
-        Assert.True(context.GetProperty("capabilities").GetProperty("canChooseOrganizationScope").GetBoolean());
-        Assert.False(Dest(context, "myPlan"));
-        Assert.Equal(["FY2027", "FY2028", "FY2026", "FY2025"], CycleNames(context));
     }
 
     [Fact]

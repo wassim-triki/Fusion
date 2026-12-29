@@ -20,47 +20,6 @@ public sealed class ReviewRoundsTests
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     [Fact]
-    public async Task Create_requires_active_cycle_and_copies_defaults_and_confirmed_roster_responsibility()
-    {
-        var draftStore = TestStore.ForNewTenant();
-        var cycle = PerformanceCycle.CreateDraft(draftStore.TenantId, "FY26", Start, End, Start.AddDays(30));
-        await using (var db = draftStore.NewContext())
-        {
-            db.Cycles.Add(cycle);
-            await db.SaveChangesAsync();
-            var rejected = await new CreateReviewRoundHandler(db, draftStore.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-                .Handle(new(cycle.Id), default);
-            Assert.True(rejected.IsFailure);
-        }
-
-        var store = TestStore.ForNewTenant();
-        cycle = PerformanceCycle.CreateDraft(store.TenantId, "FY26", Start, End, Start.AddDays(30));
-        cycle.Activated();
-        var participant = Participant.Create(store.TenantId, cycle.Id, Guid.NewGuid(), "Subject", null, null, null,
-            Guid.NewGuid(), "Recorded reviewer", false, Start, ReviewerBasis.CoreManagerAtCycleStart);
-        await using (var db = store.NewContext())
-        {
-            db.Cycles.Add(cycle);
-            db.Participants.Add(participant);
-            db.CycleSettings.Add(CycleSettings.CreateDefault(store.TenantId));
-            await db.SaveChangesAsync();
-        }
-        await using (var db = store.NewContext())
-        {
-            var result = await new CreateReviewRoundHandler(db, store.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-                .Handle(new(cycle.Id), default);
-            Assert.True(result.IsSuccess);
-            Assert.True(result.Value.SelfAssessmentEnabled);
-            Assert.True(result.Value.ObjectiveRatingsEnabled);
-            Assert.False(result.Value.CalibrationEnabled);
-            var subject = Assert.Single(result.Value.Subjects);
-            Assert.Equal(participant.EmployeeId, subject.SubjectEmployeeId);
-            Assert.Equal(participant.ManagerEmployeeId, subject.ReviewerEmployeeId);
-            Assert.Equal(ReviewerBasis.CoreManagerAtCycleStart, subject.ReviewerBasis);
-        }
-    }
-
-    [Fact]
     public async Task Launch_is_idempotent_freezes_scale_starts_manager_stage_and_keeps_deadlines_advisory()
     {
         var store = TestStore.ForNewTenant();

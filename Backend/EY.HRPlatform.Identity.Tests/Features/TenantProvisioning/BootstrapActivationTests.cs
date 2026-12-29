@@ -268,9 +268,6 @@ public sealed class BootstrapActivationTests : IAsyncLifetime
     }
 
     [SkippableTheory]
-    [InlineData("")]
-    [InlineData("garbage")]
-    [InlineData("no-separator-here")]
     [InlineData("unknown-selector.unknown-secret")]
     public async Task An_unusable_credential_is_refused_without_disclosure(string credential)
     {

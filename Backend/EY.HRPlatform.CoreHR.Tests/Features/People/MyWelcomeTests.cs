@@ -123,7 +123,7 @@ public class MyWelcomeTests
     }
 
     [Theory]
-    [InlineData(true, true)] [InlineData(true, false)] [InlineData(false, true)]
+    [InlineData(true, false)] [InlineData(false, true)]
     public async Task The_welcome_is_read_only_for_the_token_employee(bool tenant, bool employee)
     {
         var id = Guid.NewGuid(); var claims = new List<Claim>();

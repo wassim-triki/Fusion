@@ -279,39 +279,7 @@ describe("PeopleProfileWorkspace", () => {
     expect(screen.queryByRole("heading", { name: "Job information" })).not.toBeInTheDocument();
   });
 
-  it("shows a colleague the person's team from the directory, and only names and jobs", () => {
-    mockProfile.mockReturnValue(q({ data: { ...profile(), directReportCount: 0, directReports: [] } }));
-    mockPersonal.mockReturnValue(q({ data: personal({ access: "Directory", mobile: null }) }));
-    mockDirectory.mockReturnValue({ data: { people: [
-      { employeeKey: "E-KEY-1", displayName: "Ada Lovelace", jobTitle: "Engineer", photoUrl: null, manager: { employeeKey: "E-KEY-9" } },
-      { employeeKey: "E-KEY-5", displayName: "Alan Turing", jobTitle: "Analyst", photoUrl: null, manager: { employeeKey: "E-KEY-9" } },
-      { employeeKey: "E-KEY-6", displayName: "Someone Else", jobTitle: "Other", photoUrl: null, manager: { employeeKey: "E-KEY-2" } },
-    ] } });
-    render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
-    expect(screen.getAllByText("Alan Turing").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Someone Else")).not.toBeInTheDocument();
-    mockDirectory.mockReturnValue({ data: undefined });
-  });
-
-  it("leaves Documents to whoever sees all personal details", () => {
-    mockProfile.mockReturnValue(q({ data: profile() }));
-    render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
-    expect(screen.getByRole("navigation", { name: "Profile sections" })).toHaveTextContent("OverviewJobPersonalPerformanceAccess");
-    expect(screen.queryByRole("link", { name: "Documents" })).not.toBeInTheDocument();
-  });
-
   describe("Personal tab", () => {
-    it("shows a branch manager the mobile and nothing private", () => {
-      tab("personal");
-      mockProfile.mockReturnValue(q({ data: profile() }));
-      render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
-      expect(screen.getByText("+216 22 418 907")).toBeInTheDocument();
-      expect(screen.getByText("Ada L.")).toBeInTheDocument();
-      expect(screen.queryByRole("heading", { name: "Home address" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("heading", { name: "Emergency contacts" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /^Edit (?!work email)/ })).not.toBeInTheDocument();
-    });
-
     it("lets HR edit a section in place and saves the whole tab against the version read", async () => {
       tab("personal");
       mockProfile.mockReturnValue(q({ data: profile() }));
@@ -345,21 +313,5 @@ describe("PeopleProfileWorkspace", () => {
     render(<PeopleProfileWorkspace employeeKey="E-MISSING" />);
     expect(screen.getByRole("link", { name: "People" })).toHaveAttribute("href", "/core/people");
     expect(screen.queryByText("E-MISSING")).toBeNull();
-  });
-
-  describe("Performance tab", () => {
-    beforeEach(() => {
-      mockCanEnterPerformance.mockReturnValue(true);
-      mockProfile.mockReturnValue(q({ data: profile() }));
-      mockSummary.mockReturnValue({ data: undefined, error: null, isLoading: true, refetch: vi.fn() });
-    });
-
-    it("is absent when the tenant or viewer has no Performance", () => {
-      mockCanEnterPerformance.mockReturnValue(false);
-      tab("performance");
-      render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
-      expect(screen.queryByRole("link", { name: "Performance" })).not.toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-    });
   });
 });

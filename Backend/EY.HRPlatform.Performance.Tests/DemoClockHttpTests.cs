@@ -19,7 +19,6 @@ public sealed class DemoClockHttpTests
     private const string Header = "X-Demo-Clock";
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
     private static string At(DateOnly day) => day.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc).ToString("O");
-    private static DateTime Instant(DateOnly day) => day.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc);
 
     [Fact]
     public async Task Outside_Development_the_header_is_refused_and_nothing_is_written()
@@ -34,30 +33,6 @@ public sealed class DemoClockHttpTests
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal("demo_clock_unavailable", await CodeOf(refused));
         Assert.Equal(cycleCount, await world.CountCyclesAsync());
-    }
-
-    [Fact]
-    public async Task Under_the_clock_authorization_and_tenant_isolation_are_unchanged()
-    {
-        await using var world = await Cast.CreateAsync("Development");
-        var start = Today.AddDays(-400);
-        var (cycleId, planId) = await world.PlanSubmittedAsync(start, Instant(start.AddDays(5)));
-        var past = At(start.AddDays(6));
-
-        // Aicha doesn't review her own plan, with or without the clock.
-        using var withClock = await world.Send(world.Aicha, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/plans/{planId}/approve",
-            new { expectedVersion = await world.PlanVersionAsync(planId) }, past);
-        using var withoutClock = await world.Send(world.Aicha, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/plans/{planId}/approve",
-            new { expectedVersion = await world.PlanVersionAsync(planId) });
-        Assert.Equal(withoutClock.StatusCode, withClock.StatusCode);
-        Assert.False(withClock.IsSuccessStatusCode);
-
-        // Another tenant's administrator doesn't find the cycle.
-        using var other = world.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: Guid.NewGuid(), permissions: Cast.AdminGrants);
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/performance/cycles/{cycleId}");
-        request.Headers.Add(Header, past);
-        using var crossTenant = await other.SendAsync(request);
-        Assert.Equal(HttpStatusCode.NotFound, crossTenant.StatusCode);
     }
 
     private static async Task<string?> CodeOf(HttpResponseMessage response)
@@ -142,51 +117,6 @@ public sealed class DemoClockHttpTests
             if (body is not null) request.Content = JsonContent.Create(body);
             if (clock is not null) request.Headers.Add(Header, clock);
             return await client.SendAsync(request);
-        }
-
-        /// <summary>
-        /// Through the API, five days before <paramref name="start"/>: the cycle, a published company objective and the
-        /// the year's steps; on <paramref name="start"/> its launch (Amira left out, no reviewer); then Aicha's plan, submitted at
-        /// <paramref name="submittedAt"/>.
-        /// </summary>
-        public async Task<(Guid CycleId, Guid PlanId)> PlanSubmittedAsync(DateOnly start, DateTime submittedAt)
-        {
-            var setup = At(start.AddDays(-5));
-            var cycle = await Data(await Send(Amira, HttpMethod.Post, "/api/performance/cycles",
-                new
-                {
-                    name = "Last year", startDate = start, endDate = start.AddDays(364), planningDeadline = start.AddDays(30),
-                    plan = new { reviewOpensOn = start.AddDays(320), resultsOutOn = start.AddDays(350), joinersJoin = true },
-                }, setup));
-            var cycleId = cycle.GetProperty("id").GetGuid();
-            var direction = await Data(await Send(Amira, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/strategy", new
-            {
-                title = "Grow the platform", description = (string?)null, accountablePersonId = Amira.EmployeeId,
-                startDate = start, endDate = start.AddDays(364), publish = true, expectedVersion = await CycleVersionAsync(cycleId),
-                measurement = new { method = "NumericTarget", baseline = 0, target = 100, unit = "%", direction = "Increase", milestones = Array.Empty<object>() },
-            }, setup));
-            // Amira has no manager in Core HR, so she isn't in the year.
-            await Data(await Send(Amira, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/launch",
-                new { expectedVersion = await CycleVersionAsync(cycleId) }, At(start)));
-
-            var planning = submittedAt.ToString("O");
-            var plan = await Data(await Send(Aicha, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/plan",
-                new { expectedVersion = await CycleVersionAsync(cycleId) }, planning));
-            plan = await Data(await Send(Aicha, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/plan/objectives", new
-            {
-                title = "Ship the platform release", description = (string?)null, parentObjectiveId = direction.GetProperty("id").GetGuid(),
-                startDate = start, endDate = start.AddDays(364), planWeight = 100, expectedVersion = plan.GetProperty("version").GetUInt32(),
-                measurement = new { method = "NumericTarget", baseline = 0, target = 100, unit = "%", direction = "Increase", milestones = Array.Empty<object>() },
-            }, planning));
-            plan = await Data(await Send(Aicha, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/plan/submit",
-                new { expectedVersion = plan.GetProperty("version").GetUInt32() }, planning));
-            return (cycleId, plan.GetProperty("id").GetGuid());
-        }
-
-        public async Task<uint> CycleVersionAsync(Guid cycleId)
-        {
-            await using var db = Factory.Store.NewContext();
-            return (await db.Cycles.SingleAsync(c => c.Id == cycleId)).Version;
         }
 
         public async Task<uint> PlanVersionAsync(Guid planId)

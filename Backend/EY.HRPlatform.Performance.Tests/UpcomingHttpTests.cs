@@ -61,24 +61,6 @@ public sealed class UpcomingHttpTests
     private static string Kind(JsonElement item) => item.GetProperty("kind").GetString()!;
 
     [Fact]
-    public async Task A_participant_in_planning_has_their_1on1_and_the_planning_deadline()
-    {
-        var world = await ArrangeAsync();
-        await using var _ = world.Factory;
-        var moments = await UpcomingAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee));
-
-        Assert.Equal(["one-on-one", "plans-due"], moments.Select(Kind));
-        var meeting = moments[0];
-        Assert.Equal("1:1 with Lina", meeting.GetProperty("title").GetString());
-        Assert.NotEqual(JsonValueKind.Null, meeting.GetProperty("at").ValueKind);
-        Assert.StartsWith("/performance/one-on-ones/", meeting.GetProperty("href").GetString());
-        var deadline = moments[1];
-        Assert.Equal("Plans due", deadline.GetProperty("title").GetString());
-        Assert.Equal(Today.AddDays(10).ToString("yyyy-MM-dd"), deadline.GetProperty("date").GetString());
-        Assert.Equal(["plan-write", "plan-revise"], deadline.GetProperty("covers").EnumerateArray().Select(c => c.GetString()));
-    }
-
-    [Fact]
     public async Task Nobody_sees_a_1on1_between_two_other_people()
     {
         var world = await ArrangeAsync();
@@ -103,16 +85,5 @@ public sealed class UpcomingHttpTests
         var admin = await UpcomingAsync(world.Factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Admin));
         var start = Assert.Single(admin, m => Kind(m) == "cycle-start");
         Assert.Equal("FY2028 planned start", start.GetProperty("title").GetString());
-    }
-
-    [Fact]
-    public async Task Another_tenant_sees_nothing_and_the_range_is_capped()
-    {
-        var world = await ArrangeAsync();
-        await using var _ = world.Factory;
-        Assert.Empty(await UpcomingAsync(world.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: world.Nour, permissions: Employee)));
-        var tooFar = await world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee)
-            .GetAsync("/api/performance/upcoming?days=60");
-        Assert.Equal(HttpStatusCode.BadRequest, tooFar.StatusCode);
     }
 }

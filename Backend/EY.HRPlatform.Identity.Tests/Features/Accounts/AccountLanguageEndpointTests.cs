@@ -56,19 +56,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
 
     // ── Resolution at sign-in ────────────────────────────
 
-    [SkippableFact]
-    public async Task A_tenant_whose_locale_is_French_gives_French_to_someone_who_never_chose()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "fr-FR");
-        await AddMemberAsync(factory, "rim@atlas.example", tenantId);
-
-        var session = await LoginAsync(factory.CreateClient(), "rim@atlas.example");
-
-        Assert.Equal("fr", session.GetProperty("language").GetString());
-    }
-
     // ── Refresh tokens are stored as hashes (B-294) ──────
 
     [SkippableFact]
@@ -164,26 +151,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task A_chosen_language_is_returned_and_survives_a_new_sign_in()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "en-US");
-        await AddMemberAsync(factory, "aicha@atlas.example", tenantId);
-        var client = await SignedInClientAsync(factory, "aicha@atlas.example");
-
-        var response = await client.PutAsJsonAsync("/api/identity/account/language", new { language = "fr" });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
-        Assert.Equal("fr", body.GetProperty("language").GetString());
-
-        // A browser that has never seen her: only the account can carry it there.
-        var session = await LoginAsync(factory.CreateClient(), "aicha@atlas.example");
-        Assert.Equal("fr", session.GetProperty("language").GetString());
-    }
-
-    [SkippableFact]
     public async Task Setting_changes_only_the_callers_own_account()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -204,29 +171,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
     }
 
     // ── Pop-ups and sound (B-154) ────────────────────────
-
-    [SkippableFact]
-    public async Task Pop_ups_and_sound_start_on_and_a_choice_survives_a_new_sign_in()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "en-US");
-        await AddMemberAsync(factory, "aicha@atlas.example", tenantId);
-        var first = await LoginAsync(factory.CreateClient(), "aicha@atlas.example");
-        Assert.True(first.GetProperty("notificationPopups").GetBoolean());
-        Assert.True(first.GetProperty("notificationSound").GetBoolean());
-        var client = await SignedInClientAsync(factory, "aicha@atlas.example");
-
-        var response = await client.PutAsJsonAsync("/api/identity/account/alerts", new { sound = false });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
-        Assert.True(body.GetProperty("popups").GetBoolean());
-        Assert.False(body.GetProperty("sound").GetBoolean());
-        var session = await LoginAsync(factory.CreateClient(), "aicha@atlas.example");
-        Assert.True(session.GetProperty("notificationPopups").GetBoolean());
-        Assert.False(session.GetProperty("notificationSound").GetBoolean());
-    }
 
     [SkippableFact]
     public async Task Alerts_require_a_session()

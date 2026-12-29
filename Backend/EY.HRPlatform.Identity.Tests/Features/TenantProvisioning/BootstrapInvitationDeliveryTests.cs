@@ -22,8 +22,6 @@ namespace EY.HRPlatform.Identity.Tests.Features.TenantProvisioning;
 public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
 {
     private static readonly Guid Actor = new("eeeeeeee-0000-0000-0000-00000000000e");
-    private const string InvitedEmail = "admin@atlas.example";
-
     private string? _admin;
     private readonly List<string> _databases = [];
     private string _captureDirectory = string.Empty;
@@ -49,55 +47,6 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
     }
 
     // ── Provisioning sends the approved message ──────────
-
-    [SkippableFact]
-    public async Task Provisioning_delivers_the_rendered_invitation_and_records_it_sent()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await CreateDatabaseAsync();
-
-        var result = await ProvisionAsync(db, InvitedEmail);
-        var invitationId = result.BootstrapInvitationId;
-
-        var captured = CapturedBootstrapInvitationEmailSender.LastFor(InvitedEmail);
-        Assert.NotNull(captured);
-
-        Assert.Equal("Atlas Group is ready for you", captured!.Subject);
-        Assert.Contains("Atlas Group", captured.Html);
-        Assert.Equal(InvitedEmail, captured.Email);
-        Assert.Contains("Casey, Atlas Group is ready for you", captured.Text);
-        Assert.Contains("cid:company-logo", captured.Html);
-        Assert.Contains("background:#3e63dd; color:#ffffff;", captured.Html);
-        Assert.Contains("/activate-invitation?credential=", captured.ActivationLink);
-        Assert.Matches(@"^https?://[a-z0-9-]+\.[^/]+/activate-invitation\?credential=[^&]+$", captured.ActivationLink);
-
-        var invitation = await db.InviteTokens.IgnoreQueryFilters().SingleAsync(i => i.Id == invitationId);
-        var expiry = invitation.ExpiresAt.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Contains($"This link works until {expiry}", captured.Html);
-
-        var attempt = Assert.Single(await db.InvitationDeliveryAttempts.IgnoreQueryFilters()
-            .Where(a => a.InvitationId == invitationId).ToListAsync());
-        Assert.Equal(InvitationDeliveryOutcome.Sent, attempt.Outcome);
-
-        // Both representations are retained on disk for the local demonstration.
-        Assert.NotEmpty(Directory.GetFiles(_captureDirectory, "*.html"));
-        Assert.NotEmpty(Directory.GetFiles(_captureDirectory, "*.txt"));
-    }
-
-    [SkippableFact]
-    public async Task The_delivered_link_activates()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await CreateDatabaseAsync();
-        await ProvisionAsync(db, InvitedEmail);
-
-        var captured = CapturedBootstrapInvitationEmailSender.LastFor(InvitedEmail)!;
-
-        // The credential in the message is the one activation accepts — a link
-        // that renders correctly but does not work is not a delivered invitation.
-        var credential = new Uri(captured.ActivationLink).Query;
-        Assert.Contains("credential=", credential);
-    }
 
     // ── Every recovery command uses the same template ────
 

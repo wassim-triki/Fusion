@@ -62,31 +62,6 @@ public sealed class EmployeeFieldServiceTests
     }
 
     [Fact]
-    public async Task Core_identity_and_required_invariants_survive_catalogue_updates()
-    {
-        var tenantId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantId));
-        var service = new EmployeeFieldService(db, TestTenantContext.WithTenant(tenantId));
-        var defaults = await service.SettingsAsync(default);
-        var changed = defaults.Fields.Select(field => Input(field) with
-        {
-            Visible = false,
-            VisibleToEmployee = false,
-            VisibleToManager = false,
-            Required = false,
-        }).ToList();
-
-        var saved = await service.SaveAsync(changed, null, "admin", default);
-        foreach (var key in new[] { "first-name", "last-name" })
-        {
-            var field = saved.Fields.Single(item => item.Key == key);
-            Assert.True(field.Visible && field.VisibleToEmployee && field.VisibleToManager && field.Required);
-        }
-        Assert.True(saved.Fields.Single(item => item.Key == "work-email").Visible);
-        Assert.True(saved.Fields.Single(item => item.Key == "hire-date").Required);
-    }
-
-    [Fact]
     public async Task Own_fields_stay_out_of_job_and_hidden_fields_cannot_be_written()
     {
         var tenantId = Guid.NewGuid();

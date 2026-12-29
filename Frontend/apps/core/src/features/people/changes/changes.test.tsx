@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { PeopleProfileDto, WorkforceChangeDetails, WorkforceChangeDto } from "@repo/api";
 
 const { rights, draft, createJob, coming, approvalTypes } = vi.hoisted(() => ({
@@ -44,8 +44,6 @@ vi.mock("@repo/api/query", async (original) => ({
 }));
 vi.mock("../api/use-people", () => ({ usePeopleProfile: () => ({ data: { ...person(), comingUp: coming.current } }) }));
 vi.mock("@/features/organization/api/use-organization", () => ({ useOrganizationHierarchy: () => ({ data: { roots: [] }, isLoading: false }) }));
-
-import { setWriteLock } from "@repo/ds";
 import { ComingUpCard } from "./coming-up";
 import { ChangePanel } from "./change-panel";
 
@@ -82,33 +80,7 @@ const move: WorkforceChangeDto = {
   }),
 };
 
-const leaveNow: WorkforceChangeDto = {
-  ...move, id: "l1", kind: "Leave", effectiveDate: "2026-11-02", status: "InEffect", canCancel: false, canEdit: true,
-  lastDay: "2099-11-20", back: "2099-11-23",
-  details: details({ leaveTypeId: "annual", leaveType: "Annual leave", leaveUntil: "2099-11-20", isReportingOnly: false }),
-};
-
-/** Opens the card's ⋯ menu, the way a keyboard does. */
-function openMenu() {
-  fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
-}
-
 describe("people changes", () => {
-  it("keeps a change greyed while seeing Fusion as someone (B-220)", () => {
-    act(() => setWriteLock("You're seeing Fusion as Hela, so nothing can be changed"));
-    render(<ComingUpCard change={leaveNow} canChange onEdit={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "More" })).toBeDisabled();
-    act(() => setWriteLock(null));
-  });
-
-  it("names leave under way by its return, and HR ends it early rather than cancelling it", () => {
-    render(<ComingUpCard change={leaveNow} canChange onEdit={vi.fn()} />);
-    expect(screen.getByText("Back from annual leave")).toBeInTheDocument();
-    openMenu();
-    expect(screen.getByRole("menuitem", { name: "End early" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Cancel leave" })).not.toBeInTheDocument();
-  });
-
   it("sends a manager's leave for their report for approval when the company approves leave", () => {
     Object.assign(rights, { people: false, propose: true });
     render(<ChangePanel employeeKey="HELA" kind="leave" onClose={vi.fn()} />);
@@ -118,27 +90,8 @@ describe("people changes", () => {
     Object.assign(rights, { people: true, propose: false });
   });
 
-  it("names a coming move from → to, opens its date, and keeps Edit and Cancel under its ⋯ (D-144)", () => {
-    render(<ComingUpCard change={move} canChange onEdit={vi.fn()} seeHref="/people/HELA?asOf=2099-12-01" />);
-    expect(screen.getByText("Moves to Amira Khelifi's team")).toBeInTheDocument();
-    expect(screen.getByText("Omar Mansour")).toBeInTheDocument();
-    expect(screen.getByText("Team of 5 stays with Omar Mansour")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /See Hela on/ })).toHaveAttribute("href", "/people/HELA?asOf=2099-12-01");
-    openMenu();
-    expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Cancel change" })).toBeInTheDocument();
-  });
-
   it("offers no actions to someone who can't change it", () => {
     render(<ComingUpCard change={move} canChange={false} />);
     expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
-  });
-
-  it("shows a reporting admin only the line: job facts are absent, not greyed", () => {
-    rights.people = false;
-    render(<ChangePanel employeeKey="HELA" kind="job" onClose={vi.fn()} />);
-    expect(screen.getByText(/^Change manager for /)).toBeInTheDocument();
-    expect(screen.queryByText("Job")).not.toBeInTheDocument();
-    rights.people = true;
   });
 });

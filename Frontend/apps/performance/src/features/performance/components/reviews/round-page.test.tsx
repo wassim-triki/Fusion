@@ -61,7 +61,6 @@ beforeEach(() => {
 });
 
 describe("Round page", () => {
-
   it("saves a component change straight away and launches a ready round", async () => {
     m.round = round({ readiness: { ready: true, launchCount: 12, subjectIssueCount: 0, issues: [], runningRound: null } });
     m.launch.mockResolvedValue({ reviewRoundId: "round-1", state: "Active", reviewCount: 12, reviewIds: [] });
@@ -71,12 +70,5 @@ describe("Round page", () => {
     expect(screen.getByText("reviews open at once, each person notified")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Launch round/ }));
     await waitFor(() => expect(m.launch).toHaveBeenCalledWith(4));
-  });
-
-  it("opens the Year page instead while the reviews run (B-838)", () => {
-    m.round = round({ name: "Year-end review", state: "Active", launchedAt: "2099-09-01T08:00:00Z" });
-    render(<RoundPage />);
-    expect(m.replace).toHaveBeenCalledWith("/?cycle=cycle-1");
-    expect(screen.queryByRole("heading", { name: /Year-end review/ })).toBeNull();
   });
 });

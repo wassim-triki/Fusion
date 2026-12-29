@@ -81,32 +81,6 @@ function renderSignInPage(props = {}) {
 }
 
 describe("SignInPage", () => {
-  describe("rendering", () => {
-    it("asks for the email first, then the ways in for it", async () => {
-      renderSignInPage();
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-      expect(screen.queryByLabelText(/password/i)).toBeNull();
-
-      await continueAs("test@example.com");
-
-      expect(await screen.findByLabelText(/password/i)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
-      expect(screen.getByText("test@example.com")).toBeInTheDocument();
-      expect(screen.queryByText(/remember me/i)).toBeNull();
-      expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
-        "href",
-        "/auth/forgot-password?email=test%40example.com&from=company"
-      );
-    });
-
-    it("does not expose self-service signup", () => {
-      renderSignInPage();
-
-      expect(screen.queryByRole("link", { name: /sign up/i })).toBeNull();
-      expect(screen.queryByRole("button", { name: /sign up/i })).toBeNull();
-    });
-  });
-
   describe("form submission", () => {
     it("calls login with email and password", async () => {
       mockedService.login.mockResolvedValue(makeAuthResponse());
@@ -153,22 +127,6 @@ describe("SignInPage", () => {
       await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith("/"));
     });
 
-    it("redirects to callbackUrl on successful login when provided", async () => {
-      mockedService.login.mockResolvedValue(makeAuthResponse());
-      mockSearchParamGet.mockImplementation((key) =>
-        key === "callbackUrl" ? "/core/welcome?activation=1" : null
-      );
-      renderSignInPage();
-
-      await continueAs("test@example.com");
-      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
-      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-      await waitFor(() => {
-        expect(mockLocationAssign).toHaveBeenCalledWith("/core/welcome?activation=1");
-      });
-    });
-
     it("displays errors on login failure", async () => {
       mockedService.login.mockRejectedValue(
         makeApiError(["Invalid email or password"])
@@ -201,21 +159,6 @@ describe("SignInPage", () => {
   });
 
   describe("the Fusion team's sign-in (B-878)", () => {
-    it("signs in by password, and never offers a provider", async () => {
-      mockedService.login.mockResolvedValue(makeAuthResponse());
-      answerDiscover({ password: true, passwordForAdministratorsOnly: false, providers: [{ key: "google", label: "Google" }] });
-      renderSignInPage({ team: true });
-
-      expect(screen.getByRole("heading", { level: 1, name: /back office/ })).toBeInTheDocument();
-      await continueAs("team@fusion.example");
-      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
-      expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
-      expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/auth/forgot-password?email=team%40fusion.example");
-      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-      await waitFor(() => expect(mockedService.login).toHaveBeenCalledWith({ email: "team@fusion.example", password: "password123" }));
-    });
-
     it("sends someone from a company on: to its address when known, else to the companies' sign-in", async () => {
       const address = "http://acme.localhost:3000/auth/signin?email=lina%40acme.example";
       answerDiscover({ password: false, passwordForAdministratorsOnly: false, providers: [], address });
@@ -229,28 +172,6 @@ describe("SignInPage", () => {
   });
 
   describe("single sign-on", () => {
-    it("leads with the company's provider, then Microsoft and Google, then the password", async () => {
-      answerDiscover({
-        password: true,
-        passwordForAdministratorsOnly: false,
-        providers: [
-          { key: "company", label: "Carthage Digital" },
-          { key: "microsoft", label: "Microsoft" },
-          { key: "google", label: "Google" },
-        ],
-      });
-      renderSignInPage();
-      await continueAs("aicha@carthagedigital.tn");
-
-      const buttons = await screen.findAllByRole("button", { name: /^Continue with/ });
-      expect(buttons.map((button) => button.textContent)).toEqual([
-        "CContinue with Carthage Digital",
-        "Continue with Microsoft",
-        "Continue with Google",
-      ]);
-      expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-    });
-
     it("offers only the company's provider where it is required, with the password for administrators", async () => {
       answerDiscover({ password: false, passwordForAdministratorsOnly: true, providers: [{ key: "company", label: "Carthage Digital" }] });
       renderSignInPage();

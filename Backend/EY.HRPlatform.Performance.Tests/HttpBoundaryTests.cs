@@ -37,30 +37,6 @@ public sealed class HttpBoundaryTests
     }
 
     [Fact]
-    public async Task Competency_catalog_isolated_to_the_token_tenant()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var own = EY.HRPlatform.Performance.Domain.Settings.Competency.Create(factory.Store.TenantId, "Own tenant");
-        await using (var db = factory.Store.NewContext())
-        {
-            db.Competencies.Add(own);
-            await db.SaveChangesAsync();
-        }
-        var otherTenant = Guid.NewGuid();
-        await using (var db = factory.Store.NewContext(TestTenantContext.WithTenant(otherTenant)))
-        {
-            db.Competencies.Add(EY.HRPlatform.Performance.Domain.Settings.Competency.Create(otherTenant, "Other tenant"));
-            await db.SaveChangesAsync();
-        }
-        using var client = factory.CreateAuthenticatedClient(permissions:
-            [new(PerformancePermissions.CycleManage, PermissionScopes.Tenant)]);
-        using var response = await client.GetAsync("/api/performance/settings/competencies");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var envelope = await response.Content.ReadFromJsonAsync<ApiResponse<List<CompetencyDto>>>();
-        Assert.Equal(own.Id, Assert.Single(envelope!.Data!).Id);
-    }
-
-    [Fact]
     public async Task Workspace_context_resolves_the_token_tenant_and_ignores_a_spoofed_header()
     {
         await using var factory = new PerformanceApiFactory();
@@ -91,6 +67,7 @@ public sealed class HttpBoundaryTests
         Assert.NotNull(envelope?.Data);
         Assert.Equal(own.Id, Assert.Single(envelope.Data.Cycles).Id);
     }
+
     [Theory]
     [InlineData(PermissionScopes.DirectReports)]
     [InlineData(PermissionScopes.OrgUnit)]

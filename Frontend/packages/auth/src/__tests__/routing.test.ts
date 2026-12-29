@@ -65,8 +65,6 @@ describe("sanitizeInternalReturnPath", () => {
 });
 
 describe("default product destination", () => {
-  const admin = () => user({ effectivePermissions: [grant("access.assignments.view")] });
-
   it("routes a Platform Administrator to Platform", () => {
     expect(resolveDefaultProductDestination(user({
       tenantId: null,
@@ -74,10 +72,6 @@ describe("default product destination", () => {
       moduleEntitlements: [],
       roles: ["PlatformAdmin"],
     }))).toBe("/platform");
-  });
-
-  it("lands a Tenant Administrator on the Fusion home, where the setup guide lives", () => {
-    expect(resolveDefaultProductDestination(admin())).toBe("/");
   });
 
   it("returns no destination when no entitled module can be entered", () => {

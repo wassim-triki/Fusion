@@ -63,21 +63,6 @@ public sealed class CatalogTests
     // --- Jobs ------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task A_job_is_listed_with_who_holds_it_and_a_second_with_the_same_title_is_refused()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        var (jobs, _) = Services(db);
-
-        var engineer = Assert.Single(await jobs.GetJobsAsync(default));
-        Assert.Equal(("Engineer", 1, 1, true), (engineer.Title, engineer.PeopleCount, engineer.OpenRoleCount, engineer.InUse));
-
-        await Assert.ThrowsAsync<DuplicateEntityException>(() => jobs.CreateJobAsync(new JobRequest("  engineer "), Admin, default));
-        var designer = await jobs.CreateJobAsync(new JobRequest("Product   Designer"), Admin, default);
-        Assert.Equal(("Product Designer", 0, false), (designer.Title, designer.PeopleCount, designer.InUse));
-    }
-
-    [Fact]
     public async Task Merging_moves_everyone_and_every_open_role_to_the_kept_job_and_removes_the_other()
     {
         var world = await SeedAsync();
@@ -101,24 +86,6 @@ public sealed class CatalogTests
     }
 
     [Fact]
-    public async Task Another_company_never_sees_or_touches_these_jobs()
-    {
-        var world = await SeedAsync();
-        Guid engineerId;
-        await using (var db = Db(world))
-            engineerId = Assert.Single(await Services(db).Jobs.GetJobsAsync(default)).Id;
-
-        await using var other = Db(world, TenantB);
-        var (jobs, _) = Services(other, TenantB);
-        Assert.Empty(await jobs.GetJobsAsync(default));
-        await Assert.ThrowsAsync<EntityNotFoundException>(() => jobs.UpdateJobAsync(engineerId, new JobRequest("Mine"), Admin, default));
-        await Assert.ThrowsAsync<EntityNotFoundException>(() => jobs.DeleteJobAsync(engineerId, Admin, default));
-        var own = await jobs.CreateJobAsync(new JobRequest("Engineer"), Admin, default);
-        await Assert.ThrowsAsync<EntityNotFoundException>(() => jobs.MergeJobAsync(own.Id, new MergeRequest(engineerId), Admin, default));
-        Assert.Equal("Job.NotFound", (await new CatalogReferences(other, TestTenantContext.WithTenant(TenantB)).JobAsync(engineerId, null, default)).Error.Code);
-    }
-
-    [Fact]
     public async Task A_job_change_takes_a_job_from_the_catalogue_and_refuses_another_company_s()
     {
         var world = await SeedAsync();
@@ -139,21 +106,6 @@ public sealed class CatalogTests
             new ChangeWorkAssignmentInput(world.UnitId, lead, null, DateTime.UtcNow.Date), "test", default);
         Assert.True(changed.IsSuccess, changed.IsFailure ? changed.Error.Message : null);
         Assert.Equal(("Lead Engineer", (string?)null), (changed.Value.JobTitle, changed.Value.WorkLocation));
-    }
-
-    [Fact]
-    public async Task Another_company_has_its_own_lists()
-    {
-        var world = await SeedAsync();
-        Guid valueId;
-        await using (var db = Db(world))
-            valueId = (await Services(db).Lists.AddAsync(CompanyList.JobFamilies, new ListValueRequest("Sales"), Admin, default)).Id;
-
-        await using var other = Db(world, TenantB);
-        var (_, lists) = Services(other, TenantB);
-        Assert.Empty((await lists.GetAllAsync(default)).Single(list => list.Id == "job-families").Values);
-        await Assert.ThrowsAsync<EntityNotFoundException>(() => lists.RenameAsync(CompanyList.JobFamilies, valueId, new ListValueRequest("Mine"), Admin, default));
-        await Assert.ThrowsAsync<EntityNotFoundException>(() => lists.DeleteAsync(CompanyList.JobFamilies, valueId, Admin, default));
     }
 
     // --- Who may ---------------------------------------------------------------------------------

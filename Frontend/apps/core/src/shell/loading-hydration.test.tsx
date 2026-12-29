@@ -1,14 +1,13 @@
-import { act, useEffect } from "react";
+import { act } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthProvider, useAuth, type AuthUser } from "@repo/auth";
+import { AuthProvider, type AuthUser } from "@repo/auth";
 import { IntlTestProvider } from "@repo/ds/testing";
 import dsEn from "@repo/ds/messages/en.json";
 import authEn from "@repo/auth/messages/en.json";
 import { englishMessages } from "@/i18n/messages";
 import { CoreWorkspaceAccessBoundary } from "./core-workspace-access-boundary";
-import { EmployeesPageSkeleton } from "./route-skeletons";
 
 const route = vi.hoisted(() => ({ pathname: "" }));
 vi.mock("@repo/api/query", async (importOriginal) => ({
@@ -54,11 +53,6 @@ function store(user: AuthUser) {
     })
   );
 }
-function shape() {
-  return Array.from(container.querySelectorAll('[data-slot="skeleton"]')).map(
-    (el) => el.className
-  );
-}
 beforeEach(() => {
   localStorage.clear();
   container = document.createElement("div");
@@ -74,60 +68,6 @@ afterEach(async () => {
 });
 
 describe("core loading admission and hydration", () => {
-  it(
-    "keeps one pending shape through admission",
-    async () => {
-      route.pathname = "/core/people";
-      store(viewer);
-      const reads = vi.fn();
-      const renders: { loading: boolean; user: string | undefined }[] = [];
-      function ProtectedPage() {
-        const auth = useAuth();
-        renders.push({ loading: auth.isLoading, user: auth.user?.userId });
-        useEffect(() => {
-          reads();
-        }, []);
-        return <EmployeesPageSkeleton />;
-      }
-      const tree = (
-        <IntlTestProvider
-          locale="en"
-          messages={{ ...dsEn, ...authEn, ...englishMessages }}
-        >
-          <AuthProvider>
-            <main>
-              <CoreWorkspaceAccessBoundary>
-                <ProtectedPage />
-              </CoreWorkspaceAccessBoundary>
-            </main>
-          </AuthProvider>
-        </IntlTestProvider>
-      );
-      container.innerHTML = renderToString(tree);
-      const pending = shape();
-      expect(pending.length).toBeGreaterThan(0);
-      expect(renders).toEqual([]);
-      expect(reads).not.toHaveBeenCalled();
-      const frame = container.querySelector("main");
-      const errors: unknown[] = [];
-      await act(async () => {
-        root = hydrateRoot(container, tree, {
-          onRecoverableError: (error) => errors.push(error),
-        });
-      });
-      expect(errors).toEqual([]);
-      expect(container.querySelector("main")).toBe(frame);
-      expect(shape()).toEqual(pending);
-      expect(reads).toHaveBeenCalledTimes(1);
-      expect(renders.length).toBeGreaterThan(0);
-      expect(
-        renders.every((value) => !value.loading && value.user === viewer.userId)
-      ).toBe(true);
-      expect(container.querySelectorAll("button,a,input,select")).toHaveLength(
-        0
-      );
-    }
-  );
   it.each<Partial<AuthUser>>([
     { tenantId: null },
     { moduleEntitlements: [] },

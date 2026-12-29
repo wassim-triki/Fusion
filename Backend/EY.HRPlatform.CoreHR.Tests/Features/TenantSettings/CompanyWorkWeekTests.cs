@@ -53,5 +53,4 @@ public class CompanyWorkWeekTests
         // B-441: the country is company management too, like the work week.
         Assert.IsType<ForbidResult>(await controller.Patch(new(null, null, null, null, Country: "FR"), null, default));
     }
-
 }

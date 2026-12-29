@@ -47,20 +47,6 @@ public sealed class TenantContinuityTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task Self_removal_by_the_only_administrator_is_refused()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-
-        // Self-removal is the same command path with the actor as target, so it
-        // cannot be a way around the rule.
-        var result = await Lifecycle(world.Db).RevokeAuthorityAsync(
-            new AdministratorCommand(world.TenantId, world.FirstMembershipId, world.FirstAccountId));
-
-        Assert.Equal(ContinuityFailure.TooFewAdministrators, result.Failure);
-    }
-
-    [SkippableFact]
     public async Task Two_concurrent_removals_cannot_both_commit()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

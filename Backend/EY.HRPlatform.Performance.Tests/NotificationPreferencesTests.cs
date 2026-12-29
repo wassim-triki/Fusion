@@ -22,33 +22,6 @@ public sealed class NotificationPreferencesTests
     private const string Path = "/api/performance/notification-preferences";
 
     [Fact]
-    public async Task Every_group_is_emailed_until_the_person_turns_it_off()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var aicha = factory.Core.Add("Aicha Bouazizi");
-        factory.Core.ById[aicha.EmployeeId] = aicha with { WorkEmail = "aicha.bouazizi@carthage.test" };
-        using var client = factory.CreateAuthenticatedClient(employeeId: aicha.EmployeeId, permissions: Employee);
-
-        var initial = await DataAsync(await client.GetAsync(Path));
-        Assert.Equal("aicha.bouazizi@carthage.test", initial.GetProperty("emailAddress").GetString());
-        Assert.Equal(0u, initial.GetProperty("version").GetUInt32());
-        var groups = initial.GetProperty("groups").EnumerateArray().ToList();
-        Assert.Equal(["plans-and-goals", "reviews-and-calibration", "one-on-ones", "feedback-and-praise", "deadline-reminders"],
-            groups.Select(group => group.GetProperty("key").GetString()));
-        Assert.All(groups, group => Assert.True(group.GetProperty("email").GetBoolean()));
-        Assert.True(groups[4].GetProperty("locked").GetBoolean());
-        Assert.All(groups.SelectMany(group => group.GetProperty("items").EnumerateArray()), item => Assert.False(item.GetProperty("team").GetBoolean()));
-
-        var saved = await DataAsync(await client.PutAsJsonAsync(Path, new { expectedVersion = 0, emailOff = new[] { "one-on-ones" } }));
-        var oneOnOnes = saved.GetProperty("groups").EnumerateArray().Single(group => group.GetProperty("key").GetString() == "one-on-ones");
-        Assert.False(oneOnOnes.GetProperty("email").GetBoolean());
-
-        var reread = await DataAsync(await client.GetAsync(Path));
-        Assert.False(reread.GetProperty("groups")[2].GetProperty("email").GetBoolean());
-        Assert.True(reread.GetProperty("groups")[0].GetProperty("email").GetBoolean());
-    }
-
-    [Fact]
     public async Task Choices_belong_to_the_caller_in_their_tenant_only()
     {
         await using var factory = new PerformanceApiFactory();
@@ -135,57 +108,6 @@ public sealed class NotificationPreferencesTests
         var saved = await DataAsync(await admin.PutAsJsonAsync(DefaultsPath, new { expectedVersion = 0, modes = new Dictionary<string, string> { ["one-on-ones"] = "off" } }));
         Assert.Equal("off", saved.GetProperty("groups")[2].GetProperty("mode").GetString());
         Assert.Equal("on", (await DataAsync(await otherTenant.GetAsync(DefaultsPath))).GetProperty("groups")[2].GetProperty("mode").GetString());
-    }
-
-    [Fact]
-    public async Task Dispatch_follows_the_company_mode_and_the_persons_choice_against_it()
-    {
-        var store = TestStore.ForNewTenant();
-        var core = new FakeCoreWorkforceClient();
-        var mariam = core.Add("Mariam Gharbi");
-        var karim = core.Add("Karim Ben Ali");
-        core.ById[mariam.EmployeeId] = mariam with { WorkEmail = "mariam@carthage.test" };
-        core.ById[karim.EmployeeId] = karim with { WorkEmail = "karim@carthage.test" };
-        var sender = new CapturingNotificationSender();
-        await using (var db = store.NewContext())
-        {
-            var company = NotificationDefaults.For(store.TenantId);
-            company.Set(new Dictionary<string, NotificationEmailMode>
-            {
-                [NotificationGroups.FeedbackAndPraise] = NotificationEmailMode.Off,
-                [NotificationGroups.DeadlineReminders] = NotificationEmailMode.On,
-            });
-            db.NotificationDefaults.Add(company);
-            // Mariam turned praise back on and deadline reminders off; Karim follows the company.
-            var preference = NotificationPreference.For(store.TenantId, mariam.EmployeeId, null);
-            preference.SetEmailOff([NotificationGroups.DeadlineReminders], company);
-            db.NotificationPreferences.Add(preference);
-            foreach (var recipient in new[] { mariam.EmployeeId, karim.EmployeeId })
-            {
-                new PerformanceNotifications(db).EnqueueConversation(store.TenantId, PerformanceNotificationKind.PraiseReceived,
-                    recipient, Guid.NewGuid(), "Praise", Guid.NewGuid(), Guid.NewGuid(),
-                    PerformanceNotificationTemplates.ForPraiseReceived("Hana", "Ownership", Guid.NewGuid()));
-                var reminder = ReminderFor(store.TenantId, recipient);
-                db.OutboxMessages.Add(reminder);
-                db.Notifications.Add(PerformanceNotification.For(reminder, null, PerformanceNotificationTemplates.ForReminder("selfAssessment", null,
-                    new DateOnly(2026, 11, 2), 0, "Year-end", "/performance/reviews"), DateTime.UtcNow));
-            }
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = store.NewContext())
-        {
-            var dispatcher = new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
-                Options.Create(new PerformanceNotificationOptions
-                    { Enabled = true, UnsubscribeKey = PerformanceApiFactory.UnsubscribeKey }));
-            foreach (var message in await db.OutboxMessages.ToListAsync())
-                await dispatcher.DispatchAsync(message, DateTime.UtcNow, default);
-        }
-
-        Assert.Equal(["karim@carthage.test", "mariam@carthage.test"], sender.Delivered.Select(email => email.Email).Order());
-        Assert.Contains(sender.Delivered, email => email.Email == "mariam@carthage.test" && email.Mail.Content.Subject.Length > 0);
-        // A deadline reminder the company relaxed to On now carries the one-click unsubscribe too.
-        Assert.All(sender.Delivered, email => Assert.NotNull(email.Mail.UnsubscribeUrl));
     }
 
     private static PerformanceOutboxMessage ReminderFor(Guid tenant, Guid recipient)

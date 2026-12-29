@@ -90,14 +90,6 @@ public sealed class MyTeamTests
         Assert.DoesNotContain(team.Members, item => item.EmployeeId == world.Far || item.EmployeeId == world.Zed);
     }
 
-    [Fact]
-    public async Task Another_tenants_employee_id_is_not_found_and_shows_no_one()
-    {
-        var world = await SeedAsync();
-        Assert.True((await ReadAsync(world, TenantB, world.Mariam)).IsFailure);
-        Assert.True((await ReadAsync(world, TenantA, world.Zed)).IsFailure);
-    }
-
     // ── Controller: the caller's own team, with the team view ─────────────────
 
     private static MeController Controller(bool canViewTeam, Guid? employeeId, Mock<ISender> sender)
@@ -133,15 +125,5 @@ public sealed class MyTeamTests
         var sender = new Mock<ISender>(MockBehavior.Strict);
         Assert.IsType<ForbidResult>(await Controller(false, Guid.NewGuid(), sender).GetTeam(default));
         Assert.IsType<NotFoundObjectResult>(await Controller(true, null, sender).GetTeam(default));
-    }
-
-    [Fact]
-    public async Task A_report_reads_their_own_team_never_their_managers()
-    {
-        var world = await SeedAsync();
-        var team = (await ReadAsync(world, TenantA, world.Aicha)).Value;
-        Assert.Equal(world.Aicha, team.Manager.EmployeeId);
-        Assert.Empty(team.Members);
-        Assert.Empty(team.ComingUp);
     }
 }

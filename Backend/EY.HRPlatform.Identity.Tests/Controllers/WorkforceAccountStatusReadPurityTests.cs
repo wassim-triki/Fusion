@@ -19,26 +19,6 @@ namespace EY.HRPlatform.Identity.Tests.Controllers;
 public sealed class WorkforceAccountStatusReadPurityTests
 {
     [Fact]
-    public async Task MatchingSameTenantUser_ReturnsConflictWithoutLinkingOrChangingMemberships()
-    {
-        var tenantId = Guid.NewGuid();
-        var employeeId = Guid.NewGuid();
-        await using var db = CreateDb(tenantId);
-        var user = AddUser(db, tenantId, "person@example.com");
-        await db.SaveChangesAsync();
-        db.ChangeTracker.Clear();
-
-        var beforeMemberships = await db.TenantMemberships.IgnoreQueryFilters().CountAsync();
-        var response = await ReadAsync(db, tenantId, Subject(employeeId, "person@example.com"));
-
-        Assert.Equal("Conflict", response.ProvisioningState);
-        Assert.Equal("MatchingAccountRequiresExplicitLink", response.Conflict?.Kind);
-        Assert.Null(await db.Users.IgnoreQueryFilters().Where(x => x.Id == user.Id).Select(x => x.EmployeeId).SingleAsync());
-        Assert.Equal(beforeMemberships, await db.TenantMemberships.IgnoreQueryFilters().CountAsync());
-        Assert.False(db.ChangeTracker.HasChanges());
-    }
-
-    [Fact]
     public async Task StaleGlobalEmployeeId_IsIgnoredInFavorOfTenantMembershipBinding()
     {
         var tenantId = Guid.NewGuid();

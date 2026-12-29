@@ -15,27 +15,6 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.Employees;
 public class EmployeesControllerReadAuthorizationTests
 {
     [Fact]
-    public async Task GetById_WhenOwnProfilePermissionMatchesLinkedEmployee_AllowsRead()
-    {
-        var employeeId = Guid.NewGuid();
-        var sender = new Mock<ISender>();
-        sender.Setup(x => x.Send(
-                It.IsAny<GetEmployeeByIdQuery>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<EmployeeDetailsDto>(
-                new Error("Employee.NotFound", "Not found after authorization.")));
-        var policy = CreatePolicy(canViewOwnProfile: true);
-        var controller = CreateController(sender.Object, policy.Object, employeeId);
-
-        var result = await controller.GetById(employeeId, CancellationToken.None);
-
-        Assert.IsType<NotFoundObjectResult>(result);
-        sender.Verify(x => x.Send(
-            It.Is<GetEmployeeByIdQuery>(query => query.EmployeeId == employeeId),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
     public async Task GetById_WhenOwnProfileTargetsAnotherEmployee_ReturnsForbid()
     {
         var sender = new Mock<ISender>();

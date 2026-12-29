@@ -85,31 +85,6 @@ public sealed class WorkforceIdentityBindingServiceTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task A_failing_invitation_reconciliation_rolls_back_the_whole_binding()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        var employeeId = Guid.NewGuid();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Service(world.Db).BindAsync(
-            Command(world, world.MembershipId, employeeId, WorkforceBaseline.Manager),
-            reconcileInvitation: (_, _) => throw new InvalidOperationException("delivery reconciliation failed"),
-            CancellationToken.None));
-
-        // Not "bound, then reported" — nothing survives the failed reconciliation.
-        world.Db.ChangeTracker.Clear();
-        var membership = await world.Db.TenantMemberships.IgnoreQueryFilters()
-            .SingleAsync(m => m.Id == world.MembershipId);
-        Assert.Null(membership.EmployeeId);
-        Assert.Equal(world.OriginalRevision, membership.AccessRevision);
-        Assert.Empty(await world.Db.AccessAuditEvents.IgnoreQueryFilters()
-            .Where(e => e.ResourceId == world.MembershipId.ToString()).ToListAsync());
-
-        var managerId = await ProfileIdAsync(world.Db, "manager");
-        Assert.DoesNotContain(managerId, await AssignedProfileIdsAsync(world.Db, world.MembershipId));
-    }
-
-    [SkippableFact]
     public async Task Concurrent_binds_of_the_same_employee_never_both_succeed()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

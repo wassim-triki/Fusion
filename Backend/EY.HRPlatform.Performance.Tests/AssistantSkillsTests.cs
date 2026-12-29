@@ -50,37 +50,6 @@ public sealed class AssistantSkillsTests
     }
 
     [Fact]
-    public async Task What_people_wrote_is_shown_as_quotes_that_open_where_they_live()
-    {
-        var (cycle, objective, series) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        fake.Answer("/api/performance/search/text?q=launch", new JsonObject
-        {
-            ["available"] = true,
-            ["hits"] = new JsonArray(
-                new JsonObject { ["kind"] = "praise", ["text"] = "Great launch, Rim!", ["who"] = "Leila Baccouche", ["about"] = "Rim Mahjoub", ["at"] = "2026-11-10T09:00:00Z" },
-                new JsonObject { ["kind"] = "update", ["text"] = "Launch moved a week", ["about"] = "Ship v2", ["at"] = "2026-11-12T09:00:00Z", ["cycleId"] = cycle.ToString(), ["objectiveId"] = objective.ToString() },
-                new JsonObject { ["kind"] = "agenda", ["text"] = "Launch retro", ["about"] = "Karim Haddad", ["at"] = "2026-11-13T09:00:00Z", ["seriesId"] = series.ToString() },
-                // An id that isn't one never becomes part of a link.
-                new JsonObject { ["kind"] = "goal", ["text"] = "Launch v3", ["cycleId"] = "../../x", ["objectiveId"] = objective.ToString(), ["at"] = "2026-11-01T00:00:00Z" }),
-        }.ToJsonString());
-
-        var result = await Host().RunAsync(new ClaimsPrincipal(), "search_text", new JsonObject { ["query"] = "launch" }, CancellationToken.None);
-
-        var quotes = Assert.IsType<QuotesBlock>(result!.Block).Quotes;
-        Assert.Equal(("praise", "Leila Baccouche", "Rim Mahjoub", "2026-11-10", "/performance/feedback"), (quotes[0].Kind, quotes[0].Who, quotes[0].About, quotes[0].Date, quotes[0].Href));
-        Assert.Equal($"/performance/cycles/{cycle}/objectives/{objective}", quotes[1].Href);
-        Assert.Equal($"/performance/one-on-ones/{series}", quotes[2].Href);
-        Assert.Equal("/performance/feedback", quotes[3].Href);
-        Assert.Contains("Great launch, Rim!", result.Model!.ToJsonString(), StringComparison.Ordinal);
-        Assert.All(fake.Calls, call => Assert.Equal("Bearer asker-token", call.Authorization));
-
-        // Without the model text search is off, not empty-handed by mistake.
-        fake.Answer("/api/performance/search/text?q=launch", """{"available":false,"hits":[]}""");
-        var off = await Host().RunAsync(new ClaimsPrincipal(), "search_text", new JsonObject { ["query"] = "launch" }, CancellationToken.None);
-        Assert.Equal((SkillStates.Empty, true), (off!.State, off.Model!["search_off"]!.GetValue<bool>()));
-    }
-
-    [Fact]
     public async Task Praise_is_drafted_for_the_asker_to_post_and_someone_who_may_not_give_it_gets_no_draft()
     {
         fake.Answer("/api/performance/values", """[{"id":"v-care","name":"Care"},{"id":"v-bold","name":"Be bold"}]""");

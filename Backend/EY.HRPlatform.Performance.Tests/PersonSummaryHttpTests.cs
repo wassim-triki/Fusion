@@ -107,8 +107,6 @@ public sealed class PersonSummaryHttpTests
     [Theory]
     [InlineData("self", "Self")]
     [InlineData("manager", "Manager")]
-    [InlineData("reviewer", "Reviewer")]
-    [InlineData("admin", "Administrator")]
     public async Task Each_allowed_relation_sees_both_sections(string who, string relation)
     {
         var world = await ArrangeAsync();

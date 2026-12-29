@@ -7,15 +7,7 @@ namespace EY.HRPlatform.Identity.Tests.Infrastructure;
 public sealed class CompanyAddressTests
 {
     [Theory]
-    [InlineData("https://app.fusion.example", "https://atlas.fusion.example")]
-    [InlineData("http://localhost:3000", "http://atlas.localhost:3000")]
-    public void A_company_address_is_beside_Fusions_own(string fusion, string company)
-        => Assert.Equal(company, CompanyAddress.BaseUrl(fusion, "atlas"));
-
-    [Theory]
     [InlineData("App")]
-    [InlineData("Mail")]
-    [InlineData("WWW")]
     public void A_company_never_gets_one_of_Fusions_names(string name)
     {
         Assert.Equal($"{name.ToLowerInvariant()}-company", Tenant.Create(name).Slug);

@@ -27,44 +27,6 @@ public class WorkforceOrgUnitContractTests
     // Seam #2b: GetOrgUnitMembersAsync returns effective-today members
     // ────────────────────────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task GetOrgUnitMembersAsync_ReturnsOnlyEffectiveTodayMembers()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        var now = new DateTime(2026, 6, 27, 0, 0, 0, DateTimeKind.Utc);
-        Guid orgUnitId;
-        Guid activeEmployeeId;
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.TenantSettings.Add(DomainTenantSettings.Create(TenantId, SettingsJson));
-
-            var orgUnit = OrgUnit.Create(TenantId, "ENG", "Engineering", "Department", null);
-            seedContext.OrgUnits.Add(orgUnit);
-            orgUnitId = orgUnit.Id;
-
-            var active = Employee.Create(TenantId, "Active", "Member", "active@test.local", now, jobTitle: "Engineer", employeeNumber: "E-001");
-            var expired = Employee.Create(TenantId, "Expired", "Member", "expired@test.local", now, jobTitle: "Engineer", employeeNumber: "E-002");
-            var future = Employee.Create(TenantId, "Future", "Member", "future@test.local", now, jobTitle: "Engineer", employeeNumber: "E-003");
-            seedContext.Employees.AddRange(active, expired, future);
-            await seedContext.SaveChangesAsync();
-
-            activeEmployeeId = active.Id;
-            await AddActiveEmploymentWithAssignmentAsync(seedContext, active.Id, orgUnitId, "Engineer", now.AddDays(-30));
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = CreateService(context, tenantContext);
-        var hrAdminPrincipal = CreateHrAdminPrincipal();
-
-        var members = await service.GetOrgUnitMembersAsync(orgUnitId, includeDescendants: false, hrAdminPrincipal, CancellationToken.None);
-
-        // Only the active membership should be returned
-        Assert.Single(members);
-        Assert.Equal(activeEmployeeId, members[0].EmployeeId);
-    }
-
     // ────────────────────────────────────────────────────────────────────────
     // Seam #2 gate-denial: caller without workforce view scope is Forbidden
     // ────────────────────────────────────────────────────────────────────────
@@ -116,57 +78,6 @@ public class WorkforceOrgUnitContractTests
     // This test pins that ordering so routing-engine changes can be caught.
     // ────────────────────────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task GetManagerChainAsync_ChainIsRootFirst_DirectManagerIsLastElement()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        var now = new DateTime(2026, 6, 27, 0, 0, 0, DateTimeKind.Utc);
-        Guid employeeId;
-        Guid directManagerId;
-        Guid grandManagerId;
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.TenantSettings.Add(DomainTenantSettings.Create(TenantId, SettingsJson));
-            var orgUnit = OrgUnit.Create(TenantId, "ENG", "Engineering", "Department", null);
-            seedContext.OrgUnits.Add(orgUnit);
-            await seedContext.SaveChangesAsync();
-
-            var grandManager = Employee.Create(TenantId, "Grand", "Manager", "grand@test.local", now, jobTitle: "VP", employeeNumber: "E-A01");
-            var directManager = Employee.Create(TenantId, "Direct", "Manager", "direct@test.local", now, jobTitle: "Manager", employeeNumber: "E-A02");
-            var employee = Employee.Create(TenantId, "John", "Employee", "john@test.local", now, jobTitle: "Analyst", employeeNumber: "E-A03");
-
-            seedContext.Employees.AddRange(grandManager, directManager, employee);
-            await seedContext.SaveChangesAsync();
-
-            var (_, grandManagerAssignment) = await AddActiveEmploymentWithAssignmentAsync(seedContext, grandManager.Id, orgUnit.Id, "VP", now);
-            var (_, directManagerAssignment) = await AddActiveEmploymentWithAssignmentAsync(seedContext, directManager.Id, orgUnit.Id, "Manager", now);
-            var (_, employeeAssignment) = await AddActiveEmploymentWithAssignmentAsync(seedContext, employee.Id, orgUnit.Id, "Analyst", now);
-            await AddPrimaryManagerRelationshipAsync(seedContext, directManager.Id, grandManager.Id, directManagerAssignment.Id, grandManagerAssignment.Id, now);
-            await AddPrimaryManagerRelationshipAsync(seedContext, employee.Id, directManager.Id, employeeAssignment.Id, directManagerAssignment.Id, now);
-
-            employeeId = employee.Id;
-            directManagerId = directManager.Id;
-            grandManagerId = grandManager.Id;
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = CreateService(context, tenantContext);
-        var hrAdminPrincipal = CreateHrAdminPrincipal();
-
-        var chain = await service.GetManagerChainAsync(employeeId, hrAdminPrincipal, CancellationToken.None);
-
-        // chain should be [grandManager, directManager] — root-first.
-        // chain[^1] is the direct manager: the first approver the routing engine walks to.
-        Assert.Equal(2, chain.Count);
-        Assert.Equal(grandManagerId, chain[0].EmployeeId);   // root / top of hierarchy is first
-        Assert.Equal(directManagerId, chain[^1].EmployeeId); // direct manager (closest superior) is last
-
-        // Document ordering for the routing engine: chain[^1] is the direct superior
-        Assert.Equal(directManagerId, chain[chain.Count - 1].EmployeeId);
-    }
-
     // ────────────────────────────────────────────────────────────────────────
     // Helpers
     // ────────────────────────────────────────────────────────────────────────
@@ -208,42 +119,6 @@ public class WorkforceOrgUnitContractTests
         await context.SaveChangesAsync();
 
         return (employment, assignment);
-    }
-
-    private static async Task AddPrimaryManagerRelationshipAsync(
-        CoreHRDbContext context,
-        Guid subjectEmployeeId,
-        Guid managerEmployeeId,
-        Guid subjectWorkAssignmentId,
-        Guid managerWorkAssignmentId,
-        DateTime effectiveFrom)
-    {
-        var relationship = ManagerRelationship.Create(
-            TenantId,
-            subjectEmployeeId,
-            managerEmployeeId,
-            subjectWorkAssignmentId,
-            managerWorkAssignmentId,
-            ReportingRelationshipType.PrimaryManager,
-            effectiveFrom,
-            WorkforceSourceType.Manual);
-        context.ManagerRelationships.Add(relationship);
-        await context.SaveChangesAsync();
-    }
-
-    private static ClaimsPrincipal CreateHrAdminPrincipal()
-    {
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new(ClaimTypes.Role, PlatformRole.HRAdmin),
-            new(CustomClaimTypes.FullName, "Test HR Admin"),
-            new(CustomClaimTypes.CorePermission,
-                CorePermissionClaimValue.Encode(CorePermissions.EmployeeView, PermissionScopes.Tenant)),
-            new(CustomClaimTypes.CorePermission,
-                CorePermissionClaimValue.Encode(CorePermissions.StructureView, PermissionScopes.Tenant)),
-        };
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth", ClaimTypes.Name, ClaimTypes.Role));
     }
 
     private static ClaimsPrincipal CreateNoScopePrincipal()

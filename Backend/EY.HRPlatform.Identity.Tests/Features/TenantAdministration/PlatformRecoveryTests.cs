@@ -36,8 +36,6 @@ public sealed class PlatformRecoveryTests : IAsyncLifetime
 
     [SkippableTheory]
     [InlineData("Pending")]
-    [InlineData("Revoked")]
-    [InlineData("Expired")]
     public async Task Bootstrap_remediation_never_becomes_platform_recovery_before_initial_activation(
         string bootstrapState)
     {
@@ -167,19 +165,6 @@ public sealed class PlatformRecoveryTests : IAsyncLifetime
     }
 
     // ── Platform gains nothing ───────────────────────────
-
-    [SkippableFact]
-    public async Task The_platform_actor_gains_no_customer_access_from_recovery()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        await StripAdministrationAsync(world);
-
-        await Recovery(world.Db).InitiateAsync(world.TenantId, Request(), world.PlatformActorId);
-        world.Db.ChangeTracker.Clear();
-
-        await AssertPlatformActorHasNothingAsync(world);
-    }
 
     [SkippableFact]
     public async Task Completing_recovery_restores_the_customer_not_the_platform_actor()

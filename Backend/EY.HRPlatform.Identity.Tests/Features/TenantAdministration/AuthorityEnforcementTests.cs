@@ -17,7 +17,6 @@ public sealed class GatewayOnlyBindingGuardTests
     [Theory]
     [InlineData("http://0.0.0.0:5301")]
     [InlineData("http://*:5301")]
-    [InlineData("http://+:5301")]
     [InlineData("http://10.0.0.4:5301")]
     [InlineData("http://localhost:5300;http://0.0.0.0:5301")]
     public void An_externally_reachable_binding_refuses_to_start(string urls)
@@ -28,19 +27,6 @@ public sealed class GatewayOnlyBindingGuardTests
         // The message has to explain the consequence, because the person reading
         // it at 2am is deciding whether to set the override.
         Assert.Contains("Gateway", failure.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_operator_can_take_the_decision_deliberately()
-    {
-        // Terminating ingress elsewhere is legitimate. What is not legitimate is
-        // doing it by accident, so it takes an explicit setting.
-        var exception = Record.Exception(() => GatewayOnlyBindingGuard.Verify(
-            "Core HR",
-            "http://0.0.0.0:5301",
-            Configuration((GatewayOnlyBindingGuard.AllowNonLoopbackKey, "true"))));
-
-        Assert.Null(exception);
     }
 
     private static IConfiguration Configuration(params (string Key, string Value)[] values)

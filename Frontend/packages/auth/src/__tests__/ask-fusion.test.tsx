@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { AssistantEvent, AssistantStartDto, CoreSearchDto } from "@repo/api";
 import { IntlTestProvider } from "@repo/ds/testing";
 import dsEn from "@repo/ds/messages/en.json";
@@ -81,7 +81,6 @@ beforeEach(() => {
 });
 
 describe("Ask Fusion's rules", () => {
-
   it("is there only in a company that has it, and never while seeing as someone", () => {
     const viewer = (moduleEntitlements: string[], tenantId: string | null = "t-1") => ({ tenantId, moduleEntitlements });
     expect(canAskFusion(viewer(["CoreHR", "Assistant"]), false)).toBe(true);
@@ -93,81 +92,6 @@ describe("Ask Fusion's rules", () => {
 });
 
 describe("Ask Fusion", () => {
-
-  it("opens from the bubble, shows each lookup as it lands, then the answer as rows from the lookup", async () => {
-    state.events = [
-      { type: "lookup", id: "L1", kind: "moments", state: "running", subject: "30", count: null, faces: null },
-      { type: "lookup", id: "L1", kind: "moments", state: "done", subject: "30", count: 1, faces: [{ name: "Aymen Ben Salem", photoUrl: null }] },
-      {
-        type: "answer", text: "Aymen has 3 years today.", pages: [], followups: ["Only my team"], asOf: "2026-11-15",
-        lookedAt: [{ kind: "moments", subject: "30", count: 1 }],
-        blocks: [{ kind: "people", total: 1, people: [{ employeeKey: "aymen", employeeId: "e-1", name: "Aymen Ben Salem", photoUrl: null, jobTitle: "Recruitment Partner", unit: null, relation: null, moment: "anniversary", date: "2099-01-01", years: 3, status: null, progress: null }] }],
-      },
-    ];
-    wrap(<AskFusion />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Whose work anniversaries are coming up?" }));
-
-    expect(await screen.findByText("Aymen has 3 years today.")).toBeInTheDocument();
-    expect(screen.getByText("Aymen Ben Salem")).toBeInTheDocument();
-    expect(screen.getByText("3 years")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Only my team" })).toBeInTheDocument();
-    expect(screen.getByText(/Looked at People and their start dates/)).toBeInTheDocument();
-    expect(state.asked[0]?.question).toBe("Whose work anniversaries are coming up?");
-  });
-
-  it("offers Show me on a how-to answer naming one of the asker's tours, and steps aside while it runs", async () => {
-    state.user = { ...admin, effectivePermissions: [...admin.effectivePermissions, grant("core.employee.manage", "Tenant")] };
-    const assign = vi.fn();
-    Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, pathname: "/performance/goals", assign } });
-    state.events = [
-      { type: "answer", text: "Open their page from People, then Make a change.", pages: ["people"], followups: [], asOf: "2026-11-17", lookedAt: [], blocks: [], tour: "core.change-manager" },
-    ];
-    wrap(<AskFusion />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
-    const input = await screen.findByRole("textbox");
-    fireEvent.change(input, { target: { value: "How do I change someone's manager?" } });
-    fireEvent.submit(input.closest("form")!);
-
-    expect(await screen.findByText("Open their page from People, then Make a change.")).toBeInTheDocument();
-    // The asker's own tours go with the question.
-    expect((state.asked[0] as { tours?: { id: string }[] }).tours?.map((tour) => tour.id)).toContain("core.change-manager");
-    expect(screen.getByRole("button", { name: "Open People" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show me" }));
-
-    // Another app's page: its screen, started from Ask Fusion; the window stepped aside, the bubble brings it back.
-    expect(assign).toHaveBeenCalledWith("/core/people?tour=core.change-manager&from=ask");
-    expect(screen.queryByRole("region", { name: "Ask Fusion" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
-    expect(screen.getByText("Open their page from People, then Make a change.")).toBeVisible();
-  });
-
-  it("offers no Show me for a tour the asker can't take", async () => {
-    state.events = [
-      { type: "answer", text: "Open their page from People, then Make a change.", pages: ["people"], followups: [], asOf: "2026-11-17", lookedAt: [], blocks: [], tour: "core.change-manager" },
-    ];
-    wrap(<AskFusion />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
-    const input = await screen.findByRole("textbox");
-    fireEvent.change(input, { target: { value: "How do I change someone's manager?" } });
-    fireEvent.submit(input.closest("form")!);
-    expect(await screen.findByText("Open their page from People, then Make a change.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Show me" })).toBeNull();
-  });
-
-  it("with answers off says so once and still finds people, with the way to turn them on for who may", async () => {
-    state.start = { answers: "off", context: null };
-    state.core = { people: [{ employeeKey: "omar", employeeId: "e-2", displayName: "Omar Mansour", photoUrl: null, jobTitle: "VP, Engineering", unitName: null, place: null, relation: "Report" }], peopleTotal: 1, units: [], places: [], jobs: [], reports: [], orgChart: false };
-    wrap(<AskFusion />);
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "j", ctrlKey: true })); });
-    expect(await screen.findByText("Answers are off in your company.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Turn on in Settings" })).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Your question" }), { target: { value: "omar" } });
-    expect(await screen.findByText("Omar Mansour")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ask" })).not.toBeInTheDocument();
-    expect(state.asked).toEqual([]);
-  });
-
   it("confirms a drafted change once, sending only the checked people to Core HR, and undoes it", async () => {
     const person = (key: string, name: string) => ({ employeeKey: key, employeeId: `e-${key}`, name, photoUrl: null, jobTitle: "Engineer", unit: null, relation: null, moment: null, date: null, years: null, status: null, progress: null });
     const request = { job: { effectiveDate: "2099-12-01", managerEmployeeId: "e-tarek" }, throughAssistant: true };

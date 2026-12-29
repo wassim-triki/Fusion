@@ -59,17 +59,6 @@ function user(overrides: Partial<AuthUser> = {}): AuthUser {
   };
 }
 
-function grant(permissionKey: string): AuthUser["effectivePermissions"][number] {
-  return {
-    permissionKey,
-    scope: "Tenant",
-    label: permissionKey,
-    group: "Test",
-    helperText: null,
-    allowedScopes: ["Tenant"],
-  };
-}
-
 describe("CoreWorkspaceAccessBoundary", () => {
   beforeEach(() => {
     mocks.pathname = "/core/people";
@@ -82,10 +71,5 @@ describe("CoreWorkspaceAccessBoundary", () => {
     render(<CoreWorkspaceAccessBoundary><div>Protected Core content</div></CoreWorkspaceAccessBoundary>);
     expect(await screen.findByRole("heading", { name: "Module unavailable" })).toBeTruthy();
     expect(screen.queryByText("Protected Core content")).toBeNull();
-  });
-
-  it("renders allowed Core content", async () => {
-    render(<CoreWorkspaceAccessBoundary><div>Protected Core content</div></CoreWorkspaceAccessBoundary>);
-    expect(await screen.findByText("Protected Core content")).toBeTruthy();
   });
 });

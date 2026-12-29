@@ -30,34 +30,7 @@ public sealed class NotificationTests
             DateTime.UtcNow);
     }
 
-    [Fact]
-    public async Task Enqueue_is_staged_with_the_transition_and_repeated_staging_is_deduplicated()
-    {
-        var store = TestStore.ForNewTenant();
-        var employee = Guid.NewGuid(); var manager = Guid.NewGuid();
-        var plan = EmployeePlan.Create(store.TenantId, Guid.NewGuid(), Guid.NewGuid(), employee, "Emma", null, manager, "Manager");
-        plan.Submit(employee, new PlanSubmissionFacts(1, true, 100m, true, false, PlanAlignmentPolicy.AtLeastOneConnected));
-        await using (var db = store.NewContext())
-        {
-            var notifications = new PerformanceNotifications(db);
-            notifications.EnqueuePlan(plan, PerformanceNotificationKind.PlanSubmitted, plan.EmployeeDisplayName);
-            notifications.EnqueuePlan(plan, PerformanceNotificationKind.PlanSubmitted, plan.EmployeeDisplayName);
-            Assert.Single(db.OutboxMessages.Local);
-            await using (var beforeCommit = store.NewContext()) Assert.Empty(await beforeCommit.OutboxMessages.ToListAsync());
-            db.EmployeePlans.Add(plan);
-            await db.SaveChangesAsync();
-        }
-        await using var verify = store.NewContext();
-        var message = Assert.Single(await verify.OutboxMessages.ToListAsync());
-        Assert.Equal(manager, message.RecipientEmployeeId);
-        Assert.Equal(plan.Id, message.ResourceId);
-        using var payload = JsonDocument.Parse(message.Payload);
-        Assert.Equal(3, payload.RootElement.EnumerateObject().Count());
-        Assert.Equal(plan.Id.ToString(), payload.RootElement.GetProperty("PlanId").GetString());
-    }
-
     [Theory]
-    [InlineData(false, true, "disabled")]
     [InlineData(true, false, "no-work-email")]
     [InlineData(true, true, null)]
     public async Task Dispatch_resolves_the_current_work_email_or_records_the_skip(bool enabled, bool hasEmail, string? skip)

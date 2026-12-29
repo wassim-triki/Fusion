@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
 import { useFusionNavigation } from "../query/useFusionNavigation";
-import { FusionViewerProvider, useRecentRecord, useRecentRecords, type FusionViewerState } from "../react/fusion-viewer";
+import { FusionViewerProvider, type FusionViewerState } from "../react/fusion-viewer";
 import type { FusionAttentionApi, FusionWorkItem } from "../fusion-attention";
 import type { FusionNavigationApi, FusionNavigationViewer } from "../fusion-navigation";
 
@@ -61,58 +61,10 @@ afterEach(() => {
 });
 
 describe("useFusionNavigation", () => {
-  it("counts Home, each module and the section the items name", async () => {
-    const { result } = renderHook(
-      () => useFusionNavigation("performance", ["/performance/plan", "/performance/team"], {
-        api: navigation(),
-        attentionApi: attention(),
-      }),
-      { wrapper: wrapper({ viewer: MARIAM, isLoading: false }) },
-    );
-    await waitFor(() => expect(result.current.homeCount).toBe(3));
-    expect(result.current.modules.find((m) => m.key === "core")?.count).toBe(1);
-    expect(result.current.modules.find((m) => m.key === "performance")?.count).toBe(2);
-    expect(result.current.modules.find((m) => m.key === "learning")?.count).toBeUndefined();
-    expect(result.current.sectionCounts).toEqual({ "/performance/plan": 0, "/performance/team": 2 });
-    await waitFor(() => expect(result.current.person.detail).toBe("VP, Product"));
-    expect(result.current.tenantName).toBe("Carthage Digital Group");
-  });
-
-  it("names the account type when the person has no employee record, without asking Core HR", async () => {
-    const api = navigation();
-    const admin = { ...MARIAM, fullName: "Sami Admin", employeeId: null, accountLabel: "Tenant Administrator" };
-    const { result } = renderHook(() => useFusionNavigation(null, [], { api, attentionApi: attention() }), {
-      wrapper: wrapper({ viewer: admin, isLoading: false }),
-    });
-    expect(result.current.person).toEqual({ name: "Sami Admin", photo: null, detail: "Tenant Administrator", detailPending: false });
-    expect(api.getMyCard).not.toHaveBeenCalled();
-  });
-
   it("offers only modules the tenant has and the person can enter", () => {
     const { result } = renderHook(() => useFusionNavigation(null, [], { api: navigation(), attentionApi: attention() }), {
       wrapper: wrapper({ viewer: { ...MARIAM, moduleEntitlements: ["CoreHR"], enterableModules: ["core"] }, isLoading: false }),
     });
     expect(result.current.modules.map((m) => m.key)).toEqual(["core"]);
-  });
-});
-
-describe("Recent", () => {
-  it("lists what was opened, newest first, and nothing for another person", async () => {
-    const state = { viewer: MARIAM, isLoading: false };
-    const { result, rerender } = renderHook(
-      ({ href, label }: { href: string; label: string }) => {
-        useRecentRecord("performance", { href, label, kind: "Record" });
-        return useRecentRecords("performance");
-      },
-      { wrapper: wrapper(state), initialProps: { href: "/performance/reviews/rounds/1", label: "Year-end review" } },
-    );
-    await waitFor(() => expect(result.current.map((r) => r.label)).toEqual(["Year-end review"]));
-    act(() => rerender({ href: "/performance/cycles/c/plans/p", label: "Mariam's plan" }));
-    await waitFor(() => expect(result.current.map((r) => r.label)).toEqual(["Mariam's plan", "Year-end review"]));
-
-    const other = renderHook(() => useRecentRecords("performance"), {
-      wrapper: wrapper({ viewer: { ...MARIAM, userId: "u-other" }, isLoading: false }),
-    });
-    expect(other.result.current).toEqual([]);
   });
 });

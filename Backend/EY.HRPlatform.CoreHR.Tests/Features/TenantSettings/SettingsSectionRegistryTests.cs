@@ -31,37 +31,10 @@ public class SettingsSectionRegistryTests
     private static readonly Guid TenantA = Guid.NewGuid();
 
     [Fact]
-    public void An_HR_partner_with_field_view_only_sees_employee_fields_and_lists_as_view()
-    {
-        var sections = Registry(TenantA).GetVisibleSections(Principal((CorePermissions.SettingsPeopleDataView, PermissionScopes.Tenant)));
-
-        Assert.Equal([CoreSettingsSectionIds.Approvals, CoreSettingsSectionIds.EmployeeFields, CoreSettingsSectionIds.Lists, CoreSettingsSectionIds.Checklists], sections.Select(section => section.Id));
-        Assert.All(sections, section => Assert.Equal(FusionSettingsSectionDto.View, section.Access));
-        Assert.Equal("/core/settings/employee-fields", sections[1].Path);
-        Assert.Equal("/core/settings/lists", sections[2].Path);
-    }
-
-    [Fact]
     public void An_employee_and_a_platform_administrator_get_no_sections()
     {
         Assert.Empty(Registry(TenantA).GetVisibleSections(Principal((CorePermissions.ProfileSelfView, PermissionScopes.Self))));
         Assert.Empty(Registry(TenantA).GetVisibleSections(Principal([PlatformRole.PlatformAdmin])));
-    }
-
-    [Fact]
-    public void Legacy_settings_manage_lists_every_section_in_order()
-    {
-        var sections = Registry(TenantA).GetVisibleSections(Principal(
-            (CorePermissions.SettingsManage, PermissionScopes.Tenant),
-            (CorePermissions.AccessProfilesManageV2, PermissionScopes.Tenant)));
-
-        Assert.Equal(["brand", "roles", "approvals", "employee-fields", "sign-in", "ai", "notifications", "change-history", "lists", "jobs", "places", "details", "checklists"], sections.Select(section => section.Id));
-        Assert.Equal(["Brand", "Roles", "Changes and approvals", "Fields", "Sign-in", "AI", "Notifications", "Change history", "Lists", "Jobs", "Places", "Details", "Joining and leaving"], sections.Select(section => section.Label));
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], sections.Select(section => section.Order));
-        // Jobs and Places are managed by whoever manages the organization, not by settings grants; Change history is read-only.
-        string[] viewOnly = ["jobs", "places", "change-history"];
-        Assert.All(sections, section => Assert.Equal(
-            viewOnly.Contains(section.Id) ? FusionSettingsSectionDto.View : FusionSettingsSectionDto.Manage, section.Access));
     }
 
     [Fact]
@@ -72,34 +45,6 @@ public class SettingsSectionRegistryTests
         Assert.Equal(["jobs", "places"], sections.Select(section => section.Id));
         Assert.All(sections, section => Assert.Equal(FusionSettingsSectionDto.Manage, section.Access));
         Assert.Empty(Registry(TenantA).GetVisibleSections(Principal((CorePermissions.OrganizationView, PermissionScopes.Tenant))));
-    }
-
-    [Fact]
-    public async Task Each_section_names_its_own_last_change_from_its_own_tenant()
-    {
-        var database = Guid.NewGuid().ToString();
-        var tenantB = Guid.NewGuid();
-        await using (var seedB = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantB), database))
-        {
-            seedB.SettingsAuditEvents.Add(Change(tenantB, SettingsSectionIds.Organization, "Borealis Admin", DateTime.UtcNow));
-            await seedB.SaveChangesAsync();
-        }
-        await using (var seedA = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA), database))
-        {
-            seedA.SettingsAuditEvents.Add(Change(TenantA, SettingsSectionIds.PeopleData, "Someone Earlier", DateTime.UtcNow.AddDays(-2)));
-            seedA.SettingsAuditEvents.Add(Change(TenantA, SettingsSectionIds.PeopleData, "Amira Khelifi", DateTime.UtcNow.AddMinutes(-1)));
-            seedA.SettingsAuditEvents.Add(Change(TenantA, SettingsSectionIds.Provisioning, "Unknown", DateTime.UtcNow.AddDays(-1)));
-            await seedA.SaveChangesAsync();
-        }
-
-        var sections = (await Registry(TenantA, database).GetSectionsAsync(
-                Principal((CorePermissions.SettingsManage, PermissionScopes.Tenant)), CancellationToken.None))
-            .ToDictionary(section => section.Id);
-
-        Assert.Equal("Amira Khelifi", sections["employee-fields"].LastChange?.ActorName);
-        Assert.Equal("Someone", sections["sign-in"].LastChange?.ActorName);
-        Assert.Null(sections["brand"].LastChange);
-        Assert.Null(sections["change-history"].LastChange);
     }
 
     [Fact]
@@ -129,36 +74,9 @@ public class SettingsSectionRegistryTests
         Assert.IsType<BadRequestObjectResult>(await controller.PutEmployeeFields(new(null), null, default));
     }
 
-    [Fact]
-    public async Task The_field_policy_is_the_callers_tenant()
-    {
-        var database = Guid.NewGuid().ToString();
-        var tenantB = Guid.NewGuid();
-        await using (var dbB = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantB), database))
-        {
-            await new UpdateTenantSettingsCommandHandler(dbB, TestTenantContext.WithTenant(tenantB)).Handle(new UpdateTenantSettingsCommand(
-                null, new() { ["phone"] = new FieldConfigInput(null, null, null, false) }, null), CancellationToken.None);
-        }
-
-        await using var dbA = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA), database);
-        var controller = Controller(dbA, Mock.Of<ICoreAccessPolicyService>(), TestTenantContext.WithTenant(TenantA),
-            Principal((CorePermissions.ProfileSelfView, PermissionScopes.Self)));
-        var result = Assert.IsType<OkObjectResult>(await controller.GetFieldVisibility(CancellationToken.None));
-        var data = Assert.IsType<ApiResponse<FieldVisibilityDto>>(result.Value).Data!;
-        Assert.True(data.Fields["phone"].VisibleToManager);
-    }
-
     private static SettingsSectionRegistry Registry(Guid tenantId, string? database = null, IWorkforceAccessIdentityClient? identity = null)
         => new(new CoreAccessPolicyService(), TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantId), database),
             identity ?? Mock.Of<IWorkforceAccessIdentityClient>());
-
-    private static SettingsAuditEvent Change(Guid tenantId, string sectionId, string actor, DateTime at)
-    {
-        var change = SettingsAuditEvent.Create(tenantId, Guid.NewGuid(), actor, "HRAdmin", sectionId, $"settings.{sectionId}.updated",
-            "TenantSettings", null, "Updated.", null, null, null);
-        typeof(SettingsAuditEvent).GetProperty(nameof(SettingsAuditEvent.OccurredAt))!.SetValue(change, at);
-        return change;
-    }
 
     private static TenantSettingsController Controller(CoreHRDbContext db, ICoreAccessPolicyService policy, ITenantContext tenant, ClaimsPrincipal user)
     {

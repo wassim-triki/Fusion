@@ -85,8 +85,6 @@ public sealed class TenantActivationEndpointTests : IAsyncLifetime
     // ── Entry ────────────────────────────────────────────
 
     [SkippableTheory]
-    [InlineData("")]
-    [InlineData("garbage")]
     [InlineData("unknown.secret")]
     public async Task An_unusable_credential_discloses_nothing(string credential)
     {

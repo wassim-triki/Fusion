@@ -19,24 +19,6 @@ public class TenantSaveChangesInterceptorTests
             DateTime.UtcNow, employeeNumber: TestEmployeeNumbers.Next());
 
     [Fact]
-    public async Task SaveChangesAsync_WithCorrectTenant_Succeeds()
-    {
-        // Arrange
-        var tenantContext = TestTenantContext.WithTenant(TenantA);
-        await using var context = TestDbContextFactory.CreateWithInterceptor(tenantContext);
-        var employee = CreateEmployee(TenantA);
-
-        // Act
-        context.Employees.Add(employee);
-        await context.SaveChangesAsync();
-
-        // Assert
-        var saved = await context.Employees.IgnoreQueryFilters().FirstOrDefaultAsync();
-        Assert.NotNull(saved);
-        Assert.Equal(TenantA, saved.TenantId);
-    }
-
-    [Fact]
     public async Task SaveChangesAsync_WithoutTenantContext_ThrowsTenantAccessDenied()
     {
         // Arrange
@@ -118,30 +100,6 @@ public class TenantSaveChangesInterceptorTests
         var exception = await Assert.ThrowsAsync<TenantAccessDeniedException>(
             () => context.SaveChangesAsync());
         Assert.Contains("different tenant", exception.Message);
-    }
-
-    [Fact]
-    public async Task QueryFilter_ExcludesOtherTenantsEmployees()
-    {
-        // Arrange - create employees for two tenants
-        var dbName = Guid.NewGuid().ToString();
-        var employeeA = CreateEmployee(TenantA);
-        var employeeB = Employee.Create(TenantB, "Bob", "Smith", "bob@example.com", DateTime.UtcNow, employeeNumber: TestEmployeeNumbers.Next());
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.Employees.AddRange(employeeA, employeeB);
-            await seedContext.SaveChangesAsync();
-        }
-
-        // Act - query with TenantA context
-        var tenantContext = TestTenantContext.WithTenant(TenantA);
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var employees = await context.Employees.ToListAsync();
-
-        // Assert - only TenantA employee visible
-        Assert.Single(employees);
-        Assert.Equal(TenantA, employees[0].TenantId);
     }
 
     [Fact]

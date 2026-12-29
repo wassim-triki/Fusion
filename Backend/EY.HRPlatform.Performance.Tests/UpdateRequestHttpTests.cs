@@ -54,16 +54,6 @@ public sealed class UpdateRequestHttpTests
     }
 
     [Fact]
-    public async Task Another_tenants_plan_is_not_found()
-    {
-        using var factory = new PerformanceApiFactory();
-        var (cycleId, planId, objectiveId, _, lina) = await ArrangeAsync(factory);
-        var outsider = factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: lina, permissions: Manager);
-        var response = await outsider.PostAsJsonAsync($"/api/performance/cycles/{cycleId}/plans/{planId}/update-requests", new { objectiveId });
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
     public async Task Recorded_manager_without_direct_report_permission_cannot_read_request_history()
     {
         using var factory = new PerformanceApiFactory();

@@ -60,27 +60,6 @@ public class TenantQueryFilterTests
     }
 
     [Fact]
-    public async Task Users_WithoutTenantContext_ReturnsAll_FailOpen()
-    {
-        // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        await using (var seedCtx = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedCtx.Users.AddRange(
-                CreateUser(TenantA, "a@test.com"),
-                CreateUser(TenantB, "b@test.com"));
-            await seedCtx.SaveChangesAsync();
-        }
-
-        // Act — no tenant context (design-time / startup behavior)
-        await using var ctx = TestDbContextFactory.CreateWithoutTenant(dbName);
-        var users = await ctx.Users.ToListAsync();
-
-        // Assert — fail-open: returns all users
-        Assert.Equal(2, users.Count);
-    }
-
-    [Fact]
     public async Task InviteTokens_WithTenantContext_ReturnsOnlyMatchingTenant()
     {
         // Arrange

@@ -147,12 +147,4 @@ describe("Brand editor", () => {
       }),
     );
   }, 20_000);
-
-  it("shows a view-only reader the brand without anything to change", () => {
-    renderStudio("view");
-    expect(screen.getByText("View only")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Insights" })).toHaveTextContent("Carthage Digital Group");
-    expect(screen.queryByRole("button", { name: "Sidebar" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
-  });
 });

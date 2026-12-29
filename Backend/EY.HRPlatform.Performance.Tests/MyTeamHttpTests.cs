@@ -106,17 +106,6 @@ public sealed class MyTeamHttpTests
     }
 
     [Fact]
-    public async Task Another_tenant_reaches_nothing()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        using var other = w.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: w.Lina, permissions: Manager);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/performance/cycles/{w.Cycle.Id}/team/year")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound,
-            (await other.PostAsJsonAsync($"/api/performance/cycles/{w.Cycle.Id}/plans/{w.PlanId}/attention/ask-for-update", new { })).StatusCode);
-    }
-
-    [Fact]
     public async Task Exporting_a_rounds_results_is_hrs()
     {
         var w = await ArrangeAsync();

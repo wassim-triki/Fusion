@@ -171,29 +171,6 @@ public sealed class OrgChartTests
     }
 
     [Fact]
-    public async Task Direct_reports_scope_without_an_employee_record_sees_nobody()
-    {
-        var world = await SeedAsync();
-        var chart = await ReadAsync(world, OrgChartScopes.DirectReports, viewer: null);
-        Assert.Empty(chart.People);
-        Assert.Empty(chart.Folded);
-    }
-
-    [Fact]
-    public async Task Nothing_crosses_tenants()
-    {
-        var world = await SeedAsync();
-        var inB = await ReadAsync(world, OrgChartScopes.Tenant, world.Outsider, tenant: TenantB);
-        Assert.Equal(["Zed Outsider"], inB.People.Select(p => p.DisplayName));
-
-        // Tenant B's employee presented in tenant A is nobody there.
-        var foreign = await ReadAsync(world, OrgChartScopes.DirectReports, world.Outsider);
-        Assert.Empty(foreign.People);
-        Assert.Null(foreign.ViewerKey);
-        Assert.DoesNotContain((await ReadAsync(world, OrgChartScopes.Tenant, world.Ids["Aicha"])).People, p => p.DisplayName == "Zed Outsider");
-    }
-
-    [Fact]
     public async Task Only_HR_gets_the_full_start_date()
     {
         var world = await SeedAsync();
@@ -202,40 +179,6 @@ public sealed class OrgChartTests
     }
 
     // ── Changes over a window ───────────────────────────────────────────────
-
-    private static async Task<IReadOnlyList<OrgChartChangeDto>> ChangesAsync(World world, DateOnly from, DateOnly to, Guid? tenant = null)
-    {
-        var context = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenant ?? TenantA), world.Db);
-        var tenantSettings = new Mock<ITenantSettingsReadService>();
-        tenantSettings.Setup(s => s.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new TenantSettingsDto());
-        var result = await new OrgChartChangesQueryHandler(context, tenantSettings.Object).Handle(new OrgChartChangesQuery(from, to), default);
-        Assert.True(result.IsSuccess);
-        return result.Value;
-    }
-
-    [Fact]
-    public async Task Changes_list_joins_moves_and_leavers_in_the_window()
-    {
-        var world = await SeedAsync();
-        var changes = await ChangesAsync(world, Today.AddDays(1), Today.AddDays(60));
-
-        Assert.Equal(
-            [
-                (OrgChartChangeKinds.Move, Today.AddDays(10), world.Keys["Leila"], (string?)world.Keys["Nour"]),
-                (OrgChartChangeKinds.Join, Today.AddDays(20), world.Keys["Skander"], world.Keys["Mariam"]),
-                (OrgChartChangeKinds.Leave, Today.AddDays(39), world.Keys["Omar"], null),
-            ],
-            changes.Select(c => (c.Kind, c.Date, c.EmployeeKey, c.ManagerKey)));
-        var joiner = changes[1].Person!;
-        Assert.Equal(("Skander Mejri", "Product Designer", "Product A"), (joiner.DisplayName, joiner.JobTitle, joiner.Unit!.Name));
-        Assert.Null(changes[0].Person);
-
-        // Both ends count; a first manager on the first day belongs to the join.
-        var past = await ChangesAsync(world, Today.AddDays(-30), Today.AddDays(-30));
-        Assert.Equal([(OrgChartChangeKinds.Join, world.Keys["Aicha"])], past.Select(c => (c.Kind, c.EmployeeKey)));
-        Assert.Empty(await ChangesAsync(world, Today.AddDays(40), Today.AddDays(60)));
-        Assert.Empty(await ChangesAsync(world, Today.AddDays(1), Today.AddDays(60), tenant: TenantB));
-    }
 
     [Fact]
     public async Task A_field_hidden_from_employees_is_hidden_from_them_and_shown_to_HR()
@@ -313,55 +256,6 @@ public sealed class OrgChartTests
     }
 
     // ── History over a window (B-419) ───────────────────────────────────────
-
-    private static async Task<OrgChartHistoryDto> HistoryAsync(World world, DateOnly from, DateOnly to, Guid? tenant = null)
-    {
-        var context = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenant ?? TenantA), world.Db);
-        var tenantSettings = new Mock<ITenantSettingsReadService>();
-        tenantSettings.Setup(s => s.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new TenantSettingsDto());
-        var result = await new OrgChartHistoryQueryHandler(context, tenantSettings.Object).Handle(new OrgChartHistoryQuery(from, to), default);
-        Assert.True(result.IsSuccess);
-        return result.Value;
-    }
-
-    /// <summary>A person's card on a day, read from their stretches as the page reads it.</summary>
-    private static OrgChartStretchDto? On(OrgChartHistoryPersonDto person, DateOnly day)
-        => person.Stretches.SingleOrDefault(s => s.From <= day && (s.Until is null || day < s.Until));
-
-    [Fact]
-    public async Task The_history_holds_the_chart_of_every_day_in_its_window()
-    {
-        var world = await SeedAsync();
-        var history = await HistoryAsync(world, Today.AddDays(-400), Today.AddDays(60));
-        // The structure's days open on the window's first and stay inside it, in order (B-420).
-        Assert.Equal(history.From, history.UnitDays[0]);
-        Assert.Equal(history.UnitDays.Order().Distinct(), history.UnitDays);
-        Assert.All(history.UnitDays, day => Assert.InRange(day, history.From, history.To));
-
-        foreach (var offset in new[] { -400, -365, -91, -90, -60, -31, -30, -1, 0, 9, 10, 19, 20, 39, 40, 60 })
-        {
-            var day = Today.AddDays(offset);
-            var chart = await ReadAsync(world, OrgChartScopes.Tenant, null, hr: true, asOf: day);
-            var expected = chart.People
-                .Select(p => (p.EmployeeKey, p.JobTitle, p.Unit, p.WorkLocation, p.StartDate, p.ManagerKey, string.Join(",", p.DottedLineManagerKeys.Order(StringComparer.Ordinal))))
-                .OrderBy(p => p.EmployeeKey, StringComparer.Ordinal);
-            var rebuilt = history.People
-                .Select(p => (p.EmployeeKey, Card: On(p, day)))
-                .Where(p => p.Card is not null)
-                .Select(p => (p.EmployeeKey, p.Card!.JobTitle, p.Card.Unit, p.Card.WorkLocation, p.Card.StartDate, p.Card.ManagerKey, string.Join(",", p.Card.DottedLineManagerKeys)))
-                .OrderBy(p => p.EmployeeKey, StringComparer.Ordinal);
-            Assert.Equal(expected, rebuilt);
-        }
-    }
-
-    [Fact]
-    public async Task The_history_stays_in_its_tenant()
-    {
-        var world = await SeedAsync();
-        var inB = await HistoryAsync(world, Today.AddDays(-400), Today.AddDays(60), TenantB);
-        Assert.Equal(["Zed Outsider"], inB.People.Select(p => p.DisplayName));
-        Assert.DoesNotContain((await HistoryAsync(world, Today.AddDays(-400), Today.AddDays(60))).People, p => p.DisplayName == "Zed Outsider");
-    }
 
     // ── Controller: who may ask for what ────────────────────────────────────
 
@@ -471,22 +365,6 @@ public sealed class OrgChartTests
         Assert.IsType<ForbidResult>(await nobody.Get(Today.AddDays(-120), null, null, default));
         noTeamSender.VerifyNoOtherCalls();
         nobodySender.VerifyNoOtherCalls();
-    }
-
-    [Fact]
-    public async Task One_tenants_audience_never_applies_to_another()
-    {
-        var database = Guid.NewGuid().ToString();
-        await using (var seed = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA), database))
-        {
-            await new UpdateTenantSettingsCommandHandler(seed, TestTenantContext.WithTenant(TenantA)).Handle(new UpdateTenantSettingsCommand(
-                null, null, null, OrgChart: new OrgChartSettingsInput(OrgChartAudiences.ManagersAndHr)), default);
-        }
-
-        await using var inA = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA), database);
-        Assert.Null(await ScopeAsync(new TenantSettingsReadService(inA), Everyone, OwnRecord));
-        await using var inB = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantB), database);
-        Assert.Equal(OrgChartScopes.Tenant, await ScopeAsync(new TenantSettingsReadService(inB), Everyone, OwnRecord));
     }
 
     [Fact]

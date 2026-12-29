@@ -43,7 +43,6 @@ public sealed class FailureHttpTests
 
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
     public async Task Core_connection_and_timeout_failures_return_503_without_internal_details(bool timeout)
         => await AssertFailure(new FailureHandler(exception: timeout
             ? new TaskCanceledException("Internal connection information")

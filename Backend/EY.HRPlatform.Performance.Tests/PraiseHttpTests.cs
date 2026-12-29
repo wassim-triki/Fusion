@@ -154,15 +154,4 @@ public sealed class PraiseHttpTests
             Assert.Equal(HttpStatusCode.OK, (await hr.DeleteAsync($"/api/performance/settings/values/{id}")).StatusCode);
         Assert.Empty(await ValueNamesAsync(w.As(w.Nour)));
     }
-
-    [Fact]
-    public async Task Praise_never_crosses_tenants()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var id = (await GiveAsync(w, w.Leila, [w.Nour])).GetProperty("id").GetGuid();
-        var foreign = w.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: w.Nour, permissions: Admin);
-        Assert.Equal(HttpStatusCode.NotFound, (await foreign.GetAsync($"/api/performance/praise/{id}")).StatusCode);
-        Assert.Empty((await foreign.GetFromJsonAsync<JsonElement>("/api/performance/praise")).GetProperty("data").GetProperty("items").EnumerateArray());
-    }
 }

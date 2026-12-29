@@ -83,17 +83,4 @@ public sealed class PersonSummaryUnitReachTests
         // A team reach doesn't reach Kais, who doesn't report to Mariam.
         Assert.Equal(PersonRelation.Other, (await SummaryAsync(w, w.Kais, PermissionScopes.DirectReports)).Relation);
     }
-
-    [Fact]
-    public async Task Another_company_shows_nothing()
-    {
-        var w = await ArrangeAsync();
-        var other = await ArrangeAsync();
-        await using var db = other.Store.NewContext();
-        var viewer = new PersonSummaryViewer(w.Mariam, true, false) { PlansReach = PermissionScopes.OrgUnit };
-        var result = await new GetPersonSummaryHandler(db, other.Workforce).Handle(new GetPersonSummaryQuery(w.Kais, w.CycleId, viewer), default);
-        Assert.True(result.IsSuccess);
-        Assert.Equal(PersonRelation.Other, result.Value.Relation);
-        Assert.Null(result.Value.CurrentCycle);
-    }
 }

@@ -41,7 +41,7 @@
 **Still owed:** B-808 notification checks (below). Units view cards and unit panel, time bar restyle (B-811 drawing).
 Two working chats at most: memory is short. When the shell or core dev server grows past about 4 GB, restart the frontend (`stack.ps1 -Force -Only Frontend`).
 
-**Last finished:** 2026-12-23, B-670 page tests load fast (in `4a2b862c`; commit check and all eight suites pass). Before: 2026-12-21, B-808 notifications built from the explorer (In review, uncommitted, checks owed).
+**Last finished:** 2026-12-29, B-884 the automated tests cut from 1,559 to 826 (all suites, lint and type-check pass). Before: 2026-12-23, B-670 page tests load fast (in `4a2b862c`; commit check and all eight suites pass).
 
 **Beside it, another session:** B-811 org chart redesign, drawn in `plans/B-811-org-chart-explorer.html`, waiting for the user to pick A or B; no app code touched.
 

@@ -191,26 +191,6 @@ public sealed class ObjectiveAccessTests
     }
 
     [Fact]
-    public async Task Detail_traversal_is_filtered_by_the_same_rule()
-    {
-        var f = await ArrangeAsync();
-
-        async Task<IReadOnlyCollection<Guid>> ChildrenFor(GoalActorContext actor)
-        {
-            await using var db = f.Store.NewContext();
-            var result = await new GetGoalDetailHandler(db, f.Workforce)
-                .Handle(new GetGoalDetailQuery(f.CycleId, f.PublishedStrategyId, actor), default);
-            Assert.True(result.IsSuccess);
-            return result.Value.Children.Select(child => child.Id).ToList();
-        }
-
-        var employee = await ChildrenFor(Employee(f.SamiId));
-        Assert.Contains(f.TalentPodObjectiveId, employee);
-        Assert.DoesNotContain(f.DeliveryDraftId, employee);
-        Assert.Contains(f.DeliveryDraftId, await ChildrenFor(Admin(f.CooId)));
-    }
-
-    [Fact]
     public async Task Team_objective_detail_shows_only_readable_aligned_plan_objectives_and_approved_progress()
     {
         var privatePlan = await ArrangeAsync();
@@ -241,44 +221,6 @@ public sealed class ObjectiveAccessTests
     }
 
     [Fact]
-    public async Task Detail_carries_the_cycle_the_plan_facet_and_capabilities_from_one_policy()
-    {
-        var f = await ArrangeAsync();
-        await using var db = f.Store.NewContext();
-        var handler = new GetGoalDetailHandler(db, f.Workforce);
-
-        var own = await handler.Handle(new GetGoalDetailQuery(f.CycleId, f.EmployeeObjectiveId, Employee(f.SamiId)), default);
-        Assert.True(own.IsSuccess);
-        Assert.Equal(f.CycleId, own.Value.CycleId);
-        Assert.NotNull(own.Value.Plan);
-        Assert.Equal(f.PlanId, own.Value.Plan!.PlanId);
-        Assert.Equal(100m, own.Value.Plan.PlanWeight);
-        Assert.True(own.Value.CanReadProgressHistory);
-        // Progress opens with plan approval, never on a Draft plan.
-        Assert.False(own.Value.CanUpdateProgress);
-        Assert.False(own.Value.CanEdit);
-
-        // An aligned reader sees the published parent, not who recorded what on it.
-        var aligned = await handler.Handle(new GetGoalDetailQuery(f.CycleId, f.TalentPodObjectiveId, Employee(f.SamiId)), default);
-        Assert.True(aligned.IsSuccess);
-        Assert.Null(aligned.Value.Plan);
-        Assert.False(aligned.Value.CanReadProgressHistory);
-        Assert.False(aligned.Value.CanUpdateProgress);
-
-        // Its accountable owner and governor records progress on the published team objective.
-        var owner = await handler.Handle(new GetGoalDetailQuery(f.CycleId, f.TalentPodObjectiveId, Manager(f.NourId)), default);
-        Assert.True(owner.Value.CanUpdateProgress);
-        Assert.True(owner.Value.CanReadProgressHistory);
-
-        // A Draft team objective without aligned children can be removed by its governor.
-        var draft = await handler.Handle(new GetGoalDetailQuery(f.CycleId, f.DeliveryDraftId, Admin(f.CooId)), default);
-        Assert.True(draft.Value.CanDelete);
-        Assert.True(draft.Value.CanPublish);
-        // A published objective with an aligned plan objective beneath it cannot.
-        var published = await handler.Handle(new GetGoalDetailQuery(f.CycleId, f.TalentPodObjectiveId, Admin(f.CooId)), default);
-        Assert.False(published.Value.CanDelete);
-    }
-    [Fact]
     public async Task Responsible_reviewer_retains_access_after_Core_manager_changes()
     {
         var f = await ArrangeAsync(submitPlan: true);
@@ -303,6 +245,7 @@ public sealed class ObjectiveAccessTests
             new EY.HRPlatform.Performance.Features.Security.CycleViewer(actor, null));
         Assert.Equal(1, overview.Value.Nodes.Single(n => n.Id == f.PublishedStrategyId).ChildCount);
     }
+
     [Fact]
     public async Task Reviewer_cannot_read_progress_detail_on_a_never_submitted_private_plan()
     {

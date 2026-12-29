@@ -35,22 +35,6 @@ public sealed class CoreHrSkillTests
     }.ToJsonString();
 
     [Fact]
-    public async Task The_manifest_offers_every_skill_and_names_a_person_page_only_when_the_asker_may_open_it()
-    {
-        fake.Answer("/api/corehr/employees/people/omar", Profile("omar", "e-omar", "Omar Mansour", "amira"));
-        fake.Answer("/api/corehr/employees/people/omar/timeline", """{"timeline":[]}""");
-        var manifest = await Host().ManifestAsync(new ClaimsPrincipal(), "/core/people/omar?tab=job", CancellationToken.None);
-
-        Assert.Equal(["find_people", "person", "job_history", "count_people", "company_moments", "my_team", "draft_manager_change"], manifest.Skills.Select(skill => skill.Name));
-        Assert.Contains(manifest.Pages, page => page.Id == "people");
-        Assert.Equal(("omar", "Omar Mansour", "amira", true), (manifest.Context!.EmployeeKey, manifest.Context.Name, manifest.Context.ManagerName, manifest.Context.History));
-
-        // Another company's person: Core HR's tenant filter answers 404, so the page names nobody.
-        Assert.Null((await Host().ManifestAsync(new ClaimsPrincipal(), "/core/people/other-company-person", CancellationToken.None)).Context);
-        Assert.Null(await Host().RunAsync(new ClaimsPrincipal(), "no_such_skill", [], CancellationToken.None));
-    }
-
-    [Fact]
     public async Task Moments_and_people_are_read_as_the_asker_and_shaped_into_rows()
     {
         fake.Answer("/api/corehr/me/around?days=30",

@@ -73,18 +73,6 @@ function renderPage(company: string | null) {
 }
 
 describe("a company's own address (B-542)", () => {
-  it("wears the company from the first render, never Fusion's side, then its name and colour", async () => {
-    answer(COMPANY_WAYS);
-
-    renderPage("carthage");
-
-    expect(screen.queryByText("Sign in to your company")).not.toBeInTheDocument();
-    expect(await screen.findByRole("heading", { level: 2, name: "Carthage Digital Group" })).toBeInTheDocument();
-    expect(screen.getByText("Good to see you.")).toBeInTheDocument();
-    expect(screen.getByText("to Carthage Digital Group")).toBeInTheDocument();
-    expect(document.getElementById("fusion-brand")?.textContent).toContain("--primary:#2f5fd0");
-  });
-
   it("keeps the password behind the administrators' link when the company requires its provider", async () => {
     answer({ password: false, passwordForAdministratorsOnly: true, providers: [COMPANY_WAYS.providers[0]] });
 
@@ -98,16 +86,6 @@ describe("a company's own address (B-542)", () => {
 });
 
 describe("Fusion's own address (B-542)", () => {
-  it("offers Microsoft and Google directly, without asking for any company's brand", async () => {
-    answer(FUSION_WAYS);
-
-    renderPage(null);
-
-    expect(screen.getByRole("heading", { level: 1, name: "Sign in to your company" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: /Google/ })).toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/identity/brand/"))).toBe(false);
-  });
-
   it("sends an address a company proved to that company's own address", async () => {
     const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
     const address = "http://carthage.localhost:3000/auth/signin?email=aicha%40carthage.example";

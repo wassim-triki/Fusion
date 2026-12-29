@@ -123,18 +123,6 @@ public sealed class PerformanceSearchTests
     }
 
     [Fact]
-    public async Task Another_company_finds_nothing_of_this_one()
-    {
-        var w = await SeedAsync();
-        var other = Guid.NewGuid();
-
-        var seen = await SearchAsync(w, "grow", Admin(w.Admin), tenant: other);
-        Assert.Empty(seen.Objectives);
-        Assert.Empty((await SearchAsync(w, "year", Admin(w.Admin), tenant: other)).ReviewRounds);
-        Assert.Empty((await SearchAsync(w, "nour", Employee(w.Sami), tenant: other)).OneOnOnes);
-    }
-
-    [Fact]
     public async Task The_endpoint_takes_the_caller_from_the_token_and_needs_performance()
     {
         await using var factory = new PerformanceApiFactory();

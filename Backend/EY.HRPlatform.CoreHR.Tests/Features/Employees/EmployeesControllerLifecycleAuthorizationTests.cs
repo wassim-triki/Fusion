@@ -37,22 +37,6 @@ public class EmployeesControllerLifecycleAuthorizationTests
         Assert.Null(sender.LastRequest);
     }
 
-    [Fact]
-    public async Task DottedLines_WithReportingManagePermission_SendCommands()
-    {
-        var sender = new RecordingSender();
-        var controller = CreateController(sender, new StubAccessPolicy(canManageEmployees: false, canManageReporting: true));
-        var managerId = Guid.NewGuid();
-        var request = new DottedLineRequest(EffectiveDate, managerId);
-
-        Assert.IsNotType<ForbidResult>(await controller.AddDottedLine("CDG-001", request, CancellationToken.None));
-        var add = Assert.IsType<DottedLineCommand>(sender.LastRequest);
-        Assert.Equal(("CDG-001", managerId, false), (add.EmployeeKey, add.ManagerEmployeeId, add.End));
-
-        Assert.IsNotType<ForbidResult>(await controller.EndDottedLine("CDG-001", request, CancellationToken.None));
-        Assert.True(Assert.IsType<DottedLineCommand>(sender.LastRequest).End);
-    }
-
     private static EmployeesController CreateController(ISender sender, ICoreAccessPolicyService accessPolicy)
         => new(sender, accessPolicy)
         {

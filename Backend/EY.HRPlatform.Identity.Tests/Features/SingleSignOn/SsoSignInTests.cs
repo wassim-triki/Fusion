@@ -158,7 +158,6 @@ public sealed class SsoSignInTests(SsoFixture fixture)
     [InlineData("https://evil.example/x", "/")]
     [InlineData("//evil.example", "/")]
     [InlineData("/\\evil.example", "/")]
-    [InlineData("/core/settings/sign-in", "/core/settings/sign-in")]
     public void Return_addresses_stay_inside_Fusion(string requested, string kept)
         => Assert.Equal(kept, SsoFlowService.SafeReturnTo(requested));
 

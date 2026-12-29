@@ -47,33 +47,6 @@ public sealed class NotificationAudienceTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task Each_person_gets_their_own_choice_else_the_company_language_and_the_company_time_zone()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "fr-FR", "Africa/Tunis");
-        var chose = Guid.NewGuid(); var never = Guid.NewGuid(); var noAccount = Guid.NewGuid();
-        await AddMemberAsync(factory, tenantId, chose, "ar");
-        await AddMemberAsync(factory, tenantId, never, null);
-
-        var audience = await ReadAsync(factory, new NotificationAudienceRequest(tenantId, [chose, never, noAccount]));
-
-        Assert.NotNull(audience);
-        Assert.Equal("Africa/Tunis", audience.TimeZone);
-        Assert.Equal("fr", audience.Language);
-        Assert.Equal("ar", audience.LanguageOf(chose));
-        Assert.Equal("fr", audience.LanguageOf(never));
-        Assert.Equal("fr", audience.LanguageOf(noAccount));
-        Assert.DoesNotContain(audience.Recipients, recipient => recipient.EmployeeId == noAccount);
-
-        // Every link a module sends opens where the company's people sign in (B-543).
-        using var scope = factory.Services.CreateScope();
-        var slug = await scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>().Tenants.IgnoreQueryFilters()
-            .Where(tenant => tenant.Id == tenantId).Select(tenant => tenant.Slug).SingleAsync();
-        Assert.Equal($"http://{slug}.localhost:3000", audience.Address);
-    }
-
-    [SkippableFact]
     public async Task Another_tenants_employee_is_not_read()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

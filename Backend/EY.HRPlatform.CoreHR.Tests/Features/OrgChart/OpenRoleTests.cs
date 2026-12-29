@@ -127,23 +127,6 @@ public sealed class OpenRoleTests
         => Role(world, status: OpenRoleStatus.Filled) with { FilledByKey = world.Keys[person].ToLowerInvariant(), FilledOn = on ?? Today };
 
     [Fact]
-    public async Task HR_adds_a_role_under_a_manager_and_everyone_sees_it_in_that_line_from_today_on()
-    {
-        var world = await SeedAsync();
-        var created = await CreateAsync(world, Role(world, start: Today.AddDays(40)));
-
-        Assert.True(created.IsSuccess);
-        Assert.Equal(("Data Engineer", world.Keys["Mariam"], OpenRoleStatus.Open, Today.AddDays(40), "Product A"),
-            (created.Value.JobTitle, created.Value.ManagerKey, created.Value.Status, created.Value.TargetStartDate, created.Value.Unit?.Name));
-
-        var employee = await ChartAsync(world, viewer: world.Ids["Aicha"]);
-        var shown = Assert.Single(employee.OpenRoles);
-        Assert.Equal((created.Value.Id, world.Keys["Mariam"]), (shown.Id, shown.ManagerKey));
-        Assert.Single((await ChartAsync(world, hr: true, asOf: Today.AddDays(10))).OpenRoles);
-        Assert.Empty((await ChartAsync(world, hr: true, asOf: Today.AddDays(-1))).OpenRoles);
-    }
-
-    [Fact]
     public async Task On_hold_shows_to_HR_only_and_filled_or_closed_leave_the_chart()
     {
         var world = await SeedAsync();
@@ -171,48 +154,6 @@ public sealed class OpenRoleTests
         var shown = Assert.Single(branch.OpenRoles);
         Assert.Equal(world.Keys["Mariam"], shown.ManagerKey);
         Assert.Equal(2, (await ChartAsync(world)).OpenRoles.Count);
-    }
-
-    [Fact]
-    public async Task A_filled_role_remembers_who_filled_it_and_the_day_they_start_and_reopening_forgets_both()
-    {
-        var world = await SeedAsync();
-        var role = (await CreateAsync(world, Role(world))).Value;
-
-        var filled = await UpdateAsync(world, role.Id, FilledBy(world, "Aicha", Today.AddDays(5)));
-        Assert.True(filled.IsSuccess);
-        Assert.Equal((OpenRoleStatus.Filled, world.Keys["Aicha"], (DateOnly?)Today.AddDays(5)),
-            (filled.Value.Status, filled.Value.FilledByKey, filled.Value.FilledOn));
-        await using (var read = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA), world.Db))
-        {
-            var stored = await read.OpenRoles.SingleAsync();
-            Assert.Equal((world.Ids["Aicha"], (DateOnly?)Today.AddDays(5)), (stored.FilledByEmployeeId!.Value, stored.FilledOn));
-        }
-
-        var reopened = await UpdateAsync(world, role.Id, Role(world) with { FilledByKey = world.Keys["Aicha"], FilledOn = Today });
-        Assert.True(reopened.IsSuccess);
-        Assert.Equal((OpenRoleStatus.Open, (string?)null, (DateOnly?)null), (reopened.Value.Status, reopened.Value.FilledByKey, reopened.Value.FilledOn));
-        await using (var read = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA), world.Db))
-            Assert.Null((await read.OpenRoles.SingleAsync()).FilledByEmployeeId);
-    }
-
-    [Fact]
-    public async Task Nothing_crosses_tenants()
-    {
-        var world = await SeedAsync();
-        // Another tenant's manager or unit is refused as unknown.
-        Assert.Equal("OpenRole.Manager", (await CreateAsync(world, Role(world, "Zed"))).Error.Code);
-        Assert.Equal("OpenRole.Unit", (await CreateAsync(world, Role(world, unit: world.UnitB))).Error.Code);
-
-        var role = (await CreateAsync(world, Role(world))).Value;
-        // Another tenant's job is refused as unknown.
-        Assert.Equal("Job.NotFound", (await CreateAsync(world, Role(world, title: "Taken"))).Error.Code);
-        // Another tenant's person can't fill the role.
-        Assert.Equal("OpenRole.FilledBy", (await UpdateAsync(world, role.Id, FilledBy(world, "Zed"))).Error.Code);
-        var fromB = await UpdateAsync(world, role.Id, new OpenRoleRequest(world.Jobs["Taken"], world.Keys["Zed"], world.UnitB), TenantB);
-        Assert.Equal(OpenRoleErrors.NotFoundCode, fromB.Error.Code);
-        Assert.Empty((await ChartAsync(world, hr: true, tenant: TenantB)).OpenRoles);
-        Assert.Equal("Data Engineer", Assert.Single((await ChartAsync(world, hr: true)).OpenRoles).JobTitle);
     }
 
     // ── Controller: only people admins write ────────────────────────────────

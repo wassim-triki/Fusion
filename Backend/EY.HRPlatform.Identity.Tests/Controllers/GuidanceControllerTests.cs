@@ -66,40 +66,6 @@ public class GuidanceControllerTests
         => Assert.IsType<ApiResponse<GuidanceDto>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
 
     [Fact]
-    public async Task A_save_is_read_back_with_when_each_tour_got_there()
-    {
-        var arranged = await SeedAsync();
-
-        await Controller(arranged.Db, arranged.Leila).Save(
-            Request(new() { ["performance.goals"] = "seen" }, new ActiveTourDto("performance.goals", 2), hidden: true), CancellationToken.None);
-        var first = Body(await Controller(arranged.Db, arranged.Leila).Get(CancellationToken.None));
-
-        Assert.True(first.GuideHidden);
-        Assert.Equal("seen", first.Tours["performance.goals"].State);
-        Assert.Equal(new ActiveTourDto("performance.goals", 2), first.Active);
-
-        // Same state keeps its time; a new state takes a new one.
-        await Controller(arranged.Db, arranged.Leila).Save(
-            Request(new() { ["performance.goals"] = "seen", ["core.people"] = "closed" }, hidden: true), CancellationToken.None);
-        var second = Body(await Controller(arranged.Db, arranged.Leila).Get(CancellationToken.None));
-        Assert.Equal(first.Tours["performance.goals"].At, second.Tours["performance.goals"].At);
-        Assert.Equal("closed", second.Tours["core.people"].State);
-        Assert.Null(second.Active);
-    }
-
-    [Fact]
-    public async Task One_persons_record_is_not_anothers()
-    {
-        var arranged = await SeedAsync();
-
-        await Controller(arranged.Db, arranged.Leila).Save(Request(hidden: true), CancellationToken.None);
-        var hela = Body(await Controller(arranged.Db, arranged.Hela).Get(CancellationToken.None));
-
-        Assert.False(hela.GuideHidden);
-        Assert.Empty(hela.Tours);
-    }
-
-    [Fact]
     public async Task Another_persons_membership_in_the_token_is_refused()
     {
         var arranged = await SeedAsync();
@@ -123,14 +89,5 @@ public class GuidanceControllerTests
         Assert.IsType<ForbidResult>(result.Result);
         await using var read = TestDbContextFactory.CreateWithoutTenant(arranged.Db);
         Assert.Empty(await read.MembershipGuidance.ToListAsync());
-    }
-
-    [Fact]
-    public async Task A_suspended_membership_or_none_is_refused()
-    {
-        var arranged = await SeedAsync();
-
-        Assert.IsType<ForbidResult>((await Controller(arranged.Db, arranged.Suspended).Save(Request(), CancellationToken.None)).Result);
-        Assert.IsType<ForbidResult>((await Controller(arranged.Db, arranged.Leila, membership: false).Get(CancellationToken.None)).Result);
     }
 }

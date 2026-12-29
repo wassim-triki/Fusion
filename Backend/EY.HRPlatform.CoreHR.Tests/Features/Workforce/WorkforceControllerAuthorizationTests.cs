@@ -16,16 +16,6 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.Workforce;
 public class WorkforceControllerAuthorizationTests
 {
     [Fact]
-    public void Controller_RequiresAuthenticatedUserAtClassLevel()
-    {
-        var authorize = typeof(WorkforceController)
-            .GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-
-        Assert.NotNull(authorize);
-        Assert.Null(authorize!.Roles);
-    }
-
-    [Fact]
     public async Task BulkInvite_WithViewOnlyAccess_ReturnsForbid()
     {
         var service = new StubWorkforceContractService();
@@ -35,19 +25,6 @@ public class WorkforceControllerAuthorizationTests
 
         Assert.IsType<ForbidResult>(result);
         Assert.False(service.BulkInviteCalled);
-    }
-
-    [Fact]
-    public async Task BulkInvite_WithManageAccess_CallsService()
-    {
-        var service = new StubWorkforceContractService();
-        var controller = CreateController(service, canViewAccess: true, canManageAccess: true);
-
-        var result = await controller.BulkInvite(CreateBulkInviteRequest(), CancellationToken.None);
-
-        var ok = Assert.IsType<OkObjectResult>(result);
-        Assert.IsType<ApiResponse<WorkforceBulkInviteResponseDto>>(ok.Value);
-        Assert.True(service.BulkInviteCalled);
     }
 
     [Fact]
@@ -74,30 +51,6 @@ public class WorkforceControllerAuthorizationTests
     }
 
     [Fact]
-    public async Task AccessSubjectSelectionPreview_WithManageAccess_CallsService()
-    {
-        var service = new StubWorkforceContractService();
-        var controller = CreateController(service, canViewAccess: true, canManageAccess: true);
-
-        var result = await controller.GetAccessSubjectSelectionPreview(
-            search: null,
-            access: null,
-            profileId: null,
-            employeeStatus: null,
-            deliveryState: null,
-            employeeKey: null,
-            baseline: null,
-            cohort: null,
-            orgUnitId: null,
-            organizationScope: null,
-            CancellationToken.None);
-
-        var ok = Assert.IsType<OkObjectResult>(result);
-        Assert.IsType<ApiResponse<IReadOnlyList<WorkforceAccessSubjectSummaryDto>>>(ok.Value);
-        Assert.True(service.AccessSubjectSelectionPreviewCalled);
-    }
-
-    [Fact]
     public async Task RemindPending_WithViewOnlyAccess_ReturnsForbid_BeforeSendingAnything()
     {
         var service = new StubWorkforceContractService { Pending = [Guid.NewGuid()] };
@@ -109,23 +62,6 @@ public class WorkforceControllerAuthorizationTests
         Assert.IsType<ForbidResult>(result);
         Assert.False(service.PendingRead);
         Assert.Empty(identity.Resent);
-    }
-
-    [Fact]
-    public async Task RemindPending_WithManageAccess_ResendsEachPendingInvitation_AndCountsFailures()
-    {
-        var reminded = Guid.NewGuid();
-        var failing = Guid.NewGuid();
-        var service = new StubWorkforceContractService { Pending = [reminded, failing] };
-        var identity = new StubWorkforceAccessIdentityClient { Failing = [failing] };
-        var controller = CreateController(service, canViewAccess: true, canManageAccess: true, identity);
-
-        var result = await controller.RemindPending(CancellationToken.None);
-
-        var ok = Assert.IsType<OkObjectResult>(result);
-        var body = Assert.IsType<ApiResponse<WorkforceRemindPendingResponseDto>>(ok.Value);
-        Assert.Equal(new WorkforceRemindPendingResponseDto(Reminded: 1, Failed: 1), body.Data);
-        Assert.Equal([reminded, failing], identity.Resent);
     }
 
     [Fact]

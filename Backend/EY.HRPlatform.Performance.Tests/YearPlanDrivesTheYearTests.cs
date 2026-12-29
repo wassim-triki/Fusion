@@ -28,18 +28,6 @@ public sealed class YearPlanDrivesTheYearTests
     }
 
     [Fact]
-    public void Fusion_proposes_the_years_dates_on_working_days_only()
-    {
-        // A Sunday start puts three of the plain offsets on a Sunday (B-687).
-        var year = YearSetup.Propose(null, new DateOnly(2026, 12, 6), [1, 2, 3, 4, 5]);
-        DateOnly?[] dates = [year.PlanningEndsOn, year.MidYearCheckInOn, year.ReviewOpensOn, year.SelfReviewsDueOn,
-            year.ManagerReviewsDueOn, year.CalibrationOn, year.ResultsOutOn];
-        Assert.All(dates, d => Assert.InRange((int)d!.Value.DayOfWeek, 1, 5));
-        Assert.Equal(dates.Order(), dates);
-        Assert.Equal(dates.Length, dates.Distinct().Count());
-    }
-
-    [Fact]
     public async Task The_years_review_drafts_itself_from_the_plan_two_weeks_before_its_day_once()
     {
         var store = TestStore.ForNewTenant();

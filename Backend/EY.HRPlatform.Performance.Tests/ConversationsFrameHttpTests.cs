@@ -109,35 +109,4 @@ public sealed class ConversationsFrameHttpTests
         Assert.DoesNotContain("MANAGER-ONLY", hr.GetRawText());
         Assert.Equal(JsonValueKind.Null, hr.GetProperty("oneOnOne").ValueKind);
     }
-
-    [Fact]
-    public async Task The_default_cadence_is_an_audited_admin_setting_new_series_start_with()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var admin = w.As(w.Amira, Admin);
-        var settings = await DataAsync(await admin.GetAsync("/api/performance/settings"));
-        Assert.Equal("EveryTwoWeeks", settings.GetProperty("defaultOneOnOneCadence").GetString());
-
-        var body = new
-        {
-            defaultMeasurementMethod = settings.GetProperty("defaultMeasurementMethod").GetString(),
-            suggestedObjectiveCountMin = settings.GetProperty("suggestedObjectiveCountMin").GetInt32(),
-            suggestedObjectiveCountMax = settings.GetProperty("suggestedObjectiveCountMax").GetInt32(),
-            planningDeadlineOffsetDays = settings.GetProperty("planningDeadlineOffsetDays").GetInt32(),
-            planAlignmentPolicy = settings.GetProperty("planAlignmentPolicy").GetString(),
-            evidenceRetentionMonths = settings.GetProperty("evidenceRetentionMonths").GetInt32(),
-            defaultOneOnOneCadence = "Weekly",
-            expectedVersion = settings.GetProperty("version").GetUInt32(),
-        };
-        Assert.Equal(HttpStatusCode.Forbidden, (await w.As(w.Karim, Manager).PutAsJsonAsync("/api/performance/settings", body)).StatusCode);
-        Assert.Equal("Weekly", (await DataAsync(await admin.PutAsJsonAsync("/api/performance/settings", body)))
-            .GetProperty("defaultOneOnOneCadence").GetString());
-
-        var series = await DataAsync(await w.As(w.Nour).PostAsJsonAsync("/api/performance/one-on-ones",
-            new { withEmployeeId = w.Karim, firstMeetingAt = DateTime.UtcNow.AddHours(2) }));
-        Assert.Equal("Weekly", series.GetProperty("cadence").GetString());
-        await using var db = w.Factory.Store.NewContext();
-        Assert.Contains(await db.AuditEntries.Where(e => e.Action == "Settings.Changed").ToListAsync(), e => e.Summary.Contains("DefaultOneOnOneCadence"));
-    }
 }

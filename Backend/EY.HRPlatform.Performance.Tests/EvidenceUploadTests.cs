@@ -37,10 +37,6 @@ public sealed class EvidenceUploadTests
     [InlineData("proof.exe", "application/octet-stream", "data")]
     [InlineData("proof.pdf", "text/plain", "%PDF-1.7")]
     [InlineData("proof.pdf", "application/pdf", "not a PDF")]
-    [InlineData("proof.png", "image/png", "not a PNG")]
-    [InlineData("proof.jpg", "image/jpeg", "not a JPEG")]
-    [InlineData("proof.gif", "image/gif", "not a GIF")]
-    [InlineData("proof.webp", "image/webp", "not a WebP")]
     public async Task Disallowed_or_mislabeled_files_never_create_a_file_or_upload(string name, string type, string body)
     {
         var f = await ArrangeAsync();

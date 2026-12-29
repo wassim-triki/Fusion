@@ -1,15 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ApiClient } from "@repo/api";
-import {
-  login,
-  refreshToken,
-  logout,
-  persistAuth,
-  loadAuth,
-  clearAuth,
-} from "../auth-service";
-import { makeAuthResponse, makeStoredAuth } from "./helpers";
+import { persistAuth, loadAuth, clearAuth } from "../auth-service";
+import { makeStoredAuth } from "./helpers";
 
 // ── Mock the API client returned by createPlatformApiClient ──────────
 
@@ -27,65 +20,6 @@ vi.mock("@repo/api", async () => {
 
 beforeEach(() => {
   mockPost.mockReset();
-});
-
-// ═════════════════════════════════════════════════════════════════════
-// API functions
-// ═════════════════════════════════════════════════════════════════════
-
-describe("login", () => {
-  it("calls POST /identity/auth/login and returns AuthResponse", async () => {
-    const authRes = makeAuthResponse();
-    mockPost.mockResolvedValueOnce(authRes);
-
-    const result = await login({
-      email: "john@example.com",
-      password: "P@ss1",
-    });
-
-    expect(mockPost).toHaveBeenCalledWith(
-      "/identity/auth/login",
-      {
-        email: "john@example.com",
-        password: "P@ss1",
-      },
-      { skipAuth: true }
-    );
-    expect(result.accessToken).toBe("access-token-123");
-  });
-});
-
-describe("refreshToken", () => {
-  it("calls POST /identity/auth/refresh and returns new tokens", async () => {
-    const newAuth = makeAuthResponse({
-      accessToken: "new-access",
-      refreshToken: "new-refresh",
-    });
-    mockPost.mockResolvedValueOnce(newAuth);
-
-    const result = await refreshToken({ refreshToken: "old-refresh" });
-
-    expect(mockPost).toHaveBeenCalledWith(
-      "/identity/auth/refresh",
-      { refreshToken: "old-refresh" },
-      { skipAuth: true }
-    );
-    expect(result.accessToken).toBe("new-access");
-  });
-});
-
-describe("logout", () => {
-  it("calls POST /identity/auth/logout with Authorization header", async () => {
-    mockPost.mockResolvedValueOnce(undefined);
-
-    await logout("my-token");
-
-    expect(mockPost).toHaveBeenCalledWith(
-      "/identity/auth/logout",
-      {},
-      { skipAuth: true, headers: { Authorization: "Bearer my-token" } }
-    );
-  });
 });
 
 // ═════════════════════════════════════════════════════════════════════

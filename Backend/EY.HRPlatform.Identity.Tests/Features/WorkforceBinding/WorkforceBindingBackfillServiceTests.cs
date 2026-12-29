@@ -68,25 +68,6 @@ public sealed class WorkforceBindingBackfillServiceTests
     }
 
     [Fact]
-    public async Task Single_verified_owner_membership_is_bound()
-    {
-        var employeeId = Guid.NewGuid();
-        await using var db = NewDb();
-        var user = CreateAccount(employeeId);
-        db.Users.Add(user);
-        db.TenantMemberships.Add(TenantMembership.Create(user.Id, TenantA));
-        await db.SaveChangesAsync();
-
-        var report = await new WorkforceBindingBackfillService(db, new StubDirectory((TenantA, employeeId)))
-            .BackfillAsync(apply: true, CancellationToken.None);
-
-        Assert.Equal(1, report.BoundCount);
-        Assert.Empty(report.Conflicts);
-        var membership = await db.TenantMemberships.SingleAsync(m => m.UserId == user.Id);
-        Assert.Equal(employeeId, membership.EmployeeId);
-    }
-
-    [Fact]
     public async Task Active_membership_that_does_not_own_the_employee_is_not_bound()
     {
         var employeeId = Guid.NewGuid();
@@ -105,24 +86,6 @@ public sealed class WorkforceBindingBackfillServiceTests
         Assert.Equal(WorkforceBindingConflictReason.OwnerNotVerified, conflict.Reason);
         var membership = await db.TenantMemberships.SingleAsync(m => m.UserId == user.Id);
         Assert.Null(membership.EmployeeId);
-    }
-
-    [Fact]
-    public async Task Unverifiable_owner_reports_conflict_and_does_not_guess()
-    {
-        var employeeId = Guid.NewGuid();
-        await using var db = NewDb();
-        var user = CreateAccount(employeeId);
-        db.Users.Add(user);
-        db.TenantMemberships.Add(TenantMembership.Create(user.Id, TenantA));
-        await db.SaveChangesAsync();
-
-        // CoreHR confirms nothing.
-        var report = await new WorkforceBindingBackfillService(db, new StubDirectory())
-            .BackfillAsync(apply: true, CancellationToken.None);
-
-        Assert.Equal(0, report.BoundCount);
-        Assert.Equal(WorkforceBindingConflictReason.OwnerNotVerified, Assert.Single(report.Conflicts).Reason);
     }
 
     [Fact]

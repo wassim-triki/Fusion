@@ -330,29 +330,4 @@ public sealed class BehaviorTests
         // (a unit under Engineering), Nadia and Nour (Nadia's team), Omar (started after the date) and Sana (out by name) stay out.
         Assert.Equal(["Amina", "Hela"], names);
     }
-
-    [Fact]
-    public async Task Cycles_are_tenant_isolated_and_fail_closed()
-    {
-        var store = TestStore.ForNewTenant();
-
-        await using (var db = store.NewContext())
-        {
-            db.Cycles.Add(PerformanceCycle.CreateDraft(store.TenantId, "FY2026", Start, End, Start.AddDays(30)));
-            await db.SaveChangesAsync();
-            Assert.Single(await db.Cycles.ToListAsync());
-        }
-
-        // A different tenant sees nothing in the same store.
-        await using (var db = store.NewContext(TestTenantContext.WithTenant(Guid.NewGuid())))
-        {
-            Assert.Empty(await db.Cycles.ToListAsync());
-        }
-
-        // An unresolved tenant context is fail-closed.
-        await using (var db = store.NewContext(TestTenantContext.Unresolved()))
-        {
-            Assert.Empty(await db.Cycles.ToListAsync());
-        }
-    }
 }

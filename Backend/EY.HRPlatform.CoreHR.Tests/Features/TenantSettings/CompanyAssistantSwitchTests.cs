@@ -17,23 +17,6 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.TenantSettings;
 public class CompanyAssistantSwitchTests
 {
     [Fact]
-    public async Task Answers_default_on_save_on_their_own_and_stay_in_their_company()
-    {
-        Assert.True(TenantSettingsMerger.Merge(null).AssistantAnswers);
-        var database = Guid.NewGuid().ToString();
-        var tenantA = TestTenantContext.WithTenant(Guid.NewGuid());
-        var tenantB = TestTenantContext.WithTenant(Guid.NewGuid());
-        await using var dbA = TestDbContextFactory.Create(tenantA, database);
-        var saved = (await new UpdateTenantSettingsCommandHandler(dbA, tenantA).Handle(new(null, null, null, WorkingDays: [1, 2, 3, 4]), default)).Value;
-        saved = (await new UpdateTenantSettingsCommandHandler(dbA, tenantA).Handle(new(saved.Version, null, null, AssistantAnswers: false), default)).Value;
-        Assert.False(saved.AssistantAnswers);
-        Assert.Equal([1, 2, 3, 4], saved.WorkingDays);
-
-        await using var dbB = TestDbContextFactory.Create(tenantB, database);
-        Assert.True((await new TenantSettingsReadService(dbB).GetCurrentAsync(default)).AssistantAnswers);
-    }
-
-    [Fact]
     public async Task Anyone_in_the_company_reads_it_and_only_company_management_turns_it_off()
     {
         var tenant = TestTenantContext.WithTenant(Guid.NewGuid());

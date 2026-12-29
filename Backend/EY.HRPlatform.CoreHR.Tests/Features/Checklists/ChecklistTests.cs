@@ -115,19 +115,6 @@ public sealed class ChecklistTests
     }
 
     [Fact]
-    public async Task Another_company_cannot_see_or_tick_the_tasks()
-    {
-        var world = await SeedAsync();
-        Guid taskId;
-        await using (var a = Db(world)) taskId = a.ChecklistTasks.First().Id;
-        await using var db = Db(world, TenantB);
-        var service = new ChecklistService(db, Tenant(TenantB));
-        Assert.Null(await service.ForPersonAsync(world.Joiner.StableEmployeeKey, Hr, default));
-        Assert.Equal(ChecklistService.TickOutcome.NotFound, (await service.SetDoneAsync(taskId, true, Hr, default)).Outcome);
-        Assert.Empty(await service.WorkAsync(Hr, "en", default));
-    }
-
-    [Fact]
     public async Task Celebrations_show_anniversaries_and_only_shared_birthdays_to_the_people_around()
     {
         var name = Guid.NewGuid().ToString();

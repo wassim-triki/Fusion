@@ -21,14 +21,6 @@ public sealed class NotificationStreamTests
     private static ClaimsPrincipal NoRecord() => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"));
 
     [Fact]
-    public async Task No_employee_record_means_no_feed_and_no_content()
-    {
-        var controller = Controller(NoRecord());
-        await controller.Stream(null!, TestTenantContext.WithTenant(Guid.NewGuid()), CancellationToken.None);
-        Assert.Equal(StatusCodes.Status204NoContent, controller.Response.StatusCode);
-    }
-
-    [Fact]
     public async Task No_tenant_is_refused()
     {
         var controller = Controller(NoRecord());

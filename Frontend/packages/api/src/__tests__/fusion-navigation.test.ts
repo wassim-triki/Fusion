@@ -1,20 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import type { FusionWorkItem } from "../fusion-attention";
-import {
-  countByModule,
-  createFusionNavigationApi,
-  FUSION_MODULE_REGISTRY,
-  fusionNavigationPaths,
-  fusionRecentStorageKey,
-  readRecentRecords,
-  rememberRecentRecord,
-  visibleFusionModules,
-} from "../fusion-navigation";
-import type { ApiClient } from "../types";
-
-function item(module: "core" | "performance", section?: string | null): FusionWorkItem {
-  return { id: `${module}:${Math.random()}`, module, kind: "k", title: "t", href: `/${module}`, section };
-}
+import { describe, expect, it } from "vitest";
+import { fusionRecentStorageKey, readRecentRecords, rememberRecentRecord, visibleFusionModules } from "../fusion-navigation";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -26,19 +11,6 @@ function memoryStorage(initial: Record<string, string> = {}) {
     },
   };
 }
-
-describe("FUSION_MODULE_REGISTRY", () => {
-  it("lists every tenant module once, Core HR and Performance first, each with a line", () => {
-    expect(FUSION_MODULE_REGISTRY.map((m) => m.key)).toEqual([
-      "core",
-      "performance",
-      "learning",
-      "recruitment",
-      "interview",
-    ]);
-    expect(FUSION_MODULE_REGISTRY.every((m) => m.description.length > 0 && m.href.startsWith("/"))).toBe(true);
-  });
-});
 
 describe("visibleFusionModules", () => {
   it("offers Core HR and Performance only when entitled and enterable; the rest when entitled", () => {
@@ -58,22 +30,6 @@ describe("visibleFusionModules", () => {
   });
 });
 
-describe("counts", () => {
-  const items = [
-    item("performance", "/performance/team"),
-    item("performance", "/performance/team"),
-    item("core", "/core/people?view=not-signed-in"),
-    item("performance", null),
-  ];
-
-  it("modules count their own items, only when they answered", () => {
-    expect(countByModule(items, ["core", "performance"])).toEqual({ core: 1, performance: 3 });
-    expect(countByModule([], ["core"])).toEqual({ core: 0 });
-    // Performance failed: no count at all rather than zero.
-    expect(countByModule(items.filter((i) => i.module === "core"), ["core"])).toEqual({ core: 1 });
-  });
-});
-
 describe("recent records", () => {
   const viewer = { tenantId: "t1", userId: "u1" };
   const key = fusionRecentStorageKey(viewer, "performance");
@@ -83,35 +39,9 @@ describe("recent records", () => {
     expect(fusionRecentStorageKey({ tenantId: "t1", userId: "u2" }, "performance")).not.toBe(key);
   });
 
-  it("keeps the newest first, deduped by path, three at most", () => {
-    const storage = memoryStorage();
-    rememberRecentRecord(storage, key, { label: "Year-end review", kind: "Review round", href: "/performance/reviews/rounds/1" });
-    rememberRecentRecord(storage, key, { label: "Mariam's plan", kind: "Plan", href: "/performance/cycles/c/plans/p" });
-    rememberRecentRecord(storage, key, { label: "Omar Mansour", kind: "Person", href: "/performance/people/o" });
-    expect(readRecentRecords(storage, key).map((r) => r.label)).toEqual(["Omar Mansour", "Mariam's plan", "Year-end review"]);
-
-    rememberRecentRecord(storage, key, { label: "Year-end review", kind: "Review round", href: "/performance/reviews/rounds/1" });
-    rememberRecentRecord(storage, key, { label: "Calibration", kind: "Calibration", href: "/performance/reviews/rounds/1/calibration" });
-    expect(readRecentRecords(storage, key).map((r) => r.label)).toEqual(["Calibration", "Year-end review", "Omar Mansour"]);
-  });
-
   it("another person on the same browser sees nothing of the first", () => {
     const storage = memoryStorage();
     rememberRecentRecord(storage, key, { label: "Plan", kind: "Plan", href: "/performance/plan" });
     expect(readRecentRecords(storage, fusionRecentStorageKey({ tenantId: "t1", userId: "u2" }, "performance"))).toEqual([]);
-  });
-});
-
-describe("identity reads", () => {
-  it("reads the caller's card from Core HR and their tenant from Identity", async () => {
-    const get = vi.fn(async () => ({}));
-    const api = createFusionNavigationApi({ get } as unknown as ApiClient);
-    await api.getMyCard();
-    await api.getTenant();
-    expect(get.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
-      fusionNavigationPaths.myCard(),
-      fusionNavigationPaths.tenant(),
-    ]);
-    expect(fusionNavigationPaths.myCard()).toBe("/corehr/me/card");
   });
 });

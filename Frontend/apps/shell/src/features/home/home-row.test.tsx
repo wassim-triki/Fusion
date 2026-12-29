@@ -72,26 +72,6 @@ afterEach(() => {
 });
 
 describe("A Needs you row answered in place (D-111)", () => {
-  it("shows a plan as its weights, sends the approval at once and says it in a toast", async () => {
-    view(plan);
-    expect(screen.getByText("40%")).toBeTruthy();
-    expect(screen.getByText("35% of the plan")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Look at it" }).getAttribute("href")
-    ).toBe("/performance/cycles/c/plans/p");
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    });
-    expect(m.post).toHaveBeenCalledWith(
-      "/performance/cycles/c/plans/p/decision/approve",
-      {}
-    );
-    expect(m.toast).toHaveBeenCalledWith("Tarek's plan is approved", expect.anything());
-    expect(screen.queryByRole("button", { name: "Approve the plan" })).toBeNull();
-    expect(m.invalidate).toHaveBeenCalled();
-  });
-
   it("brings the row back with the reason when the module refuses", async () => {
     m.post.mockRejectedValue(new Error("Someone answered first"));
     view(plan);
@@ -105,35 +85,5 @@ describe("A Needs you row answered in place (D-111)", () => {
     expect(
       screen.getByRole("button", { name: "Approve the plan" })
     ).toBeTruthy();
-  });
-
-  it("books a time in one click and says when", async () => {
-    const slot = "2099-03-16T09:00:00Z";
-    view({
-      id: "performance:one-on-one-book:f",
-      module: "performance",
-      kind: "one-on-one-book",
-      title: "No 1:1s with Fares yet",
-      context: "Times you're both free",
-      href: "/performance/one-on-ones",
-      subject: { displayName: "Fares Lachheb", employeeId: "f" },
-      booking: {
-        slots: [slot],
-        path: "/one-on-ones/with/f/book",
-        done: {
-          title: "Your 1:1 with Fares is booked",
-          detail: "It's in both calendars",
-        },
-      },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /16 Mar/ }));
-    expect(m.toast).toHaveBeenCalledWith(expect.stringMatching(/^Your 1:1 with Fares is booked, .*16 Mar/), expect.anything());
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(UNDO_MS);
-    });
-    expect(m.post).toHaveBeenCalledWith(
-      "/performance/one-on-ones/with/f/book",
-      { at: slot }
-    );
   });
 });

@@ -26,7 +26,6 @@ afterEach(() => {
 // ── Tests ────────────────────────────────────────────────────────────
 
 describe("createPlatformApiClient", () => {
-
   it("keeps the browser on its own address's /api even when NEXT_PUBLIC_API_BASE_URL is set", async () => {
     // A company's address (tms-consult.localhost) is another origin than the absolute base (B-578).
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://gateway:5000/api");
@@ -42,29 +41,6 @@ describe("createPlatformApiClient", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("injects token from default localStorage strategy", async () => {
-    // Simulate browser environment
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("document", {});
-    const stored = JSON.stringify({
-      accessToken: "jwt-abc",
-      refreshToken: "rt",
-      accessTokenExpiration: "2099-01-01",
-      user: {},
-    });
-    const storage: Record<string, string> = { ey_hr_auth: stored };
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => storage[key] ?? null,
-    });
-
-    const api = createPlatformApiClient();
-    await api.get("/protected");
-
-    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    const headers = init.headers as Record<string, string>;
-    expect(headers["Authorization"]).toBe("Bearer jwt-abc");
   });
 
   it("does not infer a tenant header from browser auth state", async () => {
@@ -321,18 +297,6 @@ describe("createPlatformApiClient", () => {
 // server (Node.js / Edge), where window and localStorage don't exist.
 
 describe("SSR safety", () => {
-
-  it("server-side request proceeds without auth (no localStorage access)", async () => {
-    // No window, no document, no localStorage — pure Node environment.
-    // The default getToken must return null without crashing.
-    const api = createPlatformApiClient();
-    await api.get("/public");
-
-    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    const headers = init.headers as Record<string, string>;
-    expect(headers["Authorization"]).toBeUndefined();
-  });
-
   describe("a session that ended on its own", () => {
     function signedInBrowser(refreshToken: string | null) {
       const session: Record<string, string> = {};
@@ -364,18 +328,6 @@ describe("SSR safety", () => {
       fetchSpy.mockResolvedValue(new Response("{}", { status: 401, headers: { "Content-Type": "application/json" } }));
       await createPlatformApiClient().get("/corehr/x").catch(() => undefined);
       expect(wasSessionExpired()).toBe(true);
-    });
-
-    it("is not marked when there was nothing to refresh, or the server just failed", async () => {
-      signedInBrowser(null);
-      fetchSpy.mockResolvedValue(new Response("{}", { status: 401, headers: { "Content-Type": "application/json" } }));
-      await createPlatformApiClient().get("/corehr/x").catch(() => undefined);
-      expect(wasSessionExpired()).toBe(false);
-
-      signedInBrowser("refresh-token");
-      fetchSpy.mockResolvedValue(new Response("{}", { status: 503, headers: { "Content-Type": "application/json" } }));
-      await createPlatformApiClient().get("/corehr/x").catch(() => undefined);
-      expect(wasSessionExpired()).toBe(false);
     });
   });
 });

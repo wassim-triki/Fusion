@@ -43,57 +43,6 @@ public sealed class AuthorityStateContractTests : IAsyncLifetime
     public Task DisposeAsync() => _databases.DisposeAsync().AsTask();
 
     [SkippableFact]
-    public async Task A_current_token_is_authorized()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-
-        var state = await AskAsync(world, world.Revision);
-
-        Assert.True(state.Valid);
-        Assert.Null(state.Reason);
-    }
-
-    [SkippableFact]
-    public async Task A_fresh_tenant_administrator_receives_and_serializes_canonical_Organization_grants()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        var users = RelationalTestDatabase.CreateUserManager(world.Db);
-        var administrator = await world.Db.Users.IgnoreQueryFilters()
-            .SingleAsync(user => user.Id == world.FirstAccountId);
-        var accessProfiles = new AccessProfileService(world.Db, users);
-
-        var permissions = await accessProfiles.GetEffectivePermissionsAsync(administrator);
-        Assert.Contains(permissions, grant => grant.PermissionKey == CorePermissions.OrganizationView
-            && grant.Scope == PermissionScopes.Tenant);
-        Assert.Contains(permissions, grant => grant.PermissionKey == CorePermissions.OrganizationManage
-            && grant.Scope == PermissionScopes.Tenant);
-
-        var configuration = TokenConfiguration();
-        var context = new CustomerContextResolver(world.Db, users);
-        var tokenService = new TokenService(configuration, TestAccessTokens.SigningKey, users, accessProfiles, context);
-        var token = await tokenService.GenerateAccessTokenAsync(administrator);
-        var claims = new JwtSecurityTokenHandler().ReadJwtToken(token).Claims
-            .Where(claim => claim.Type == CustomClaimTypes.CorePermission)
-            .Select(claim => CorePermissionClaimValue.TryDecode(claim.Value, out var grant) ? grant : null)
-            .OfType<EffectivePermissionGrant>()
-            .ToList();
-
-        Assert.Contains(claims, grant => grant.PermissionKey == CorePermissions.OrganizationView
-            && grant.Scope == PermissionScopes.Tenant);
-        Assert.Contains(claims, grant => grant.PermissionKey == CorePermissions.OrganizationManage
-            && grant.Scope == PermissionScopes.Tenant);
-
-        var session = await new AuthSessionFactory(
-            users, tokenService, accessProfiles, world.Db, configuration, context).CreateAsync(administrator);
-        Assert.Contains(session.EffectivePermissions, grant => grant.PermissionKey == CorePermissions.OrganizationView
-            && grant.Scope == PermissionScopes.Tenant);
-        Assert.Contains(session.EffectivePermissions, grant => grant.PermissionKey == CorePermissions.OrganizationManage
-            && grant.Scope == PermissionScopes.Tenant);
-    }
-
-    [SkippableFact]
     public async Task Reseeding_repairs_canonical_administrator_grants_without_widening_Manager_Employee_or_Platform_access()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

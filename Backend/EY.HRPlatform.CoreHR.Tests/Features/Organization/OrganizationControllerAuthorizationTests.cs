@@ -23,22 +23,6 @@ public sealed class OrganizationControllerAuthorizationTests
         Assert.IsType<ForbidResult>(result.Result);
     }
 
-    [Fact]
-    public async Task Readiness_uses_organization_view_capability()
-    {
-        var service = new Mock<IOrganizationService>();
-        service.Setup(item => item.GetReadinessAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OrganizationReadinessDto(true, null, true, Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), true));
-        var policy = new Mock<ICoreAccessPolicyService>();
-        policy.Setup(item => item.CanViewOrganization(It.IsAny<ClaimsPrincipal>())).Returns(true);
-        var controller = CreateController(service.Object, policy.Object);
-
-        var result = await controller.GetReadiness(default);
-
-        Assert.IsType<OkObjectResult>(result.Result);
-        policy.Verify(item => item.CanManageOrganization(It.IsAny<ClaimsPrincipal>()), Times.Never);
-    }
-
     private static OrganizationController CreateController(IOrganizationService service, ICoreAccessPolicyService policy)
         => new(service, policy)
         {

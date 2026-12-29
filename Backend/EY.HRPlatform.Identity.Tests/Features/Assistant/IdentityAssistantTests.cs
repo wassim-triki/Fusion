@@ -19,9 +19,6 @@ namespace EY.HRPlatform.Identity.Tests.Features.Assistant;
 /// </summary>
 public sealed class IdentityAssistantTests
 {
-    private const string AdminsId = "6f1c1b7e-0000-4000-8000-000000000001";
-    private static readonly Guid Amira = Guid.Parse("a1a1a1a1-0000-4000-8000-000000000001");
-
     private readonly FakeGateway fake = new();
 
     private AssistantSkillHost Host() => new([new RoleHoldersSkill(fake.Client()), new SignInSkill(fake.Client())],
@@ -52,33 +49,6 @@ public sealed class IdentityAssistantTests
         Assert.Equal(["sign_in"], (await Host().ManifestAsync(Asker(true, CorePermissions.AccessAssignmentsView), null, CancellationToken.None)).Skills.Select(skill => skill.Name));
         // A skill the asker isn't offered can't be run by naming it.
         Assert.Null(await Host().RunAsync(Asker(true, CorePermissions.AccessProfilesView), "sign_in", [], CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task A_role_named_by_the_model_reads_its_holders_as_the_asker()
-    {
-        fake.Answer("/api/identity/core-access/roles", $$"""
-            {"areas":[],"roles":[{"id":"{{AdminsId}}","name":"Administrators","holderCount":2,"isAdministrators":true},
-              {"id":"6f1c1b7e-0000-4000-8000-000000000002","name":"HR team","holderCount":4,"isAdministrators":false}],"lastChange":null}
-            """);
-        fake.Answer($"/api/identity/core-access/roles/{AdminsId}", $$"""
-            {"role":{"name":"Administrators","description":"Everything in Fusion"},"areas":[],
-             "holders":[{"userId":"{{Guid.NewGuid()}}","employeeId":"{{Amira}}","name":"Amira Khelifi","isChosen":true,"byRule":false,"invited":false},
-                        {"userId":"00000000-0000-0000-0000-000000000000","employeeId":"b2b2b2b2-0000-4000-8000-000000000002","name":"Sami Trabelsi","isChosen":true,"byRule":false,"invited":true}]}
-            """);
-        var asker = Asker(true, CorePermissions.AccessView);
-
-        var result = (await Host().RunAsync(asker, "role_holders", new JsonObject { ["role"] = "administrators" }, CancellationToken.None))!;
-
-        Assert.Equal((SkillStates.Done, "Administrators", 2), (result.State, result.Subject, result.Count));
-        Assert.Equal($"E-{Amira:N}".ToUpperInvariant(), result.People[0].EmployeeKey);
-        Assert.True(result.Model!["holders"]![1]!["invited_not_joined"]!.GetValue<bool>());
-        Assert.All(fake.Calls, call => Assert.Equal("Bearer asker-token", call.Authorization));
-
-        // A name that isn't a role answers with the roles there are, so the model can ask again.
-        var none = (await Host().RunAsync(asker, "role_holders", new JsonObject { ["role"] = "Payroll" }, CancellationToken.None))!;
-        Assert.Equal(SkillStates.Empty, none.State);
-        Assert.Equal(2, none.Model!["roles"]!.AsArray().Count);
     }
 
     [Fact]

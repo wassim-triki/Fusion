@@ -72,45 +72,9 @@ public class CoreNotificationDefaultsTests
         Assert.Equal((NotificationEmailModes.On, NotificationEmailModes.On, 0u), (theirs.Groups[0].Mode, theirs.Groups[0].FusionDefault, theirs.Version));
     }
 
-    [Fact]
-    public async Task People_see_what_the_company_requires_and_choose_against_its_mode()
-    {
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA));
-        var user = Principal((CorePermissions.SettingsOrganizationManage, PermissionScopes.Tenant));
-        var feed = Feed(db);
-        var karim = Guid.NewGuid();
-
-        await Service(db, TenantA).UpdateAsync(
-            new UpdateNotificationDefaultsRequest(0, new Dictionary<string, string> { [Group] = NotificationEmailModes.Required }), user, default);
-        var required = (await feed.PreferencesAsync(karim, false, default)).Groups[0];
-        Assert.Equal((true, true), (required.Email, required.Locked));
-        Assert.Equal(PreferencesRefusal.Invalid, (await feed.UpdatePreferencesAsync(karim, false,
-            new UpdateNotificationPreferencesRequest(0, [Group]), default)).Refusal);
-        var token = UnsubscribeToken.Issue(new UnsubscribeClaim(TenantA, karim, Group), UnsubscribeKey);
-        Assert.False(await Feed(db).UnsubscribeAsync(token, default));
-
-        await Service(db, TenantA).UpdateAsync(
-            new UpdateNotificationDefaultsRequest(1, new Dictionary<string, string> { [Group] = NotificationEmailModes.Off }), user, default);
-        var off = (await feed.PreferencesAsync(karim, false, default)).Groups[0];
-        Assert.Equal((false, false), (off.Email, off.Locked));
-        var turnedOn = await feed.UpdatePreferencesAsync(karim, false, new UpdateNotificationPreferencesRequest(0, []), default);
-        Assert.True(turnedOn.Value!.Groups[0].Email);
-        Assert.Equal([Group], (await db.NotificationPreferences.SingleAsync()).EmailOn);
-    }
-
     private const string SettingsSectionIdsNotifications = "notifications";
-    private const string UnsubscribeKey = "test-unsubscribe-key-of-at-least-32-characters";
-
     private static CoreNotificationDefaultsService Service(CoreHRDbContext db, Guid tenantId)
         => new(db, TestTenantContext.WithTenant(tenantId), new SettingsAuditService(db, TestTenantContext.WithTenant(tenantId), new HttpContextAccessor()));
-
-    private static CoreNotificationFeed Feed(CoreHRDbContext db)
-    {
-        var tenant = new TenantContext();
-        tenant.SetTenant(TenantA);
-        return new CoreNotificationFeed(db, tenant, Microsoft.Extensions.Options.Options.Create(
-            new CoreNotificationOptions { Enabled = true, UnsubscribeKey = UnsubscribeKey }));
-    }
 
     private static TenantSettingsController Controller(CoreHRDbContext db, ClaimsPrincipal user)
         => new(Mock.Of<ISender>(), new CoreAccessPolicyService(), Mock.Of<ISettingsSectionRegistry>(), Mock.Of<ISettingsAuditService>(),

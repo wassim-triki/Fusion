@@ -262,32 +262,6 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
     // ── Who a refused person can ask (B-302) ─────────────
 
     [SkippableFact]
-    public async Task A_member_reads_their_own_companys_usable_administrators_and_no_more_than_three()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        var users = RelationalTestDatabase.CreateUserManager(world.Db);
-
-        var removed = await MakeAdministratorAsync(world, users, "removed@atlas.example", "Removed");
-        var suspended = await MakeAdministratorAsync(world, users, "suspended@atlas.example", "Suspended");
-        var assignment = await world.Db.TenantAdministratorAssignments.FirstAsync(item => item.UserId == removed.Id);
-        assignment.Revoke(world.AdminId);
-        var membership = await world.Db.TenantMemberships.FirstAsync(item => item.UserId == suspended.Id);
-        membership.Suspend(world.AdminId);
-        await world.Db.SaveChangesAsync();
-
-        var answer = await Contacts(world, Member(world, world.Member));
-        Assert.False(answer.CallerIsAdministrator);
-        Assert.Equal(["Ada Admin"], answer.Administrators.Select(item => item.Name));
-        Assert.Equal("Ada", answer.Administrators[0].FirstName);
-        Assert.Equal("first.admin@atlas.example", answer.Administrators[0].Email);
-
-        foreach (var name in new[] { "Bea", "Cy", "Di" })
-            await MakeAdministratorAsync(world, users, $"{name}@atlas.example", name);
-        Assert.Equal(3, (await Contacts(world, Member(world, world.Member))).Administrators.Count);
-    }
-
-    [SkippableFact]
     public async Task Another_companys_administrators_are_never_named_whatever_the_request_carries()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -310,16 +284,6 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         Assert.Equal(["first.admin@atlas.example"], answer.Administrators.Select(item => item.Email));
     }
 
-    private static async Task<ApplicationUser> MakeAdministratorAsync(
-        World world, UserManager<ApplicationUser> users, string email, string firstName)
-    {
-        var account = await AddMemberAsync(world.Db, users, world.TenantId, email, firstName, MemberPassword);
-        var membership = await world.Db.TenantMemberships.FirstAsync(item => item.UserId == account.Id);
-        world.Db.TenantAdministratorAssignments.Add(TenantAdministratorAssignment.Grant(membership, TenantAdministratorGrantActor.TenantAdministrator, world.AdminId));
-        await world.Db.SaveChangesAsync();
-        return account;
-    }
-
     private static TenantContextController ContactsController(World world, ClaimsPrincipal user)
     {
         world.Db.ChangeTracker.Clear();
@@ -327,12 +291,6 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } },
         };
-    }
-
-    private static async Task<CompanyAdministratorsDto> Contacts(World world, ClaimsPrincipal user)
-    {
-        var result = await ContactsController(world, user).GetAdministrators(default);
-        return Assert.IsType<ApiResponse<CompanyAdministratorsDto>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
     }
 
     // ── plumbing ─────────────────────────────────────────

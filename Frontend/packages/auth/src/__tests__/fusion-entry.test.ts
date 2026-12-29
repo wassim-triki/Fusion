@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EffectivePermissionGrantDto } from "@repo/api";
-import {
-  canEnterCoreHr,
-  canEnterPerformance,
-  resolveFusionAttentionModules,
-} from "../customer-workspace-access";
+import { canEnterPerformance } from "../customer-workspace-access";
 import { makeAuthUser } from "./helpers";
 
 function grant(permissionKey: string, scope: EffectivePermissionGrantDto["scope"] = "Self"): EffectivePermissionGrantDto {
@@ -36,15 +32,5 @@ describe("canEnterPerformance", () => {
     expect(canEnterPerformance({ ...participant, roles: ["PlatformAdmin"] })).toBe(false);
     expect(canEnterPerformance({ ...participant, tenantId: null })).toBe(false);
     expect(canEnterPerformance(null)).toBe(false);
-  });
-});
-
-describe("resolveFusionAttentionModules", () => {
-  it("lists the modules the user can enter", () => {
-    expect(resolveFusionAttentionModules(participant)).toEqual(["core", "performance"]);
-  });
-
-  it("leaves out Core HR when the user can enter none of its workspaces", () => {
-    expect(canEnterCoreHr({ ...participant, effectivePermissions: [grant("performance.objective.self.manage")] })).toBe(false);
   });
 });

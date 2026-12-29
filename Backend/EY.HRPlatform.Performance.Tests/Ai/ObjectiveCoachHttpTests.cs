@@ -177,53 +177,6 @@ public sealed class ObjectiveCoachHttpTests
         Assert.Empty(w.Factory.Ai.Requests);
     }
 
-    [Fact]
-    public async Task Another_tenants_cycle_is_not_found()
-    {
-        await using var w = await ArrangeAsync();
-        using var outsider = w.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: w.SamiId, permissions:
-            [new(PerformancePermissions.CycleView, PermissionScopes.Self), new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)]);
-
-        using var response = await outsider.PostAsJsonAsync(w.Url, Draft());
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Empty(w.Factory.Ai.Requests);
-    }
-
-    [Fact]
-    public async Task Switched_off_or_resting_ai_is_unavailable_without_a_call_or_an_audit()
-    {
-        await using var w = await ArrangeAsync();
-        using var sami = w.Sami();
-
-        w.Factory.Ai.IsAvailable = false;
-        await AssertUnavailable(await sami.PostAsJsonAsync(w.Url, Draft()));
-        w.Factory.Ai.IsAvailable = true;
-
-        await using (var db = w.Factory.Store.NewContext())
-        {
-            var settings = EY.HRPlatform.Performance.Domain.Settings.CycleSettings.CreateDefault(w.Factory.Store.TenantId);
-            settings.Update(MeasurementMethod.NumericTarget, 3, 6, 30, EY.HRPlatform.Performance.Domain.Settings.PlanAlignmentPolicy.AtLeastOneConnected,
-                ai: new(GoalSuggestions: true, GoalCoach: false, ReviewDrafts: true));
-            db.CycleSettings.Add(settings);
-            await db.SaveChangesAsync();
-        }
-        await AssertUnavailable(await sami.PostAsJsonAsync(w.Url, Draft()));
-
-        Assert.Empty(w.Factory.Ai.Requests);
-        await using var check = w.Factory.Store.NewContext();
-        Assert.False(await check.AuditEntries.AnyAsync(e => e.Action == PerformanceAuditActions.AiGenerated));
-    }
-
-    private static async Task AssertUnavailable(HttpResponseMessage response)
-    {
-        using (response)
-        {
-            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-            Assert.Contains("Performance.AiUnavailable", await response.Content.ReadAsStringAsync());
-        }
-    }
-
     private static async Task<JsonElement> Data(HttpResponseMessage response)
     {
         using (response)

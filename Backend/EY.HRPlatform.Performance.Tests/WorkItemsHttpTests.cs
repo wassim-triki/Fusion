@@ -72,49 +72,6 @@ public sealed class WorkItemsHttpTests
         => Assert.Equal(expected, item.GetProperty("waitingSince").GetDateTime().ToUniversalTime(), TimeSpan.FromSeconds(1));
 
     [Fact]
-    public async Task A_participant_in_planning_has_one_item_to_write_their_plan_due_on_the_deadline()
-    {
-        var world = await PlanningAsync();
-        await using var _ = world.Factory;
-        var item = Assert.Single(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee)));
-        Assert.Equal("plan-write", Kind(item));
-        Assert.StartsWith("Send your FY2027 plan", item.GetProperty("title").GetString());
-        Assert.Equal("performance", item.GetProperty("module").GetString());
-        Assert.Equal(world.Cycle.PlanningDeadline.ToString("yyyy-MM-dd"), item.GetProperty("dueOn").GetString());
-        Assert.Equal("/performance/goals", item.GetProperty("href").GetString());
-        Assert.Equal("/performance/goals", item.GetProperty("section").GetString());
-        Assert.StartsWith("performance:plan-write:", item.GetProperty("id").GetString());
-        Assert.Equal(JsonValueKind.Null, item.GetProperty("waitingSince").ValueKind);
-    }
-
-    [Fact]
-    public async Task A_goal_carried_into_next_years_draft_plan_waits_on_its_owner_only()
-    {
-        var world = await PlanningAsync();
-        await using var _ = world.Factory;
-        var tenant = world.Factory.Store.TenantId;
-        await using (var db = world.Factory.Store.NewContext())
-        {
-            var original = Domain.Objectives.Objective.CreateEmployee(tenant, world.Cycle.Id, world.SamiPlan.Id, world.Sami,
-                "Ship the playbook", null, null, world.Cycle.StartDate, world.Cycle.EndDate,
-                Domain.Objectives.ObjectiveMeasurement.ManualPercentage(), 100m, null, null, world.Cycle.StartDate, world.Cycle.EndDate);
-            var next = PerformanceCycle.CreateDraft(tenant, "FY2028", world.Cycle.EndDate.AddDays(1), world.Cycle.EndDate.AddYears(1), world.Cycle.EndDate.AddDays(15));
-            var participant = Participant.Create(tenant, next.Id, world.Sami, "Sami", null, null, "Learning", world.Lina, "Lina", false, next.StartDate);
-            var plan = EmployeePlan.Create(tenant, next.Id, participant.Id, world.Sami, "Sami", "Learning", world.Lina, "Lina");
-            db.Objectives.Add(original);
-            db.Cycles.Add(next);
-            db.Participants.Add(participant);
-            db.EmployeePlans.Add(plan);
-            db.Objectives.Add(original.CarryInto(next.Id, plan.Id, next.StartDate, next.EndDate));
-            await db.SaveChangesAsync();
-        }
-        var item = Assert.Single(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Sami, permissions: Employee)), i => Kind(i) == "carried-goal");
-        Assert.Equal("Keep or drop your goal carried into FY2028: Ship the playbook", item.GetProperty("title").GetString());
-        Assert.DoesNotContain(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee)), i => Kind(i) == "carried-goal");
-        Assert.DoesNotContain(await WorkAsync(world.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: world.Sami, permissions: Employee)), i => Kind(i) == "carried-goal");
-    }
-
-    [Fact]
     public async Task A_manager_has_an_item_per_plan_awaiting_them_and_it_disappears_after_approval()
     {
         var world = await PlanningAsync();

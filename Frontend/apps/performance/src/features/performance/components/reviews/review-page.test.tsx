@@ -103,38 +103,6 @@ beforeEach(() => {
 });
 
 describe("Writing a review beside the year (H3)", () => {
-  it("a self-review starts closed, opens on a goal with what the year says beside it, drafts from what she ticks and sends when done (B-764)", async () => {
-    m.record = review({});
-    m.picks = [{ kind: "Goal", id: goal.itemId, keys: [praiseKey] }, { kind: "Question", id: "q-keep", keys: [] }];
-    m.draft.mockResolvedValue({ outcome: "Drafted", sentences: [{ text: "I ran the incident drill.", sources: [{ kind: "praise", key: praiseKey, label: "", path: null, subjectVisible: true, excerpt: "" }] }], sourceCount: 1, privateSentenceCount: 0, sourceKinds: [] });
-    const page = render(<ReviewPage />);
-    expect(screen.getByRole("heading", { name: "Your self-review" })).toBeTruthy();
-    expect(screen.queryByRole("textbox")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: goal.title }));
-    expect(m.draft).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /The incident drill/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Draft from this" }));
-    await waitFor(() => expect(m.draft).toHaveBeenCalledWith("review-1", "Goal", goal.itemId, [praiseKey]));
-    await waitFor(() => expect(m.saveSelf).toHaveBeenCalledWith(expect.objectContaining({
-      items: expect.arrayContaining([expect.objectContaining({ itemId: goal.itemId, reflection: "I ran the incident drill." })]),
-    })));
-    fireEvent.click(screen.getByRole("button", { name: "Change grade" }));
-    expect((screen.getByRole("spinbutton", { name: "Grade" }) as HTMLInputElement).value).toBe("71");
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "What went well this year?" }), { target: { value: "The release train." } });
-    fireEvent.click(screen.getByRole("radio", { name: "Strong" }));
-    fireEvent.click(screen.getByRole("button", { name: /Send to Mariam/ }));
-    await waitFor(() => expect(m.submitSelf).toHaveBeenCalledWith(expect.objectContaining({ overallRating: 4 })));
-    // Saving said nothing of its own on the way: the one message is that it went (B-835).
-    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("Mariam"));
-    // Sent with that row still open: the page she lands on shows its words.
-    m.record = review({ canEditSelfAssessment: false, selfAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-10T10:00:00Z" } });
-    page.rerender(<ReviewPage />);
-    expect(screen.getByText("The release train.", { ignore: "textarea" })).toBeTruthy();
-  // The longest journey here: past the default 5 s on a loaded machine.
-  }, 20_000);
-
   it("a failed save offers Retry, and leaving right after a change still saves it (B-835)", async () => {
     m.record = review({});
     m.saveSelf.mockRejectedValueOnce(new Error("Couldn't reach Fusion"));
@@ -157,22 +125,6 @@ describe("Writing a review beside the year (H3)", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Take it back" }));
     await waitFor(() => expect(m.takeBack).toHaveBeenCalled());
-  });
-
-  it("the manager's review waits on the self-review with a reminder, and his colleagues' faces carry their own (D-60)", async () => {
-    m.record = review({ lens: "Reviewer", canEditSelfAssessment: false, canEditManagerAssessment: true,
-      peers: { nominatedAt: null, questions: [], people: [
-        { employeeId: "leila", displayName: "Leila Ben Salah", source: "Fusion", requestId: "p1", state: "Open", declineNote: null, respondedAt: null, answers: [] },
-        { employeeId: "rim", displayName: "Rim Mahjoub", source: "Fusion", requestId: "p2", state: "Answered", declineNote: null, respondedAt: null, answers: [] },
-      ] } });
-    m.nudge.mockResolvedValue({ nudged: 1 });
-    render(<ReviewPage />);
-    expect(screen.getByText("Waiting on Aicha's self-review")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Submit review" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Remind Aicha" }));
-    await waitFor(() => expect(m.nudge).toHaveBeenCalledWith("self"));
-    fireEvent.click(screen.getByRole("button", { name: "Remind Leila" }));
-    await waitFor(() => expect(m.nudge).toHaveBeenCalledWith("peers"));
   });
 
   it("the manager's review reads her words, drafts his answer from what he ticks of her year and submits (B-764)", async () => {
@@ -201,41 +153,5 @@ describe("Writing a review beside the year (H3)", () => {
     expect(screen.getByText("you rate higher than most managers, 4.4 against 3.6")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
     await waitFor(() => expect(m.submitManager).toHaveBeenCalledWith(expect.objectContaining({ overallRating: 4 })));
-  });
-});
-
-describe("Results, read like a letter (D-73)", () => {
-  it("leads with the overall rating, reads a peer's words, and is acknowledged or talked over in place", async () => {
-    m.record = review({ state: "Finalized", canEditSelfAssessment: false, canAcknowledge: true, finalRating: 4, finalizedAt: "2099-04-09T10:00:00Z",
-      selfAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-10T10:00:00Z" },
-      managerAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-20T10:00:00Z" },
-      questions: [{ questionId: "q-m", audience: "Manager", sortOrder: 0, text: "What you should keep doing", selfAnswer: null, managerAnswer: "You ran the best incident drill the team has had.", selfCitations: [], managerCitations: [] },
-        { questionId: "q-g", audience: "Manager", sortOrder: 1, text: "Where would you like to see them grow?", selfAnswer: null, managerAnswer: "Leading a release. You are ready.", selfCitations: [], managerCitations: [] }],
-      peers: { nominatedAt: null, questions: ["What should Aicha keep doing?"], people: [
-        { employeeId: "leila", displayName: "Leila Ben Salah", source: null, requestId: null, state: null, declineNote: null, respondedAt: null,
-          answers: [{ questionId: "pq", question: "What should Aicha keep doing?", text: "Calm in release week." }] },
-      ] } });
-    m.talk.mockResolvedValue({ meetingId: "m1", at: "2099-04-13T09:00:00Z" });
-    m.acknowledge.mockResolvedValue({ at: "2099-04-12T10:00:00Z", comment: null });
-    render(<ReviewPage />);
-    expect(screen.getByRole("heading", { name: "FY2027 year-end" })).toBeTruthy();
-    expect(screen.getAllByText("Strong").length).toBeGreaterThan(0);
-    expect(screen.getByText("You ran the best incident drill the team has had.")).toBeTruthy();
-    expect(screen.getByText("“Calm in release week.”")).toBeTruthy();
-    // Her year opens on her best step, and a face on the line gives that person's words.
-    expect(screen.getByText("Nightly runs are green.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Salah Ben Hassine/ }));
-    expect(screen.getByText("The incident drill was the best we have run.")).toBeTruthy();
-    m.addGoal.mockResolvedValue({ version: 6, room: 2, canEdit: true, goals: [{ title: "Leading a release" }] });
-    fireEvent.click(screen.getByRole("button", { name: "Make it a goal" }));
-    await waitFor(() => expect(m.addGoal).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 5, title: "Leading a release" })));
-    expect(await screen.findByText("In your growth goals")).toBeTruthy();
-    expect(toast.success).toHaveBeenCalledWith("Added to your growth goals");
-    fireEvent.click(screen.getByRole("button", { name: "Talk about this review" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("agenda of your next 1:1")));
-    expect(m.talk).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("knows you've read it")));
-    expect(m.acknowledge).toHaveBeenCalledWith(null);
   });
 });

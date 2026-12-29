@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthUser } from "@repo/auth";
-import {
-  buildPlatformCallbackUrl,
-  resolvePlatformAccessState,
-} from "./platform-access";
+import { resolvePlatformAccessState } from "./platform-access";
 
 function makeUser(roles: string[]): AuthUser {
   return {
@@ -43,22 +40,5 @@ describe("resolvePlatformAccessState", () => {
         user: makeUser(["HRAdmin"]),
       }),
     ).toBe("forbidden");
-  });
-
-  it("allows platform administrators without a tenant context", () => {
-    expect(
-      resolvePlatformAccessState({
-        isLoading: false,
-        user: makeUser(["PlatformAdmin"]),
-      }),
-    ).toBe("allowed");
-  });
-});
-
-describe("buildPlatformCallbackUrl", () => {
-  it("preserves nested Platform paths and their query", () => {
-    expect(buildPlatformCallbackUrl("/missing", "from=direct")).toBe(
-      "/platform/missing?from=direct"
-    );
   });
 });

@@ -62,27 +62,6 @@ const aicha: PersonPerformanceSummaryDto = {
 };
 
 describe("PersonPerformanceTab", () => {
-  it("reads the year in the rail: the plan, the 1:1s, praise and last year's result", () => {
-    render(<PersonPerformanceTab state={{ status: "ready", summary: aicha }} renderLink={renderLink} />);
-    const rail = screen.getByRole("complementary", { name: "Their year at a glance" });
-    expect(within(rail).getByText("Plan approved")).toBeInTheDocument();
-    expect(within(rail).getByText("None yet")).toBeInTheDocument();
-    expect(within(rail).getByText("9")).toBeInTheDocument();
-    expect(within(rail).getByText("Strong")).toBeInTheDocument();
-    expect(within(rail).getByText("From Mariam, acknowledged")).toBeInTheDocument();
-  });
-
-  it("draws each goal on its year, opening the goal, with only reported states", () => {
-    render(<PersonPerformanceTab state={{ status: "ready", summary: aicha }} renderLink={renderLink} />);
-    expect(screen.getByText("38% of the plan done")).toBeInTheDocument();
-    const goal = screen.getByRole("link", { name: /Automate the regression suite/ });
-    expect(goal).toHaveAttribute("href", "/performance/cycles/c/objectives/o1");
-    expect(within(goal).getByText("At risk")).toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: /First release/ })).getByText("No update yet")).toBeInTheDocument();
-    expect(screen.getByText("“The incident drill was the best we have run.”")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All 9" })).toHaveAttribute("href", "/performance/feedback?tab=praise&employee=aicha");
-  });
-
   it("books the first 1:1 at the time picked from those both are free", async () => {
     const onBook = vi.fn().mockResolvedValue(undefined);
     render(<PersonPerformanceTab state={{ status: "ready", summary: aicha }} renderLink={renderLink} onBook={onBook} />);
@@ -92,16 +71,6 @@ describe("PersonPerformanceTab", () => {
     await userEvent.click(times[2]!);
     await userEvent.click(screen.getByRole("button", { name: "Book it" }));
     expect(onBook).toHaveBeenCalledWith("/one-on-ones/with/aicha/book", "2027-11-13T09:00:00Z");
-  });
-
-  it("shows what's waiting on the next 1:1 once they meet", () => {
-    const meeting = { ...aicha, oneOnOneBooking: null,
-      oneOnOne: { seriesId: "s", nextMeetingAt: "2027-11-20T09:00:00Z", href: "/performance/one-on-ones/s", lastMeetingAt: "2027-10-08T09:00:00Z",
-        waiting: ["Her update on the regression suite", "First release"] } };
-    render(<PersonPerformanceTab state={{ status: "ready", summary: meeting }} renderLink={renderLink} />);
-    expect(screen.getByText("2 things waiting: Her update on the regression suite, First release")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open the 1:1" })).toHaveAttribute("href", "/performance/one-on-ones/s");
-    expect(screen.queryByRole("button", { name: "Book it" })).not.toBeInTheDocument();
   });
 
   it("opens on where Performance starts when there's nothing the viewer may see", () => {

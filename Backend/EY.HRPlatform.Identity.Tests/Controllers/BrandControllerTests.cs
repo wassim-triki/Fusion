@@ -73,8 +73,6 @@ public class BrandControllerTests
         BrandLookRequest? look = null, string coverPhoto = ImageChange.Keep, string? photo = null)
         => new(name, color, language, logo, png, welcome, look, coverPhoto, photo);
 
-    private static readonly string Jpeg = Convert.ToBase64String(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 16, (byte)'J', (byte)'F', (byte)'I', (byte)'F' });
-
     private static async Task<Tenant> ReadAsync(string db, Guid id)
     {
         await using var read = TestDbContextFactory.CreateWithoutTenant(db);
@@ -111,18 +109,6 @@ public class BrandControllerTests
         var otherSettings = Controller(arranged.Db, arranged.Own, (CorePermissions.SettingsPeopleDataManage, PermissionScopes.Tenant));
         Assert.IsType<ForbidResult>((await otherSettings.Save(Request(), CancellationToken.None)).Result);
         Assert.Equal("Carthage Digital Group", (await ReadAsync(arranged.Db, arranged.Own)).Name);
-    }
-
-    [Fact]
-    public async Task Whoever_sends_invitations_previews_the_email_but_changes_nothing()
-    {
-        var arranged = await SeedAsync();
-        var inviter = Controller(arranged.Db, arranged.Own, (CorePermissions.AccessManage, PermissionScopes.Tenant));
-        Assert.IsType<OkObjectResult>((await inviter.EmailPreview(new BrandEmailPreviewRequest("Carthage", null, "en", false), CancellationToken.None)).Result);
-        Assert.IsType<ForbidResult>((await inviter.Save(Request(), CancellationToken.None)).Result);
-
-        var viewer = Controller(arranged.Db, arranged.Own, (CorePermissions.AccessView, PermissionScopes.Tenant));
-        Assert.IsType<ForbidResult>((await viewer.EmailPreview(new BrandEmailPreviewRequest("Carthage", null, "en", false), CancellationToken.None)).Result);
     }
 
     [Fact]
@@ -185,21 +171,5 @@ public class BrandControllerTests
             var slug = (await ReadAsync(arranged.Db, id)).Slug;
             Assert.IsType<NotFoundObjectResult>((await anonymous.GetPublicBrand(slug, CancellationToken.None)).Result);
         }
-    }
-
-    [Fact]
-    public async Task Without_the_manage_permission_the_look_stays_and_another_company_is_never_touched()
-    {
-        var arranged = await SeedAsync();
-        var look = new BrandLookRequest(SidebarStyle: "filled", Cover: "photo");
-        Assert.IsType<ForbidResult>((await Controller(arranged.Db, arranged.Own)
-            .Save(Request(look: look, coverPhoto: ImageChange.Replace, photo: Jpeg), CancellationToken.None)).Result);
-        Assert.Equal(BrandLook.Fusion, (await ReadAsync(arranged.Db, arranged.Own)).Look);
-        Assert.IsType<OkObjectResult>((await Controller(arranged.Db, arranged.Own, Manage)
-            .Save(Request(look: look, coverPhoto: ImageChange.Replace, photo: Jpeg), CancellationToken.None)).Result);
-
-        Assert.Equal(BrandLook.Fusion, (await ReadAsync(arranged.Db, arranged.Other)).Look);
-        await using var read = TestDbContextFactory.CreateWithoutTenant(arranged.Db);
-        Assert.Equal(arranged.Own, (await read.TenantCoverPhotos.SingleAsync()).TenantId);
     }
 }

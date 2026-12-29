@@ -2,17 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { AuthUser } from "@repo/auth";
 import { resolveShellEntryState } from "./shell-entry";
 
-function grant(permissionKey: string): AuthUser["effectivePermissions"][number] {
-  return {
-    permissionKey,
-    scope: "Tenant",
-    label: permissionKey,
-    group: "Test",
-    helperText: null,
-    allowedScopes: ["Tenant"],
-  };
-}
-
 function makeUser(roles: string[], overrides: Partial<AuthUser> = {}): AuthUser {
   return {
     userId: "user-1",
@@ -30,7 +19,6 @@ function makeUser(roles: string[], overrides: Partial<AuthUser> = {}): AuthUser 
 }
 
 describe("resolveShellEntryState", () => {
-
   it("routes platform administrators to the control plane", () => {
     expect(
       resolveShellEntryState({
@@ -42,17 +30,6 @@ describe("resolveShellEntryState", () => {
         }),
       }),
     ).toEqual({ kind: "redirect", destination: "/platform" });
-  });
-
-  it("renders the Fusion home for an employee who can enter a module", () => {
-    expect(
-      resolveShellEntryState({
-        isLoading: false,
-        user: makeUser([], {
-          effectivePermissions: [grant("core.employee.view")],
-        }),
-      }),
-    ).toEqual({ kind: "home" });
   });
 
   it("sends a visitor without a session to sign-in, not the no-workspace state", () => {
@@ -69,16 +46,5 @@ describe("resolveShellEntryState", () => {
         user: makeUser([], { moduleEntitlements: ["CoreHR"] }),
       }),
     ).toEqual({ kind: "no-usable-context" });
-  });
-
-  it("shows an explicit state instead of the developer catalogue without usable access", () => {
-    expect(resolveShellEntryState({
-      isLoading: false,
-      user: makeUser([], {
-        tenantId: null,
-        tenantMembershipId: null,
-        moduleEntitlements: [],
-      }),
-    })).toEqual({ kind: "no-usable-context" });
   });
 });

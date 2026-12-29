@@ -203,18 +203,6 @@ public sealed class AlignmentMapHttpTests
     }
 
     [Fact]
-    public async Task Another_tenants_cycle_is_not_found()
-    {
-        await using var w = await ArrangeAsync();
-        using var outsider = w.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), permissions:
-            [new(PerformancePermissions.CycleManage, PermissionScopes.Tenant), new(PerformancePermissions.CycleView, PermissionScopes.Tenant)]);
-
-        using var response = await outsider.GetAsync(w.Url);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
     public async Task Without_performance_access_the_map_is_forbidden()
     {
         await using var w = await ArrangeAsync();

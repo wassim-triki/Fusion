@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ReportFieldDto } from "@repo/api";
 import { ReportPage } from "./report-page";
-import { ReportsHome } from "./reports-home";
-import { askedDefinition, defaultDefinition, openingFocus } from "./report-questions";
 
 const run = (over: object = {}) => ({
   periods: [{ from: "2026-01-01", to: "2026-01-01" }],
@@ -81,43 +78,6 @@ beforeEach(() => {
 });
 
 describe("Reports", () => {
-  it("opens each question with its own columns, only those the viewer has", () => {
-    const available: ReportFieldDto[] = [
-      { key: "name", label: "Name", kind: "person" },
-      { key: "division", label: "Division", kind: "choice" },
-      { key: "place", label: "Place", kind: "choice" },
-    ];
-    expect(defaultDefinition("headcount", "2026-01-01", available).fields).toEqual(["name", "division", "place"]);
-    expect(defaultDefinition("open-roles", "2026-01-01", available)).toMatchObject({ fields: [], groupBy: "place", mode: "date" });
-    // Who joined and left opens on the last whole year.
-    expect(openingFocus(defaultDefinition("joiners-leavers", "2026-03-01", available))).toBe(6);
-  });
-
-  it("opens with the split and day Ask Fusion asked about, only for fields the viewer has", () => {
-    const available: ReportFieldDto[] = [{ key: "unit", label: "Unit", kind: "choice" }];
-    const base = defaultDefinition("headcount", "2026-11-15", available);
-    expect(askedDefinition(base, new URLSearchParams("groupBy=unit&on=2026-11-15"), available)).toMatchObject({ groupBy: "unit", mode: "date", from: "2026-11-15", to: "2026-11-15" });
-    expect(askedDefinition(base, new URLSearchParams("groupBy=field:salary&on=soon"), available)).toEqual(base);
-  });
-
-  it("answers the five questions on the front page and lists the saved reports with who sees them", () => {
-    state.list = [{ id: "s1", name: "Who left in 2025", canEdit: true, measure: "joiners-leavers", groupBy: "division", shared: ["Managers"], mine: true, total: 18 }];
-    render(<ReportsHome />);
-    expect(screen.getByRole("link", { name: /How many people work here\?.*250.*16 fewer than at the end of 2025/ })).toHaveAttribute("href", "/insights/reports/headcount");
-    expect(screen.getByRole("link", { name: /Who joined and left\?.*18.*left in 2025, and 3 joined/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /How many people leave\?.*6\.9%.*down from 8\.4%/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /How long do people stay\?.*5\.5 years.*36 people for 8 or more/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Which roles are open\?.*1 of them in Sfax/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Who left in 2025.*Visible to Managers.*18/ })).toHaveAttribute("href", "/insights/reports/s1");
-  });
-
-  it("lets a See viewer read the answer and export, with no save or sharing", () => {
-    render(<ReportPage reportId="headcount" />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^2 people worked here/);
-    expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
-  });
-
   it("saves a question as a named report for only its builder", async () => {
     state.build = true;
     state.save.mockImplementation(async (name, definition) => ({ id: "copy", name, definition, canEdit: true, roleIds: [] }));
@@ -127,40 +87,6 @@ describe("Reports", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save for only you" }));
     await waitFor(() => expect(state.save).toHaveBeenCalledWith("My headcount", expect.objectContaining({ measure: "headcount" })));
     expect(state.share).not.toHaveBeenCalled();
-  });
-
-  it("saves and shares in one flow", async () => {
-    state.build = true;
-    state.save.mockImplementation(async (name, definition) => ({ id: "copy", name, definition, canEdit: true, roleIds: [] }));
-    render(<ReportPage reportId="headcount" />);
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Heads" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Managers" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" }));
-    await waitFor(() => expect(state.share).toHaveBeenCalledWith("copy", ["managers"]));
-    expect(state.save).toHaveBeenCalledTimes(1);
-  });
-
-  it("saves a column change to the owned report instead of a copy", async () => {
-    state.build = true;
-    state.save.mockImplementation(async (name, definition) => ({ id: "own", name, definition, canEdit: true, roleIds: [] }));
-    render(<ReportPage reportId="own" />);
-    expect(screen.getByRole("button", { name: "Save as" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Columns" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Name" }));
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(state.save).toHaveBeenCalledWith("Engineering", expect.objectContaining({ fields: ["name"] }), "own"));
-  });
-
-  it("keeps the sentence of the answer it still shows while the next one loads", () => {
-    const { unmount } = render(<ReportPage reportId="own" />);
-    const before = screen.getByRole("heading", { level: 1 }).textContent;
-    unmount();
-    state.held = { measure: "headcount", groupBy: "division", mode: "date", from: "2026-01-01", to: "2026-01-01", interval: "year", fields: [], filters: [] };
-    render(<ReportPage reportId="own" />);
-    fireEvent.click(screen.getByRole("radio", { name: "Over time" }));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(before!);
   });
 
   it("shows nothing of a report without Reports access", () => {

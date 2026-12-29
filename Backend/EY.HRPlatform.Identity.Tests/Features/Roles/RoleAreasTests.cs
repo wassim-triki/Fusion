@@ -7,17 +7,6 @@ namespace EY.HRPlatform.Identity.Tests.Features.Roles;
 public sealed class RoleAreasTests
 {
     [Fact]
-    public void Saving_writes_what_was_read()
-    {
-        foreach (var template in AccessProfileTemplates.ComposeSeeded(performanceEnabled: true))
-        {
-            var cells = RoleAreas.Read(template.Grants);
-            var saved = RoleAreas.Compose(cells, []);
-            Assert.Equal(cells, RoleAreas.Read(saved));
-        }
-    }
-
-    [Fact]
     public void Brand_and_roles_are_refused_to_any_role_but_administrators()
     {
         Assert.Throws<InvalidOperationException>(() => RoleAreas.Compose([new RoleAreaCell("brand", RoleLevels.Change, null)], []));

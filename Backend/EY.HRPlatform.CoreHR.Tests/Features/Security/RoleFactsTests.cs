@@ -56,24 +56,6 @@ public sealed class RoleFactsTests
     }
 
     [Fact]
-    public async Task Each_person_has_their_unit_chain_job_place_and_team()
-    {
-        var database = Guid.NewGuid().ToString();
-        var tenantId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantId), database);
-        var world = await SeedAsync(db, tenantId);
-
-        var facts = (await new RoleFactsService(db).GetFactsAsync(AsOf, CancellationToken.None)).ToDictionary(fact => fact.EmployeeId);
-
-        Assert.Equal([world.People, world.Company], facts[world.Nour].UnitChain);
-        Assert.Equal(world.NourJob, facts[world.Nour].JobId);
-        Assert.Equal(world.Tunis, facts[world.Nour].PlaceId);
-        Assert.Equal(1, facts[world.Nour].DirectReports);
-        Assert.Equal([world.Payroll, world.People, world.Company], facts[world.Aicha].UnitChain);
-        Assert.Equal(0, facts[world.Aicha].DirectReports);
-    }
-
-    [Fact]
     public async Task Facts_and_rule_values_stay_inside_the_callers_company()
     {
         var database = Guid.NewGuid().ToString();

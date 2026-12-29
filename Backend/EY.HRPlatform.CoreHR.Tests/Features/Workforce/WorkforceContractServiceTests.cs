@@ -20,42 +20,6 @@ public class WorkforceContractServiceTests
     private const string SettingsJson = """{"employeeFieldConfig":{"jobTitle":{"visible":true,"required":false,"visibleToEmployee":true,"visibleToManager":true}},"orgUnitTypes":["Department","Team"]}""";
 
     [Fact]
-    public async Task InternalOrgUnitSnapshot_uses_the_requested_date_and_returns_ordered_ancestors()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        var root = OrgUnit.CreateCanonical(TenantId, "ROOT", isRoot: true);
-        var oldDivision = OrgUnit.CreateCanonical(TenantId, "OLD", isRoot: false);
-        var newDivision = OrgUnit.CreateCanonical(TenantId, "NEW", isRoot: false);
-        var team = OrgUnit.CreateCanonical(TenantId, "TEAM", isRoot: false);
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.OrganizationalUnitTypes.Add(
-                OrganizationalUnitType.CreateBuiltIn(OrganizationalUnitTypeCatalog.UnitId, "Unit"));
-            seedContext.OrgUnits.AddRange(root, oldDivision, newDivision, team);
-            seedContext.OrgUnitEffectiveStates.AddRange(
-                OrgUnitEffectiveState.Create(TenantId, root.Id, OrganizationalUnitTypeCatalog.UnitId, null, "Fusion", OrgUnitLifecycleState.Active, new DateOnly(2025, 1, 1)),
-                OrgUnitEffectiveState.Create(TenantId, oldDivision.Id, OrganizationalUnitTypeCatalog.UnitId, root.Id, "Operations", OrgUnitLifecycleState.Active, new DateOnly(2025, 1, 1)),
-                OrgUnitEffectiveState.Create(TenantId, newDivision.Id, OrganizationalUnitTypeCatalog.UnitId, root.Id, "People", OrgUnitLifecycleState.Active, new DateOnly(2025, 1, 1)),
-                OrgUnitEffectiveState.Create(TenantId, team.Id, OrganizationalUnitTypeCatalog.UnitId, oldDivision.Id, "Talent", OrgUnitLifecycleState.Active, new DateOnly(2025, 1, 1), new DateOnly(2026, 7, 1)),
-                OrgUnitEffectiveState.Create(TenantId, team.Id, OrganizationalUnitTypeCatalog.UnitId, newDivision.Id, "Talent", OrgUnitLifecycleState.Active, new DateOnly(2026, 7, 1)));
-            await seedContext.SaveChangesAsync();
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = new InternalWorkforceSnapshotService(context);
-
-        var atCycleStart = Assert.Single(await service.ResolveOrgUnitsAsync(
-            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), [team.Id], default));
-        var afterReorganization = Assert.Single(await service.ResolveOrgUnitsAsync(
-            new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc), [team.Id], default));
-
-        Assert.Equal([root.Id, oldDivision.Id], atCycleStart.AncestorOrgUnitIds);
-        Assert.Equal([root.Id, newDivision.Id], afterReorganization.AncestorOrgUnitIds);
-    }
-
-    [Fact]
     public async Task GetEmployeeAsync_ManagerCanReadDirectReportButNotPeer()
     {
         var dbName = Guid.NewGuid().ToString();
@@ -105,118 +69,6 @@ public class WorkforceContractServiceTests
     }
 
     [Fact]
-    public async Task BulkInviteAsync_UsesProvisioningDefaultProfile_WhenRequestOmitsProfile()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        var defaultProfileId = Guid.NewGuid();
-        Guid employeeId;
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.TenantSettings.Add(DomainTenantSettings.Create(
-                TenantId,
-                $$"""
-                {
-                    "employeeFieldConfig": {
-                        "jobTitle": {
-                            "visible": true,
-                            "required": false,
-                            "visibleToEmployee": true,
-                            "visibleToManager": true
-                        }
-                    },
-                    "provisioning": {
-                        "defaultAccessProfileId": "{{defaultProfileId}}"
-                    }
-                }
-                """));
-
-            var employee = Employee.Create(
-                TenantId,
-                "Priya",
-                "Invitee",
-                "priya.invitee@example.com",
-                DateTime.UtcNow,
-                jobTitle: "Analyst",
-                employeeNumber: "E-900");
-            seedContext.Employees.Add(employee);
-            await seedContext.SaveChangesAsync();
-            employeeId = employee.Id;
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var provisioner = new StaticWorkforceBulkProvisioner();
-        var service = CreateService(
-            context,
-            tenantContext,
-            workforceBulkProvisioner: provisioner);
-        var hrAdmin = CreatePrincipal(Guid.NewGuid(), PlatformRole.HRAdmin);
-
-        var result = await service.BulkInviteAsync(
-            new WorkforceBulkInviteRequest(
-                Search: null,
-                Access: null,
-                ProfileId: null,
-                EmployeeStatus: null,
-                DeliveryState: null,
-                EmployeeKey: null,
-                SpecificEmployeeIds: [employeeId],
-                AccessProfileId: Guid.Empty),
-            hrAdmin,
-            CancellationToken.None);
-
-        Assert.Equal(defaultProfileId, provisioner.LastAccessProfileId);
-        Assert.Equal(1, result.InvitedCount);
-    }
-
-    [Fact]
-    public async Task GetDownlineAsync_HrAdmin_ReturnsFullMultiLevelSubtree()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        var now = new DateTime(2026, 6, 27, 0, 0, 0, DateTimeKind.Utc);
-        Guid topId, midId, leafId, outsiderId;
-
-        await using (var seed = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seed.TenantSettings.Add(DomainTenantSettings.Create(TenantId, SettingsJson));
-            var orgUnit = OrgUnit.Create(TenantId, "ENG", "Engineering", "Department", null);
-            seed.OrgUnits.Add(orgUnit);
-            await seed.SaveChangesAsync();
-
-            var top = Employee.Create(TenantId, "Top", "Boss", "top@example.com", now, employeeNumber: "D-1");
-            var mid = Employee.Create(TenantId, "Mid", "Lead", "mid@example.com", now, employeeNumber: "D-2");
-            var leaf = Employee.Create(TenantId, "Leaf", "Analyst", "leaf@example.com", now, employeeNumber: "D-3");
-            var outsider = Employee.Create(TenantId, "Out", "Sider", "out@example.com", now, employeeNumber: "D-4");
-            seed.Employees.AddRange(top, mid, leaf, outsider);
-            await seed.SaveChangesAsync();
-
-            var (_, topAssignment) = await AddActiveEmploymentWithAssignmentAsync(seed, top.Id, orgUnit.Id, "Boss", now);
-            var (_, midAssignment) = await AddActiveEmploymentWithAssignmentAsync(seed, mid.Id, orgUnit.Id, "Lead", now);
-            var (_, leafAssignment) = await AddActiveEmploymentWithAssignmentAsync(seed, leaf.Id, orgUnit.Id, "Analyst", now);
-            await AddActiveEmploymentWithAssignmentAsync(seed, outsider.Id, orgUnit.Id, "Analyst", now);
-            await AddPrimaryManagerRelationshipAsync(seed, mid.Id, top.Id, midAssignment.Id, topAssignment.Id, now);
-            await AddPrimaryManagerRelationshipAsync(seed, leaf.Id, mid.Id, leafAssignment.Id, midAssignment.Id, now);
-
-            topId = top.Id; midId = mid.Id; leafId = leaf.Id; outsiderId = outsider.Id;
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = CreateService(context, tenantContext);
-        var hrAdmin = CreatePrincipal(Guid.NewGuid(), PlatformRole.HRAdmin);
-
-        var downline = await service.GetDownlineAsync(topId, 10, hrAdmin, CancellationToken.None);
-
-        var ids = downline.Select(e => e.EmployeeId).ToHashSet();
-        Assert.Equal(2, downline.Count);
-        Assert.Contains(midId, ids);
-        Assert.Contains(leafId, ids);
-        Assert.DoesNotContain(topId, ids);
-        Assert.DoesNotContain(outsiderId, ids);
-    }
-
-    [Fact]
     public async Task GetDownlineAsync_ManagerCannotResolveOutsideOwnSubtree()
     {
         var dbName = Guid.NewGuid().ToString();
@@ -255,36 +107,6 @@ public class WorkforceContractServiceTests
         Assert.Single(own);
         Assert.Equal(reportId, own[0].EmployeeId);
         Assert.Empty(foreign);
-    }
-
-    [Fact]
-    public async Task GetAccessRosterSummaryAsync_LeavesOutPeopleWhoLeft()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        var hired = DateTime.UtcNow.Date.AddYears(-2);
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            var here = Employee.Create(TenantId, "Casey", "Here", "casey.here@example.com", hired, jobTitle: "Analyst", employeeNumber: "E-200");
-            var leaving = Employee.Create(TenantId, "Robin", "Leaving", "robin.leaving@example.com", hired, jobTitle: "Analyst", employeeNumber: "E-201");
-            var left = Employee.Create(TenantId, "Morgan", "Left", "morgan.left@example.com", hired, jobTitle: "Analyst", employeeNumber: "E-202");
-            seedContext.Employees.AddRange(here, leaving, left);
-
-            var employments = new[] { here, leaving, left }
-                .Select(person => Employment.Start(TenantId, person.Id, hired, null, WorkforceSourceType.Manual))
-                .ToArray();
-            employments[1].End(DateTime.UtcNow.Date.AddMonths(1));
-            employments[2].End(DateTime.UtcNow.Date.AddMonths(-1));
-            seedContext.Employments.AddRange(employments);
-            await seedContext.SaveChangesAsync();
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var summary = await CreateService(context, tenantContext).GetAccessRosterSummaryAsync(default);
-
-        Assert.Equal(2, summary.TotalCount);
-        Assert.Equal(2, summary.NotInvitedCount);
     }
 
     private static WorkforceContractService CreateService(

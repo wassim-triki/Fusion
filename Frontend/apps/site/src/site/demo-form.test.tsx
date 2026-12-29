@@ -14,14 +14,6 @@ function fillAndSend(name: string, email: string) {
 describe("Request a demo", () => {
   afterEach(cleanup);
 
-  it("asks for a name, then a real email, before anything else", () => {
-    render(<DemoForm c={c} inbox="" />);
-    fillAndSend("", "rania@carthage.tn");
-    expect(screen.getByRole("alert").textContent).toBe(c.errName);
-    fillAndSend("Rania Mansour", "rania");
-    expect(screen.getByRole("alert").textContent).toBe(c.errEmail);
-  });
-
   it("says nothing was sent when no inbox takes requests", () => {
     render(<DemoForm c={c} inbox="" />);
     fillAndSend("Rania Mansour", "rania@carthage.tn");

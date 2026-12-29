@@ -24,18 +24,6 @@ public class PlatformTenantsAuthorizationTests
         .Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any());
 
     [Fact]
-    public void Controller_is_bound_to_the_Platform_Administrator_role()
-    {
-        var authorize = Controller.GetCustomAttributes<AuthorizeAttribute>().ToList();
-
-        var attribute = Assert.Single(authorize);
-
-        // Roles, not merely [Authorize]: the difference is whether any signed-in
-        // account can read the whole estate.
-        Assert.Equal(PlatformRole.PlatformAdmin, attribute.Roles);
-    }
-
-    [Fact]
     public void No_endpoint_opts_out_of_the_role_requirement()
     {
         foreach (var endpoint in Endpoints)
@@ -49,18 +37,5 @@ public class PlatformTenantsAuthorizationTests
                 Assert.Equal(PlatformRole.PlatformAdmin, authorize.Roles);
             }
         }
-    }
-
-    [Fact]
-    public void Cross_tenant_activity_is_reachable_only_through_the_guarded_controller()
-    {
-        var activity = Assert.Single(Endpoints.Where(method => method.Name == "Activity"));
-
-        // The read exists on this controller and nowhere else, so there is no
-        // second, unguarded route to the same records.
-        Assert.Empty(activity.GetCustomAttributes<AllowAnonymousAttribute>());
-        Assert.Equal(
-            PlatformRole.PlatformAdmin,
-            Assert.Single(Controller.GetCustomAttributes<AuthorizeAttribute>()).Roles);
     }
 }

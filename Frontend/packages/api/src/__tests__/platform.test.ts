@@ -290,6 +290,53 @@ describe("createPlatformApiClient", () => {
     expect(JSON.parse(storage.ey_hr_auth!).refreshToken).toBe("refresh-token-2");
     expect(storage.ey_hr_session_expired).toBeUndefined();
   });
+
+  it("two tabs waking with an expired session share one refresh and both stay signed in", async () => {
+    const storage: Record<string, string> = {
+      ey_hr_auth: JSON.stringify({
+        accessToken: "old",
+        refreshToken: "refresh-token-1",
+        accessTokenExpiration: new Date(Date.now() - 5_000).toISOString(),
+        user: { userId: "user-1", email: "jane@example.com", fullName: "Jane Doe", roles: [] },
+      }),
+    };
+    vi.stubGlobal("window", { dispatchEvent: vi.fn() });
+    vi.stubGlobal("document", { cookie: "" });
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage[key] ?? null,
+      setItem: (key: string, value: string) => void (storage[key] = value),
+      removeItem: (key: string) => void delete storage[key],
+    });
+    let turn: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal("navigator", {
+      locks: { request: (_: string, work: () => Promise<unknown>) => (turn = turn.then(work, work)) },
+    });
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+    let spent = false;
+    fetchSpy.mockImplementation(async (url: unknown) => {
+      if (!String(url).endsWith("/identity/auth/refresh")) return json({ data: { ok: true }, errors: [], isSuccess: true });
+      if (spent) return json({ data: null, errors: ["Invalid or expired refresh token."], isSuccess: false }, 401);
+      spent = true;
+      await new Promise((done) => setTimeout(done, 20)); // the other tab is refused before this one has its answer
+      return json({
+        data: {
+          userId: "user-1", email: "jane@example.com", fullName: "Jane Doe", roles: [],
+          accessToken: "new", refreshToken: "refresh-token-2",
+          accessTokenExpiration: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        },
+        errors: [],
+        isSuccess: true,
+      });
+    });
+
+    vi.resetModules();
+    const otherTab = await import("../platform");
+    await Promise.all([createPlatformApiClient().get("/one"), otherTab.createPlatformApiClient().get("/two")]);
+
+    expect(fetchSpy.mock.calls.filter(([url]) => String(url).endsWith("/identity/auth/refresh"))).toHaveLength(1);
+    expect(JSON.parse(storage.ey_hr_auth!).refreshToken).toBe("refresh-token-2");
+  });
 });
 
 // ── SSR safety ───────────────────────────────────────────────────────

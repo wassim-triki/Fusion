@@ -403,12 +403,26 @@ async function requestSessionRefresh(baseUrl: string): Promise<string | null> {
 }
 
 /**
+ * One refresh at a time for the whole browser: two tabs waking together would both send the one-time token, and the
+ * one refused would sign both out. A tab that waited uses the session the first one got.
+ */
+async function refreshInOneTab(baseUrl: string): Promise<string | null> {
+  if (typeof navigator === "undefined" || !navigator.locks) return requestSessionRefresh(baseUrl);
+  const held = loadBrowserAuth()?.refreshToken;
+  return navigator.locks.request("fusion-session-refresh", async () => {
+    const latest = loadBrowserAuth();
+    if (held && latest?.refreshToken && latest.refreshToken !== held) return latest.accessToken;
+    return requestSessionRefresh(baseUrl);
+  });
+}
+
+/**
  * One refresh at a time for this page. Every request that finds its token expired or turned away (a role change
  * bumps the access revision, B-213) waits on the same refresh rather than spending the one-time refresh token again.
  */
 function refreshBrowserSession(baseUrl: string): Promise<string | null> {
   if (!refreshPromise) {
-    refreshPromise = requestSessionRefresh(baseUrl).finally(() => {
+    refreshPromise = refreshInOneTab(baseUrl).finally(() => {
       refreshPromise = null;
     });
   }

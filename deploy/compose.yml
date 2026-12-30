@@ -88,6 +88,8 @@ services:
     build:
       <<: *app-build
       args: { APP: core }
+    environment:
+      FUSION_HOST: ${FUSION_HOST} # the invitation page reads its company from the address
 
   performance-app:
     <<: *frontend

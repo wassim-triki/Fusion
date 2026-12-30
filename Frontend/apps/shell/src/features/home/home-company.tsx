@@ -179,7 +179,7 @@ export function NudgeLead({ year, nudge, beside }: {
             {t("nudged", { count: nudged })}
           </span>
         ) : (
-          <Button writes disabled={busy} onClick={() => void send()} title={t("nudgeTitle")}>
+          <Button writes pending={busy} onClick={() => void send()} title={t("nudgeTitle")}>
             <Bell data-icon="inline-start" aria-hidden />
             {t("nudge")}
           </Button>

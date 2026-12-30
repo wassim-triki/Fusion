@@ -18,7 +18,7 @@ export function DraftRoundButton({ cycleId, variant = "default", size, className
   const router = useRouter();
   const { draft } = useReviewRoundMutations(cycleId);
   return (
-    <AsyncButton variant={variant} size={size} className={className} pending={draft.isLoading} pendingLabel={t("drafting")}
+    <AsyncButton variant={variant} size={size} className={className} pending={draft.isLoading}
       onClick={async () => {
         try {
           const round = await draft.mutateAsync();

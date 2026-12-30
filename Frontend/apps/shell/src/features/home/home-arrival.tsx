@@ -104,7 +104,7 @@ function Remind({ count, remind, quiet }: { count: number; remind: CompanyArriva
     );
   return (
     <>
-      <Button writes variant={quiet ? "outline" : "default"} disabled={state === "busy"}
+      <Button writes variant={quiet ? "outline" : "default"} pending={state === "busy"}
         onClick={() => {
           setState("busy");
           remind().then((result) => setState(result.reminded > 0 ? result.reminded : "failed"), () => setState("failed"));

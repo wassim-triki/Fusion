@@ -128,6 +128,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
   const [name, setName] = useState(saved?.name ?? "");
   const [roleIds, setRoleIds] = useState<string[]>(saved?.roleIds ?? []);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [rangeDraft, setRangeDraft] = useState<DateRangeValue | null>(null);
   const [rememberedRange, setRememberedRange] = useState(initial.mode === "range" ? { from: initial.from, to: initial.to } : { from: `${Number(initial.to.slice(0, 4)) - 7}-01-01`, to: initial.to });
@@ -223,11 +224,13 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
   }
   async function exportFile(format: "csv" | "xlsx") {
     setBusy(true);
+    setExporting(true);
     try {
       downloadBlob(await api.export(definition, format, focus), `${title}.${format}`);
     } catch {
       toast.error(t("exportFailed"));
     } finally {
+      setExporting(false);
       setBusy(false);
     }
   }
@@ -341,7 +344,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" disabled={busy || dateError || !data || run.isFetching}>
+                <Button variant="outline" pending={exporting} disabled={busy || dateError || !data || run.isFetching}>
                   <Download />
                   {t("export")}
                 </Button>
@@ -353,7 +356,7 @@ function ReportEditor({ initial, title, canEdit, build, saved, fields }: {
             </DropdownMenu>
             {build && (
               <ButtonGroup aria-label={t("saveOptions")}>
-                <Button disabled={busy || dateError} onClick={() => { if (persisted && !canSaveChanges) openSave(persisted.name); else void saveCurrent(); }}>
+                <Button pending={busy && !exporting && dialog === null} disabled={busy || dateError} onClick={() => { if (persisted && !canSaveChanges) openSave(persisted.name); else void saveCurrent(); }}>
                   <Save />
                   {t(canSaveChanges ? "saveChanges" : persisted ? "saveAs" : "save")}
                 </Button>

@@ -67,7 +67,7 @@ export function RecordActions({
           </AsyncButton>
         ) : null}
         {record.can.archive ? (
-          <AsyncButton variant="outline" size="sm" pending={archive.isLoading} pendingLabel={t("archiving")}
+          <AsyncButton variant="outline" size="sm" pending={archive.isLoading}
             onClick={async () => {
               try {
                 await archive.mutateAsync({ objectiveId: record.ref.objectiveId, expectedVersion: record.source.node.version });

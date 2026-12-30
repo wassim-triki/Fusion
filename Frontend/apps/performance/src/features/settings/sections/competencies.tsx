@@ -593,7 +593,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
           <Button
             writes
             size="sm"
-            disabled={save.isLoading}
+            pending={save.isLoading}
             onClick={() => void write(pendingFile.map(([key, item]) => ({ key: key as CellKey, text: item.text, source: "File" as const })))}
           >
             {t("useAll", { count: pendingFile.length })}
@@ -608,7 +608,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
           <Button
             writes
             size="sm"
-            disabled={save.isLoading}
+            pending={save.isLoading}
             onClick={() => void write(pendingDrafts.map(([key, item]) => ({ key: key as CellKey, text: item.text, source: "Drafted" as const })))}
           >
             {t("applyAll", { count: pendingDrafts.length })}

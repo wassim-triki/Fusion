@@ -243,7 +243,7 @@ function Stopped({ data, stopped }: { data: CompanyImportDto; stopped: NonNullab
   return (
     <div className="grid gap-3">
       <p className="text-muted-foreground">{t("meta")} {t("notYetValue", { count: stopped.peopleLeft })}. {t("nobodyInvited")}</p>
-      <Button size="lg" className="justify-self-start" onClick={() => void change.run("resume", (api, version) => api.resume(data.id, version))} disabled={change.pending !== null}>
+      <Button size="lg" className="justify-self-start" onClick={() => void change.run("resume", (api, version) => api.resume(data.id, version))} pending={change.pending === "resume"} disabled={change.pending !== null}>
         <RefreshCw className="size-4" aria-hidden /> {stopped.row ? t("retry", { row: stopped.row }) : t("retryLines")}
       </Button>
       {change.error ? <p className="type-meta text-destructive">{change.error}</p> : null}

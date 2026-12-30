@@ -180,11 +180,11 @@ function InspectorContent({
   const link = useLinkAccess();
   const reactivate = useReactivateAccess();
   const connect = useConnectAccess();
-  const pending =
-    activate.isLoading ||
-    link.isLoading ||
-    reactivate.isLoading ||
-    connect.isLoading;
+  const pending = activate.isLoading ? "Activate"
+    : link.isLoading ? "Link"
+    : reactivate.isLoading ? "Reactivate"
+    : connect.isLoading ? "Connect"
+    : null;
 
   const runAction = async (action: string) => {
     const args = {
@@ -410,7 +410,7 @@ function InspectorActions({
   isPending: boolean;
   isSuspended: boolean;
   isActiveAccount: boolean;
-  pending: boolean;
+  pending: string | null;
   baseline: WorkforceBaselineChoice;
   runAction: (action: string) => Promise<void>;
   runLifecycle: (
@@ -431,7 +431,8 @@ function InspectorActions({
             <Button
               key={action}
               className="w-full"
-              disabled={pending}
+              pending={pending === action}
+              disabled={pending !== null}
               onClick={() => void runAction(action)}
             >
               {words.action(action)}

@@ -173,7 +173,7 @@ function useDateReads(example: string | undefined) {
 /** A half-recognised header, or dates that read two ways: asked on the column, Fusion's suggestion first with the sparkle. */
 function ColumnQuestion({ question, sheet, count, change, id }: { question: ColumnQuestionDto; sheet: CompanyImportSheetDto; count: number; change: Change; id: string }) {
   const t = useTranslations("companyImport.question");
-  const answer = (value: string) => void change.run("answer", (api, version) => api.answer(id, version, question.key, value));
+  const answer = (value: string) => void change.run(`answer|${value}`, (api, version) => api.answer(id, version, question.key, value));
   const dates = question.kind === "dates";
   const reads = useDateReads(dates ? question.values[0] : undefined);
   // The values as people carry them: a few rows of the file, each with its face.
@@ -198,10 +198,10 @@ function ColumnQuestion({ question, sheet, count, change, id }: { question: Colu
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => answer(dates ? "dmy" : question.lean)} disabled={change.pending !== null}>
+        <Button pending={change.pending === `answer|${dates ? "dmy" : question.lean}`} onClick={() => answer(dates ? "dmy" : question.lean)} disabled={change.pending !== null}>
           <Spark className="text-primary-foreground" /> {dates ? (reads ? t("dates.dayFirstAs", { date: reads.short, reads: reads.dayFirst }) : t("dates.dayFirst")) : t("yes", { field: t(`phrase.${question.lean}` as never) })}
         </Button>
-        <Button variant="outline" onClick={() => answer(dates ? "mdy" : "out")} disabled={change.pending !== null}>
+        <Button pending={change.pending === `answer|${dates ? "mdy" : "out"}`} variant="outline" onClick={() => answer(dates ? "mdy" : "out")} disabled={change.pending !== null}>
           {dates ? (reads ? t("dates.monthFirstAs", { date: reads.short, reads: reads.monthFirst }) : t("dates.monthFirst")) : t("out", { header: question.header })}
         </Button>
       </div>

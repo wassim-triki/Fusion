@@ -220,13 +220,17 @@ export function PraiseDrawer({ praiseId, onClose }: { praiseId: string | null; o
               <AlertDialogFooter>
                 <AlertDialogCancel>{t("keepIt")}</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={async () => {
+                  pending={remove.isLoading}
+                  onClick={async (event) => {
+                    event.preventDefault();
                     try {
                       await remove.mutateAsync(praise.id);
                       toast.success(t("praiseDeleted"));
                       onClose();
                     } catch (error) {
                       reportPerformanceFailure(error, t("couldNotDelete"));
+                    } finally {
+                      setConfirming(false);
                     }
                   }}
                 >

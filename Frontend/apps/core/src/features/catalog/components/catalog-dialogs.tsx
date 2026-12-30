@@ -296,7 +296,7 @@ export function DeleteDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => void confirm()}>
+          <AlertDialogAction variant="destructive" pending={remove.isLoading} onClick={(event) => { event.preventDefault(); void confirm(); }}>
             {t(`${kind}.delete`)}
           </AlertDialogAction>
         </AlertDialogFooter>

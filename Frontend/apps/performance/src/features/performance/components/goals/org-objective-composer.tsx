@@ -713,20 +713,18 @@ export function OrgObjectiveComposer({
             <Button
               variant="outline"
               onClick={handleSaveDraft}
+              pending={busy === "draft"}
               disabled={!canSaveDraft || busy !== null}
             >
-              {busy === "draft" ? tr("saving") : tr("saveAsDraft")}
+              {tr("saveAsDraft")}
             </Button>
             <Button
               onClick={handlePublish}
+              pending={busy === "publish"}
               disabled={!canPublish || busy !== null}
               title={publishBlocker ?? undefined}
             >
-              {busy === "publish"
-                ? tr("publishing")
-                : owners.length > 0
-                  ? tr("publishTo", { count: owners.length })
-                  : tr("publishObjective")}
+              {owners.length > 0 ? tr("publishTo", { count: owners.length }) : tr("publishObjective")}
             </Button>
           </div>
         </div>

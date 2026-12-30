@@ -304,7 +304,7 @@ function OneOnOnes({ oneOnOne, booking, name, renderLink, onBook }: {
             />
             {error ? <span role="alert" className="type-meta text-destructive">{t("couldntBook")}</span> : null}
           </div>
-          {onBook ? <Button size="sm" disabled={busy} onClick={() => void book()}>{t("bookIt")}</Button> : null}
+          {onBook ? <Button size="sm" pending={busy} onClick={() => void book()}>{t("bookIt")}</Button> : null}
         </div>
       ) : null}
     </Section>

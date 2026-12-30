@@ -121,7 +121,6 @@
     "reasonPlaceholder": "Pourquoi ce compte est-il corrigé ?",
     "reasonLabel": "Motif de la correction",
     "signInAgain": "Le collaborateur corrigé devra se reconnecter.",
-    "correcting": "Correction…",
     "submit": "Corriger l’association d’identité",
     "search": "Rechercher un collaborateur par nom, adresse e-mail ou matricule",
     "searchLabel": "Rechercher le collaborateur corrigé",

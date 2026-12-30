@@ -29,7 +29,6 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-  Spinner,
   cn,
 } from "@repo/ds";
 import { PasswordStrengthField, passwordRuleChecks, type PasswordCheck } from "@repo/ds/shell";
@@ -461,25 +460,17 @@ function AcceptanceForm({
           <Button pending={pending}
             type="submit"
             size="lg"
-            disabled={pending || !canSubmit}
-            aria-busy={pending}
-            className="relative h-12 w-full text-[0.9375rem] font-semibold"
+            disabled={!canSubmit}
+            className="h-12 w-full text-[0.9375rem] font-semibold"
           >
-            {pending ? (
-              <span className="inline-flex items-center gap-2">
-                <Spinner aria-hidden="true" />
-                {progress === "signing-in"
-                  ? t("signingIn")
-                  : progress === "opening"
-                    ? t("opening")
-                    : t("workforce.submitting")}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-2">
-                {t("workforce.submit")}
-                <ArrowRight />
-              </span>
-            )}
+            {!pending
+              ? t("workforce.submit")
+              : progress === "signing-in"
+                ? t("signingIn")
+                : progress === "opening"
+                  ? t("opening")
+                  : t("workforce.submitting")}
+            {pending ? null : <ArrowRight />}
           </Button>
 
           <p className="text-center text-sm text-muted-foreground">

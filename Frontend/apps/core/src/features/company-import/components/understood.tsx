@@ -69,7 +69,7 @@ export function Understood({ data }: { data: CompanyImportDto }) {
     setPicked(firstTab?.id ?? null);
     setAsked(first.key);
   };
-  const remove = (file: CompanyImportFileDto) => void change.run("remove", (api, version) => api.removeFile(data.id, version, file.id));
+  const remove = (file: CompanyImportFileDto) => void change.run(`remove|${file.id}`, (api, version) => api.removeFile(data.id, version, file.id));
   const replace = async (file: CompanyImportFileDto, files: File[]) => {
     if (await change.run("files", (api, version) => api.addFiles(data.id, version, files)))
       await change.run("remove", (api, version) => api.removeFile(data.id, version, file.id));
@@ -136,7 +136,7 @@ export function Understood({ data }: { data: CompanyImportDto }) {
                       {data.files.length > 1 ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={() => remove(file)} disabled={change.pending !== null} aria-label={t("removeFile", { name: file.name })}>
+                            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={() => remove(file)} pending={change.pending === `remove|${file.id}`} disabled={change.pending !== null} aria-label={t("removeFile", { name: file.name })}>
                               <X className="size-3.5" aria-hidden />
                             </Button>
                           </TooltipTrigger>
@@ -213,7 +213,7 @@ function Unread({ data, change, onRemove, onReplace }: {
           <FileX className={cn("size-4 shrink-0", file.sheets.length === 0 ? "text-destructive" : "text-warning")} aria-hidden />
           <p className="min-w-0 flex-1 type-body text-foreground"><b className="font-semibold">{file.name}</b> <span className="text-muted-foreground">· {tBad(file.problem!)}</span></p>
           {file.problem !== "format" ? <ReplaceFile disabled={change.pending !== null} onFiles={(files) => void onReplace(file, files)} /> : null}
-          {onRemove ? <Button variant="ghost" size="sm" onClick={() => onRemove(file)} disabled={change.pending !== null}>{tBad("remove")}</Button> : null}
+          {onRemove ? <Button variant="ghost" size="sm" onClick={() => onRemove(file)} pending={change.pending === `remove|${file.id}`} disabled={change.pending !== null}>{tBad("remove")}</Button> : null}
         </div>
       ))}
       {unknown.map(({ file, sheet }) => (
@@ -224,7 +224,8 @@ function Unread({ data, change, onRemove, onReplace }: {
           </p>
           {(["People", "Units"] as const).map((kind: CompanyImportKind) => (
             <Button key={kind} variant="outline" size="sm" disabled={change.pending !== null}
-              onClick={() => void change.run("kind", (api, version) => api.answer(data.id, version, `kind|${file.id.replaceAll("-", "")}|${sheet.name}`, kind))}>
+              pending={change.pending === `kind|${file.id}|${sheet.name}|${kind}`}
+              onClick={() => void change.run(`kind|${file.id}|${sheet.name}|${kind}`, (api, version) => api.answer(data.id, version, `kind|${file.id.replaceAll("-", "")}|${sheet.name}`, kind))}>
               {t(`readAs.${kind as "People" | "Units"}`)}
             </Button>
           ))}
@@ -255,7 +256,7 @@ function Fits({ data, change }: { data: CompanyImportDto; change: Change }) {
   const t = useTranslations("companyImport.across");
   const tQuestion = useTranslations("companyImport.question");
   const tNone = useTranslations("companyImport.noManagers");
-  const answer = (question: ColumnQuestionDto, value: string | null) => void change.run("answer", (api, version) => api.answer(data.id, version, question.key, value));
+  const answer = (question: ColumnQuestionDto, value: string | null) => void change.run(question.key, (api, version) => api.answer(data.id, version, question.key, value));
   const rows: { key: string; icon: ReactNode; title: ReactNode; detail?: ReactNode; end?: ReactNode }[] = [];
   const icon = (Icon: typeof Users) => <Icon className="size-4" aria-hidden />;
 
@@ -267,15 +268,15 @@ function Fits({ data, change }: { data: CompanyImportDto; change: Change }) {
         icon: icon(question.answer !== null ? Check : Users),
         title: question.answer !== null ? tNone("done") : tNone("title"),
         end: question.answer !== null
-          ? <Button variant="ghost" size="sm" onClick={() => answer(question, null)} disabled={change.pending !== null}>{tQuestion("change")}</Button>
-          : <Button variant="outline" size="sm" onClick={() => answer(question, "without")} disabled={change.pending !== null}>{tNone("without")}</Button>,
+          ? <Button variant="ghost" size="sm" onClick={() => answer(question, null)} pending={change.pending === question.key} disabled={change.pending !== null}>{tQuestion("change")}</Button>
+          : <Button variant="outline" size="sm" onClick={() => answer(question, "without")} pending={change.pending === question.key} disabled={change.pending !== null}>{tNone("without")}</Button>,
       });
     else if (question.kind === "dates" && question.answer !== null)
       rows.push({
         key: question.key,
         icon: icon(Check),
         title: tQuestion(question.answer === "mdy" ? "dates.monthFirstDone" : "dates.dayFirstDone", { header: question.header }),
-        end: <Button variant="ghost" size="sm" onClick={() => answer(question, null)} disabled={change.pending !== null}>{tQuestion("change")}</Button>,
+        end: <Button variant="ghost" size="sm" onClick={() => answer(question, null)} pending={change.pending === question.key} disabled={change.pending !== null}>{tQuestion("change")}</Button>,
       });
   }
 

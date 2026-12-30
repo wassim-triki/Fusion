@@ -846,8 +846,7 @@ function ChangeDraft({ block, onGo, shortDay, today }: { block: AssistantChangeD
         {phase === "checked" || phase === "saving" ? (
           <>
             {doable.length ? (
-              <Button size="sm" disabled={phase === "saving"} onClick={() => void confirm()}>
-                {phase === "saving" ? <Loader2 aria-hidden className="animate-spin" /> : null}
+              <Button size="sm" pending={phase === "saving"} onClick={() => void confirm()}>
                 {allApproval ? t("change.confirmApproval", { count: doable.length }) : t("change.confirm", { count: doable.length, day: shortDay(block.date) })}
               </Button>
             ) : null}
@@ -857,8 +856,8 @@ function ChangeDraft({ block, onGo, shortDay, today }: { block: AssistantChangeD
           <>
             <Button size="sm" variant="outline" onClick={() => go("/core/changes", onGo)}><ArrowUpRight aria-hidden />{t("change.seeChanges")}</Button>
             {undoable.length ? (
-              <Button size="sm" variant="ghost" disabled={phase === "undoing"} onClick={() => void undo()}>
-                {phase === "undoing" ? <Loader2 aria-hidden className="animate-spin" /> : <Undo2 aria-hidden />}{t("change.undo")}
+              <Button size="sm" variant="ghost" pending={phase === "undoing"} onClick={() => void undo()}>
+                <Undo2 aria-hidden />{t("change.undo")}
               </Button>
             ) : null}
           </>
@@ -952,14 +951,14 @@ function PraiseDraft({ block, onGo }: { block: AssistantPraiseDraft; onGo: () =>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="flex flex-wrap gap-2">
         {editing ? (
-          <Button size="sm" disabled={phase === "posting" || !message.trim()} onClick={() => void post()}>
-            {phase === "posting" ? <Loader2 aria-hidden className="animate-spin" /> : <Star aria-hidden />}{t("praise.post", { names })}
+          <Button size="sm" pending={phase === "posting"} disabled={!message.trim()} onClick={() => void post()}>
+            <Star aria-hidden />{t("praise.post", { names })}
           </Button>
         ) : phase === "posted" || phase === "undoing" ? (
           <>
             <Button size="sm" variant="outline" onClick={() => go("/performance/feedback", onGo)}><ArrowUpRight aria-hidden />{t("praise.seeWall")}</Button>
-            <Button size="sm" variant="ghost" disabled={phase === "undoing"} onClick={() => void undo()}>
-              {phase === "undoing" ? <Loader2 aria-hidden className="animate-spin" /> : <Undo2 aria-hidden />}{t("change.undo")}
+            <Button size="sm" variant="ghost" pending={phase === "undoing"} onClick={() => void undo()}>
+              <Undo2 aria-hidden />{t("change.undo")}
             </Button>
           </>
         ) : null}

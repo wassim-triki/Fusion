@@ -68,6 +68,13 @@ function Button({
   const lock = writes ? locked : null
   if (pending && !asChild) {
     const { children, disabled: _disabled, ...rest } = props
+    const parts = React.Children.toArray(children)
+    // The spinner takes the place of a leading icon or face: a first element with nothing inside, before the words.
+    const first = parts[0]
+    const leads =
+      React.isValidElement<{ children?: React.ReactNode }>(first) &&
+      first.props.children === undefined &&
+      (parts.length > 1 || size?.startsWith("icon"))
     return (
       <button
         data-slot="button"
@@ -79,10 +86,7 @@ function Button({
         aria-busy
       >
         <Spinner data-icon="inline-start" aria-hidden />
-        {/* The spinner takes the leading icon's place. */}
-        {React.Children.toArray(children).filter(
-          (child) => !(React.isValidElement<{ "data-icon"?: string }>(child) && child.props["data-icon"] === "inline-start")
-        )}
+        {leads ? parts.slice(1) : parts}
       </button>
     )
   }

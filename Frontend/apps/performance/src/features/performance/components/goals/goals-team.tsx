@@ -268,7 +268,7 @@ function Missing({ members, cycleId }: { members: Member[]; cycleId: string }) {
       {nudged ? (
         <span className="inline-flex items-center gap-1.5 type-control-strong text-success"><Check aria-hidden className="size-4" />{t("nudgedAll", words)}</span>
       ) : (
-        <Button variant="outline" disabled={commands.nudge.isLoading} title={t("nudgeTitle")} onClick={() => void nudge()}>
+        <Button variant="outline" pending={commands.nudge.isLoading} title={t("nudgeTitle")} onClick={() => void nudge()}>
           <Bell data-icon="inline-start" aria-hidden />{t("nudgeAll", words)}
         </Button>
       )}

@@ -351,16 +351,11 @@ export function SignInPage({ onSuccess, company = null, team = false }: SignInPa
         variant={primary ? "default" : "outline"}
         size="lg"
         className="h-11 w-full text-sm"
-        disabled={isSubmitting || authLoading}
+        pending={isSubmitting}
+        disabled={authLoading}
       >
-        {isSubmitting ? (
-          t("submitting")
-        ) : (
-          <>
-            {t("submit")}
-            <ArrowRight />
-          </>
-        )}
+        {t("submit")}
+        <ArrowRight />
       </Button>
     </>
   );
@@ -430,7 +425,7 @@ export function SignInPage({ onSuccess, company = null, team = false }: SignInPa
             ) : (
               <>
                 {emailField}
-                <Button type="submit" size="lg" className="h-11 w-full text-sm" disabled={isSubmitting || authLoading}>
+                <Button type="submit" size="lg" className="h-11 w-full text-sm" pending={isSubmitting} disabled={authLoading}>
                   {t("continue")}
                   <ArrowRight />
                 </Button>
@@ -478,7 +473,7 @@ export function SignInPage({ onSuccess, company = null, team = false }: SignInPa
             </>
           ) : null}
           {emailField}
-          <Button type="submit" size="lg" className="h-11 w-full text-sm" disabled={isSubmitting || authLoading}>
+          <Button type="submit" size="lg" className="h-11 w-full text-sm" pending={isSubmitting} disabled={authLoading}>
             {t("continue")}
             <ArrowRight />
           </Button>

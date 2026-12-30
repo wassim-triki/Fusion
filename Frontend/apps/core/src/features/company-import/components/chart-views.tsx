@@ -195,8 +195,8 @@ export function JobsGrid({ data, change, focus }: { data: CompanyImportDto; chan
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {ask.options.map((option) => (
-                          <Button key={option.key} variant={option.lean ? "default" : "outline"} className={option.lean ? undefined : "bg-card hover:bg-inlay"} disabled={change.pending !== null}
-                            onClick={() => void change.run("answer", (api, version) => api.answer(data.id, version, ask.key, option.key))}>
+                          <Button key={option.key} variant={option.lean ? "default" : "outline"} className={option.lean ? undefined : "bg-card hover:bg-inlay"} pending={change.pending === `${ask.key}|${option.key}`} disabled={change.pending !== null}
+                            onClick={() => void change.run(`${ask.key}|${option.key}`, (api, version) => api.answer(data.id, version, ask.key, option.key))}>
                             {option.lean ? <Spark className="text-current" /> : null}
                             {words.option(ask, option.key, option.label, option.from)}
                           </Button>

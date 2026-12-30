@@ -49,8 +49,8 @@ export function BrandStep({ heading }: { heading: string }) {
             {s("discard")}
           </Button>
         ) : null}
-        <Button writes type="button" disabled={disabled || !studio.nameValid || studio.photoMissing} onClick={() => void studio.submit(true)}>
-          {studio.saving ? s("saving") : t("save")}
+        <Button writes type="button" pending={studio.saving} disabled={disabled || !studio.nameValid || studio.photoMissing} onClick={() => void studio.submit(true)}>
+          {t("save")}
         </Button>
       </StageHead>
       {studio.error ? (

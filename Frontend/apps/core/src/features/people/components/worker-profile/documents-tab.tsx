@@ -22,7 +22,7 @@ export function DocumentsTab({ employeeKey, audience }: { employeeKey: string; a
   const documents = usePeopleDocuments(employeeKey);
   const mutations = useDocumentMutations(employeeKey);
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{ id: string; act: "open" | "download" | "remove" } | null>(null);
 
   const add = async (file: File | undefined) => {
     if (!file) return;
@@ -39,7 +39,7 @@ export function DocumentsTab({ employeeKey, audience }: { employeeKey: string; a
   };
 
   const open = async (document: EmployeeDocumentDto, download: boolean) => {
-    setBusy(document.id);
+    setBusy({ id: document.id, act: download ? "download" : "open" });
     try {
       const blob = await mutations.open(document.id);
       const url = URL.createObjectURL(blob);
@@ -60,7 +60,7 @@ export function DocumentsTab({ employeeKey, audience }: { employeeKey: string; a
   };
 
   const remove = async (document: EmployeeDocumentDto) => {
-    setBusy(document.id);
+    setBusy({ id: document.id, act: "remove" });
     try {
       await mutations.remove.mutateAsync(document.id);
       toast.success(t("removed", { name: document.name }));
@@ -120,7 +120,7 @@ export function DocumentsTab({ employeeKey, audience }: { employeeKey: string; a
             <DocumentRow
               key={document.id}
               document={document}
-              busy={busy === document.id}
+              busy={busy?.id === document.id ? busy.act : null}
               onOpen={() => void open(document, false)}
               onDownload={() => void open(document, true)}
               onRemove={() => void remove(document)}
@@ -140,7 +140,7 @@ function DocumentRow({
   onRemove,
 }: {
   document: EmployeeDocumentDto;
-  busy: boolean;
+  busy: "open" | "download" | "remove" | null;
   onOpen: () => void;
   onDownload: () => void;
   onRemove: () => void;
@@ -157,18 +157,18 @@ function DocumentRow({
       <span className="grid size-10 shrink-0 place-items-center rounded-control bg-inlay text-muted-foreground">
         <Icon className="size-4" aria-hidden />
       </span>
-      <button type="button" onClick={onOpen} disabled={busy} className="min-w-0 flex-1 text-start outline-none focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
+      <button type="button" onClick={onOpen} disabled={busy !== null} className="min-w-0 flex-1 text-start outline-none focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
         <span className="block truncate type-label text-foreground hover:underline">{document.name}</span>
         <span className="block truncate type-meta text-muted-foreground">
           {t("meta", { by: document.addedBy, date: workforceDate(document.addedAt, { month: "short" }), size })}
         </span>
       </button>
       <div className="flex shrink-0 items-center gap-1">
-        <Button variant="ghost" size="icon" disabled={busy} aria-label={t("download", { name: document.name })} onClick={onDownload}>
+        <Button pending={busy === "download"} variant="ghost" size="icon" disabled={busy !== null} aria-label={t("download", { name: document.name })} onClick={onDownload}>
           <Download className="size-4" aria-hidden />
         </Button>
         {document.canRemove ? (
-          <Button pending={busy} writes variant="ghost" size="icon" disabled={busy} aria-label={t("remove", { name: document.name })} onClick={onRemove}>
+          <Button pending={busy === "remove"} writes variant="ghost" size="icon" disabled={busy !== null} aria-label={t("remove", { name: document.name })} onClick={onRemove}>
             <Trash2 className="size-4" aria-hidden />
           </Button>
         ) : null}

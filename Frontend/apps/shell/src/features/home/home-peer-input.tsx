@@ -96,8 +96,8 @@ export function HomePeerInput({ item, initiallyOpen }: { item: WorkListItem; ini
                 <span className="type-meta text-muted-foreground">{t("whoReads", { manager: firstName(data.reviewerDisplayName), name: firstName(subject) })}</span>
                 {error ? <span role="alert" className="type-meta text-destructive">{error}</span> : null}
                 <div className="ms-auto flex items-center gap-2">
-                  <Button variant="ghost" disabled={busy !== null} onClick={() => void finish("decline")}>{t("didntWorkEnough", { name: firstName(subject) })}</Button>
-                  <Button disabled={busy !== null || !complete} onClick={() => void finish("send")}>{t("sendTo", { name: firstName(data.reviewerDisplayName) })}</Button>
+                  <Button variant="ghost" pending={busy === "decline"} disabled={busy !== null} onClick={() => void finish("decline")}>{t("didntWorkEnough", { name: firstName(subject) })}</Button>
+                  <Button pending={busy === "send"} disabled={busy !== null || !complete} onClick={() => void finish("send")}>{t("sendTo", { name: firstName(data.reviewerDisplayName) })}</Button>
                 </div>
               </div>
             </>

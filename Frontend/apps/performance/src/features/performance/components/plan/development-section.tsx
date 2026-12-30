@@ -258,7 +258,7 @@ function CarryOverOffer({ plan, cycleId, employeeId }: { plan: DevelopmentPlanDt
       <Button writes
         variant="ghost"
         size="sm"
-        disabled={mutations.dismiss.isLoading}
+        pending={mutations.dismiss.isLoading}
         onClick={async () => {
           try {
             await mutations.dismiss.mutateAsync(plan.version);

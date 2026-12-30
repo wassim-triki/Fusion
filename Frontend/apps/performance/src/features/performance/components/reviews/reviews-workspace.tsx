@@ -366,11 +366,13 @@ function WaitingFor({ rows, cycleId }: { rows: ReviewsWorkspaceTeamRowDto[]; cyc
   const t = useTranslations("reviews.WaitingFor");
   const remind = useRemindSelfReviews();
   const [reminded, setReminded] = useState<string[]>([]);
+  const [sending, setSending] = useState<string[]>([]);
   if (rows.length === 0) return null;
   const left = rows.filter((row) => !reminded.includes(row.reviewId));
   const due = rows[0]!.dueDate;
   const sameDay = rows.every((row) => row.dueDate === due);
   const send = async (ids: string[]) => {
+    setSending(ids);
     try {
       await remind.mutateAsync(ids);
       setReminded((before) => [...before, ...ids]);
@@ -386,7 +388,7 @@ function WaitingFor({ rows, cycleId }: { rows: ReviewsWorkspaceTeamRowDto[]; cyc
         <span className="flex flex-wrap items-center justify-end gap-4">
           {sameDay && due ? <span className="type-body text-foreground">{rows.some((row) => row.daysLate > 0) ? t("wasDue", { day: dayLabel(due, format.locale) }) : t("due", { day: dayLabel(due, format.locale) })}</span> : null}
           {left.length > 1 ? (
-            <AsyncButton size="sm" variant="outline" pending={remind.isLoading} onClick={() => void send(left.map((row) => row.reviewId))}>
+            <AsyncButton size="sm" variant="outline" pending={remind.isLoading && sending.length > 1} disabled={remind.isLoading} onClick={() => void send(left.map((row) => row.reviewId))}>
               <Bell data-icon="inline-start" aria-hidden />{t("remindAll", { count: left.length })}
             </AsyncButton>
           ) : null}
@@ -403,7 +405,7 @@ function WaitingFor({ rows, cycleId }: { rows: ReviewsWorkspaceTeamRowDto[]; cyc
                 {sameDay ? null : <p className="type-body text-foreground">{t(row.daysLate > 0 ? "wasDue" : "due", { day: dayLabel(row.dueDate, format.locale) })}</p>}
               </div>
               {done ? <span className="grid size-8 place-items-center text-success"><Check role="img" aria-label={t("isReminded")} className="size-4" /></span> : (
-                <Button size="icon-sm" variant="ghost" disabled={remind.isLoading} title={t("remindOne", { name: firstName(row.subjectDisplayName) })} aria-label={t("remindOne", { name: firstName(row.subjectDisplayName) })} onClick={() => void send([row.reviewId])}>
+                <Button size="icon-sm" variant="ghost" pending={remind.isLoading && sending.length === 1 && sending[0] === row.reviewId} disabled={remind.isLoading} title={t("remindOne", { name: firstName(row.subjectDisplayName) })} aria-label={t("remindOne", { name: firstName(row.subjectDisplayName) })} onClick={() => void send([row.reviewId])}>
                   <Bell aria-hidden />
                 </Button>
               )}

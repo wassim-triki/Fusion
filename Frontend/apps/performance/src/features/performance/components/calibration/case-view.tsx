@@ -53,7 +53,7 @@ export function CaseView({ card, actions, changing, preview, undoing, next, onCh
               {decided.kept ? t("kept", { level }) : t("changed", { from: level, to: words.level(decided.rating) })}
             </span>
             {onUndo ? <AsyncButton size="lg" variant="outline" pending={undoing} onClick={onUndo}>{t("undo")}</AsyncButton> : null}
-            <AsyncButton size="lg" writes={false} pending={next.pending} pendingLabel={next.label} onClick={next.go}>{next.label}<ArrowRight data-icon="inline-end" aria-hidden className="rtl:rotate-180" /></AsyncButton>
+            <AsyncButton size="lg" writes={false} pending={next.pending} onClick={next.go}>{next.label}<ArrowRight data-icon="inline-end" aria-hidden className="rtl:rotate-180" /></AsyncButton>
           </div>
         ) : changing ? null : (
           <div className="flex flex-wrap items-center gap-2.5">

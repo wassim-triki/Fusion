@@ -159,7 +159,7 @@ export function PhotoDialog({
 
         <DialogFooter className="items-center sm:justify-between">
           {photoUrl ? (
-            <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => void removePhoto()}>
+            <Button variant="ghost" className="text-destructive hover:text-destructive" pending={remove.isLoading} disabled={busy} onClick={() => void removePhoto()}>
               {t("remove")}
             </Button>
           ) : (
@@ -169,7 +169,7 @@ export function PhotoDialog({
             <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
               {t("cancel")}
             </Button>
-            <Button pending={busy} writes disabled={!image || busy} onClick={() => void save()}>
+            <Button pending={upload.isLoading} writes disabled={!image || busy} onClick={() => void save()}>
               {upload.isLoading ? t("saving") : t("save")}
             </Button>
           </div>

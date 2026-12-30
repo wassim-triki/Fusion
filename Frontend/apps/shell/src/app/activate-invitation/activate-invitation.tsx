@@ -17,7 +17,6 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-  Spinner,
   cn,
 } from "@repo/ds";
 import { PasswordStrengthField } from "@repo/ds/shell";
@@ -514,23 +513,12 @@ function AccountForm({
         <Button
           type="submit"
           size="lg"
-          disabled={pending || !canSubmit}
-          aria-busy={pending}
-          aria-label={pending ? say("form.submit") : undefined}
-          className="relative h-11 w-full text-[0.9375rem] font-semibold"
+          pending={pending}
+          disabled={!canSubmit}
+          className="h-11 w-full text-[0.9375rem] font-semibold"
         >
-          <span
-            className={cn("inline-flex items-center gap-2", pending && "invisible")}
-            aria-hidden={pending}
-          >
-            {say("form.submit")}
-            <ArrowRight />
-          </span>
-          {pending ? (
-            <span className="absolute inset-0 flex items-center justify-center">
-              <Spinner aria-hidden="true" />
-            </span>
-          ) : null}
+          {say("form.submit")}
+          <ArrowRight />
         </Button>
 
         <p className="text-center text-sm text-muted-foreground">

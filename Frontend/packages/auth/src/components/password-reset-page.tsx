@@ -161,9 +161,9 @@ export function ForgotPasswordPage({ company = null }: { company?: string | null
               />
             </InputGroup>
           </Field>
-          <Button type="submit" size="lg" className="h-11 w-full text-sm" disabled={isSubmitting}>
-            {isSubmitting ? t("sending") : t("send")}
-            {isSubmitting ? null : <ArrowRight />}
+          <Button type="submit" size="lg" className="h-11 w-full text-sm" pending={isSubmitting}>
+            {t("send")}
+            <ArrowRight />
           </Button>
           <a
             href={signInHref}
@@ -350,8 +350,8 @@ export function ResetPasswordPage({ company = null }: { company?: string | null 
               </p>
             ) : null}
           </Field>
-          <Button type="submit" size="lg" className="h-11 w-full text-sm" disabled={!ready || isSubmitting}>
-            {isSubmitting ? t("saving") : t("save")}
+          <Button type="submit" size="lg" className="h-11 w-full text-sm" pending={isSubmitting} disabled={!ready}>
+            {t("save")}
           </Button>
         </FieldGroup>
       </form>

@@ -232,7 +232,7 @@ function UnitOutline({ unit, cycleId }: { unit: UnitWithoutGoalDto; cycleId: str
         ) : state === "sent" ? (
           <span className="inline-flex items-center gap-1.5 type-control-label text-muted-foreground"><Check aria-hidden className="size-4" />{t("nudged")}</span>
         ) : unit.headEmployeeId ? (
-          <Button size="sm" variant="secondary" className="bg-inlay" disabled={state === "sending"} title={t("nudgeTitle", { name: head })} onClick={nudge}>
+          <Button size="sm" variant="secondary" className="bg-inlay" pending={state === "sending"} title={t("nudgeTitle", { name: head })} onClick={nudge}>
             <Bell aria-hidden className="size-4" />{t("nudgeHead", { name: head })}
           </Button>
         ) : null}

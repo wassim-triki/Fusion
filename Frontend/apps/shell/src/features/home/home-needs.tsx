@@ -238,7 +238,7 @@ function MidYearCheckIns({ items, primary }: { items: FusionWorkItem[]; primary:
       {state === "done" ? (
         <span className="type-control-strong text-success">{t("done", { count: people.length })}</span>
       ) : (
-        <Button size="sm" variant={primary ? "default" : "outline"} disabled={state === "busy"} onClick={() => void putAll()}>
+        <Button size="sm" variant={primary ? "default" : "outline"} pending={state === "busy"} onClick={() => void putAll()}>
           {state === "failed" ? t("retry") : t("put")}
         </Button>
       )}

@@ -876,6 +876,7 @@ export function RolePanel({
                 <AlertDialogCancel>{say("roles.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
+                  pending={remove.isLoading}
                   onClick={(event) => {
                     event.preventDefault();
                     remove.mutate();

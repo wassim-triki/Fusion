@@ -355,7 +355,7 @@ export function CancelChangeDialog({ change, onClose }: { change: WorkforceChang
           <AlertDialogCancel>{leave ? t("keepLeave") : t("keep")}</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-white hover:bg-destructive/90"
-            disabled={cancel.isLoading}
+            pending={cancel.isLoading}
             onClick={(event) => { event.preventDefault(); void confirm(); }}
           >
             {leave ? t("confirmLeave") : t("confirm")}

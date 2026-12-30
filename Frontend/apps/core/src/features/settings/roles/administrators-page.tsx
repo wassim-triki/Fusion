@@ -579,7 +579,7 @@ export function AdministratorsPage({ section }: { section: FusionSettingsSection
                 <AlertDialogCancel>{say("roles.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
-                  disabled={remove.isLoading}
+                  pending={remove.isLoading}
                   onClick={(event) => {
                     event.preventDefault();
                     if (!removing) return;
@@ -605,7 +605,7 @@ export function AdministratorsPage({ section }: { section: FusionSettingsSection
                 <AlertDialogCancel>{say("roles.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
-                  disabled={cancel.isLoading}
+                  pending={cancel.isLoading}
                   onClick={(event) => {
                     event.preventDefault();
                     if (!cancelling) return;

@@ -188,8 +188,8 @@ export function IdentityCorrection({
             <p className="type-meta text-muted-foreground">
               {t("signInAgain")}
             </p>
-            <Button writes disabled={!canSubmit} onClick={() => void submit()}>
-              {correct.isLoading ? t("correcting") : t("submit")}
+            <Button writes pending={correct.isLoading} disabled={!canSubmit} onClick={() => void submit()}>
+              {t("submit")}
             </Button>
           </div>
         </>

@@ -193,7 +193,7 @@ export function LogoDialog({
             <Button variant="outline" disabled={busy} onClick={onClose}>
               {t("cancel")}
             </Button>
-            <Button disabled={!image || busy} onClick={() => void use()}>
+            <Button pending={busy} disabled={!image} onClick={() => void use()}>
               {t("useLogo")}
             </Button>
           </div>

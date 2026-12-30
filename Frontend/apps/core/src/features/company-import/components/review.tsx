@@ -94,7 +94,7 @@ export function Review({ data }: { data: CompanyImportDto }) {
                 {t("settleFirst", { count: left })}
               </Button>
             ) : (
-              <Button size="lg" className="h-11 px-5 text-[0.9375rem]" onClick={() => void bringIn()} disabled={!data.canBringIn || change.pending !== null}>
+              <Button size="lg" className="h-11 px-5 text-[0.9375rem]" onClick={() => void bringIn()} pending={change.pending === "bring"} disabled={!data.canBringIn || change.pending !== null}>
                 {what.length > 0 ? t("bringIn", { what: format.list(what, { type: "conjunction" }) }) : t("nothing")}
                 {what.length > 0 ? <ArrowRight className="size-4 rtl:rotate-180" aria-hidden /> : null}
               </Button>
@@ -280,7 +280,7 @@ function SayIt({ data, change }: { data: CompanyImportDto; change: Change }) {
               setMissed(false);
               setSaid(null);
             }} />
-          <Button writes type="submit" variant="outline" disabled={reading || !text.trim()}>{t("show")}</Button>
+          <Button writes type="submit" variant="outline" pending={reading} disabled={!text.trim()}>{t("show")}</Button>
         </div>
       </form>
       {missed ? <p className="type-meta text-muted-foreground">{t("notUnderstood")}</p> : null}
@@ -298,7 +298,7 @@ function SayIt({ data, change }: { data: CompanyImportDto; change: Change }) {
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setSaid(null)}>{t("notThat")}</Button>
-            <Button size="sm" onClick={() => void apply()} disabled={change.pending !== null}>{t("apply")}</Button>
+            <Button size="sm" onClick={() => void apply()} pending={change.pending === "fix"} disabled={change.pending !== null}>{t("apply")}</Button>
           </div>
         </div>
       ) : null}

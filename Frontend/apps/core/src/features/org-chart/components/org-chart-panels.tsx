@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowLeftRight, ArrowRight, Briefcase, CalendarDays, Clock, Copy, Crosshair, Mail, MapPin, MoreHorizontal, Pencil, UserRoundPlus, X } from "@repo/ds/icons";
 import type { OrgChartOpenRoleDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Spinner, cn } from "@repo/ds";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, cn } from "@repo/ds";
 import { RecordPanel, RecordPanelBody, RecordPanelGroup, recordPanelFloating } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { CancelChangeDialog, changeDay, useDescribeChange } from "@/features/people/changes/coming-up";
@@ -236,7 +236,7 @@ export function PersonPanel({
           <div className="flex flex-wrap items-center gap-2">
             {canInvite ? (
               <Button pending={inviting} writes disabled={inviting} onClick={onInvite}>
-                {inviting ? <Spinner className="size-4" /> : <UserRoundPlus className="size-4" />}{t("invite", { name: first })}
+                <UserRoundPlus className="size-4" />{t("invite", { name: first })}
               </Button>
             ) : null}
             {profileHref ? <Button asChild variant={canInvite ? "outline" : "default"}><Link href={profileHref}>{t("openProfile")}</Link></Button> : null}

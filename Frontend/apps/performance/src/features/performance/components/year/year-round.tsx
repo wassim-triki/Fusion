@@ -114,6 +114,7 @@ export function ManagersBehind({
 }) {
   const t = useTranslations("year.ManagersBehind");
   const [all, setAll] = useState(false);
+  const [sending, setSending] = useState<string | null>(null);
   if (reviewers.length === 0) return null;
   const shown = all ? reviewers : reviewers.slice(0, SHOWN);
   return (
@@ -139,8 +140,12 @@ export function ManagersBehind({
             <Button
               variant="outline"
               size="sm"
+              pending={pending && sending === manager.employeeId}
               disabled={pending}
-              onClick={() => onNudge(manager)}
+              onClick={() => {
+                setSending(manager.employeeId);
+                onNudge(manager);
+              }}
             >
               <Bell aria-hidden className="size-4" />
               {t("nudge")}

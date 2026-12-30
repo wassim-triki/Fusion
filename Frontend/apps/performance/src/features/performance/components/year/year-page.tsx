@@ -395,6 +395,8 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
   const [nudged, setNudged] = useState<ReadonlySet<string>>(new Set());
   const [opening, setOpening] = useState(false);
   const [nudgedManagers, setNudgedManagers] = useState<ReadonlySet<string>>(new Set());
+  /** Which nudge was pressed: only its button shows the spinner. */
+  const [sending, setSending] = useState<string | null>(null);
   const phase = year.phase;
   const flow = useColumns(year, phase ?? "Planning");
   const step = (p: CyclePhase) => year.steps.find((s) => s.phase === p)!;
@@ -449,8 +451,8 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
     </Button>
   );
   const nudgeButton = (key: string, label: string, reminder: string, run: () => Promise<unknown>, size?: "sm") => nudged.has(key) ? nudgedButton(size) : (
-    <AsyncButton variant={size ? "outline" : "default"} size={size} className={size ? undefined : BIG} title={reminder} pending={commands.nudge.isLoading}
-      onClick={() => void run().then(() => setNudged((before) => new Set([...before, key]))).catch((error) => reportPerformanceFailure(error, t("nudgeFailed")))}>
+    <AsyncButton variant={size ? "outline" : "default"} size={size} className={size ? undefined : BIG} title={reminder} pending={commands.nudge.isLoading && sending === key} disabled={commands.nudge.isLoading}
+      onClick={() => { setSending(key); void run().then(() => setNudged((before) => new Set([...before, key]))).catch((error) => reportPerformanceFailure(error, t("nudgeFailed"))); }}>
       <Bell aria-hidden className="size-4" />{label}
     </AsyncButton>
   );
@@ -576,7 +578,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
           eyebrow: t("reviewsDue", due(review.managerDue)),
           headline: t.rich("reviewsStillWith", { reviews: unwritten, managers: withManagers.length, em }),
           action: nudgeable.length > 0 ? (
-            <AsyncButton className={BIG} title={t("reminder.reviews")} pending={commands.nudge.isLoading} onClick={() => void nudgeReviewers(nudgeable)}>
+            <AsyncButton className={BIG} title={t("reminder.reviews")} pending={commands.nudge.isLoading && sending === "reviewers"} disabled={commands.nudge.isLoading} onClick={() => { setSending("reviewers"); void nudgeReviewers(nudgeable); }}>
               <Bell aria-hidden className="size-4" />{t("nudgeTheCount", { count: nudgeable.length })}
             </AsyncButton>
           ) : withManagers.some((r) => r.toWritePeople.length > 0) ? nudgedButton() : undefined,
@@ -591,7 +593,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
               when: review.calibrationOn ? t("underWay.calibrationOn", { day: calibrationDay }) : t("underWay.checkedAsCame"),
               action: review.flagged > 0 ? <Link href={calibrationHref(review.roundId)} className="type-control-strong text-primary-ink hover:underline">{t("underWay.lookAt")}</Link> : undefined },
           ),
-          below: <ManagersBehind reviewers={withManagers} nudged={nudgedManagers} pending={commands.nudge.isLoading} onNudge={(manager) => void nudgeReviewers([manager])} />,
+          below: <ManagersBehind reviewers={withManagers} nudged={nudgedManagers} pending={commands.nudge.isLoading} onNudge={(manager) => { setSending(null); void nudgeReviewers([manager]); }} />,
         };
       };
       const behind = review.reviewers.filter((r) => !r.onPace);

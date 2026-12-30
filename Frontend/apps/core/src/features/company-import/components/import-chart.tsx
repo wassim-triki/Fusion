@@ -6,7 +6,7 @@ import "./import-chart.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { CheckDto, CompanyImportDto, ImportChangeDto, OrgChartDto } from "@repo/api";
-import { Button, PersonAvatar, Spinner, cn } from "@repo/ds";
+import { Button, PersonAvatar, cn } from "@repo/ds";
 import { ArrowRight, Briefcase, Building2, Check, ChevronDown, ChevronUp, FileSpreadsheet, MapPin, Search, X } from "@repo/ds/icons";
 import { CardBody, OrgAvatar, Trays, cardClass, placed, type CardContext } from "@/features/org-chart/components/org-chart-cards";
 import {
@@ -257,8 +257,8 @@ export function ImportChart({ data, change, settle, views, ask, onJobs }: {
     const strong = check.answer === null ? suggested(check, option) : option.key === check.answer;
     return (
       <Button key={option.key} size={block ? "default" : "sm"} variant={strong ? "default" : "outline"} className={block ? cn("w-full", !strong && "bg-card hover:bg-inlay") : undefined}
-        disabled={change.pending !== null} onClick={() => (option.key === check.answer ? setReopened(null) : void answer(check, option.key))}>
-        {sending === `${check.key}|${option.key}` ? <Spinner className="size-3.5" /> : suggested(check, option) ? <Spark className={strong ? "text-primary-foreground" : undefined} /> : null}
+        pending={sending === `${check.key}|${option.key}`} disabled={change.pending !== null} onClick={() => (option.key === check.answer ? setReopened(null) : void answer(check, option.key))}>
+        {suggested(check, option) ? <Spark className={strong ? "text-primary-foreground" : undefined} /> : null}
         {words.option(check, option.key, option.label, option.from)}
       </Button>
     );

@@ -48,7 +48,7 @@ function Sheet({ alt }: { alt: string }) {
   );
 }
 
-/** The public landing page (B-569): one real screen of a sample company per section. */
+/** The public landing page (B-569): what a company gains, each with the part of a real screen that shows it. */
 export function Landing({ lang }: { lang: Lang }) {
   const c = contentFor(lang);
   return (
@@ -67,50 +67,20 @@ export function Landing({ lang }: { lang: Lang }) {
         </div>
 
         <section className="imp" id="people">
-          <div className="t">
-            <h2>{c.import.title}</h2>
-            <p>{c.import.sub}</p>
-          </div>
-          <Reveal className="scene" after="45%">
-            <div className="wd">
-              <Screen name="import" alt={c.import.alt} />
+          <Reveal className="scene" after="60%">
+            <div className="t">
+              <h2>{c.import.title}</h2>
+              <p>{c.import.sub}</p>
             </div>
+            <Screen name="import" alt={c.import.alt} />
             <Sheet alt={c.import.sheetAlt} />
           </Reveal>
         </section>
 
-        <section className="org tint">
-          <div className="pic">
-            <Screen name="org" alt={c.org.alt} />
-          </div>
-          <div className="t">
-            <h2>{c.org.title}</h2>
-            <p>{c.org.sub}</p>
-          </div>
-        </section>
-
-        <section className="change">
-          <div>
-            <h2>{c.change.title}</h2>
-            <p>{c.change.sub}</p>
-          </div>
-          <Reveal className="job wd" after="35%">
-            <Screen name="job-change" alt={c.change.alt} />
-            <i className="ty" />
-            <i className="r1" />
-            <i className="r2" />
-            <i className="r3" />
-          </Reveal>
-        </section>
-
-        <section className="day">
-          <div className="t">
-            <h2>{c.morning.title}</h2>
-            <p>{c.morning.sub}</p>
-          </div>
-          <div className="wd">
-            <Screen name="home" alt={c.morning.alt} />
-          </div>
+        <section className="org">
+          <h2>{c.org.title}</h2>
+          <p>{c.org.sub}</p>
+          <Screen name="org" alt={c.org.alt} />
         </section>
 
         <section className="year tint" id="performance">
@@ -118,30 +88,8 @@ export function Landing({ lang }: { lang: Lang }) {
           <Year steps={c.year.steps} />
         </section>
 
-        <section className="rep">
-          <div className="t">
-            <h2>{c.reports.title}</h2>
-            <p>{c.reports.sub}</p>
-          </div>
-          <div className="wd">
-            <Screen name="reports" alt={c.reports.alt} />
-          </div>
-        </section>
-
         <Ask c={c.ask} />
         <Company c={c.company} lang={lang} />
-
-        <section className="sec tint" id="security">
-          <h2>{c.security.title}</h2>
-          <div className="wd">
-            <Screen name="roles" alt={c.security.alt} />
-          </div>
-          <div className="facts">
-            {c.security.facts.map((fact) => (
-              <p key={fact}>{fact}</p>
-            ))}
-          </div>
-        </section>
 
         <section className="close" id="demo">
           <div>

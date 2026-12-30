@@ -12,7 +12,6 @@ export const fr: Content = {
     people: "Équipes",
     performance: "Performance",
     ask: "Ask Fusion",
-    security: "Sécurité",
     signIn: "Se connecter",
     requestDemo: "Demander une démo",
   },
@@ -26,24 +25,14 @@ export const fr: Content = {
   },
   import: {
     title: "Mettez toute votre entreprise en route en une journée.",
-    sub: "Déposez le fichier Excel que vous utilisez déjà. Fusion crée vos départements et vos équipes, et vous interroge sur ce qui n’est pas clair avant d’enregistrer.",
-    alt: "Fusion montre l’entreprise lue dans le fichier, avec deux questions encore à régler",
+    sub: "Déposez le fichier Excel que vous utilisez déjà. Fusion crée vos départements et vos équipes, et vous interroge sur ce qui n’est pas clair.",
+    alt: "Une équipe de 19 personnes créée à partir du fichier, dont une signalée sans date d’entrée",
     sheetAlt: "Une simple liste du personnel dans un tableur, où il manque une date d’entrée",
   },
   org: {
-    title: "Une vision claire de votre entreprise : hier, aujourd’hui et demain.",
-    sub: "Trouvez n’importe qui, voyez son manager et son équipe, et remontez le temps pour voir comment l’entreprise a grandi et ce qui est prévu.",
-    alt: "L’organigramme d’une entreprise d’exemple, avec la fiche d’une personne ouverte",
-  },
-  change: {
-    title: "Faites vos changements RH sans paperasse.",
-    sub: "Décrivez un changement en une phrase et Fusion remplit le formulaire. Il est transmis à la bonne personne pour approbation et prend effet à sa date.",
-    alt: "Une phrase, Dali devient QA Lead le 1er février, transformée en changement de poste",
-  },
-  morning: {
-    title: "Aidez les managers à rester proches de leurs équipes.",
-    sub: "Les managers voient qui a besoin d’aide, quels objectifs sont en retard et quand a lieu leur prochain entretien.",
-    alt: "La page d’accueil d’un manager : les photos de l’équipe, avec un drapeau sur les personnes dont un objectif est à risque",
+    title: "Une vision claire de votre entreprise : hier, aujourd’hui et demain.",
+    sub: "Trouvez n’importe qui, voyez son équipe et remontez le temps pour voir comment l’entreprise a grandi et ce qui est prévu.",
+    alt: "L’organigramme d’une entreprise d’exemple : la direction générale, quatre équipes et un curseur qui parcourt les années",
   },
   year: {
     title: "Accompagnez la performance de vos équipes toute l’année.",
@@ -80,14 +69,9 @@ export const fr: Content = {
       },
     ],
   },
-  reports: {
-    title: "Prenez de meilleures décisions RH avec des données à jour.",
-    sub: "Voyez qui arrive, qui part et combien de temps les employés restent. Partez des rapports déjà prêts ou créez les vôtres.",
-    alt: "Rapports : 103 personnes, 5 départs en 2025, 5,4 % de rotation, 4,4 ans en moyenne, 4 postes ouverts",
-  },
   ask: {
     title: "Un assistant IA qui connaît votre entreprise.",
-    sub: "Posez une question avec vos mots. Fusion répond à partir des données de l’entreprise, indique d’où vient la réponse et n’utilise que ce que vous avez le droit de voir.",
+    sub: "Posez une question avec vos mots. Fusion répond à partir des données de l’entreprise et n’utilise que ce que vous avez le droit de voir.",
     questions: [
       {
         screen: "answer-divisions",
@@ -103,20 +87,11 @@ export const fr: Content = {
   },
   company: {
     title: "Faites de Fusion votre propre outil.",
-    sub: "Votre logo et vos couleurs, votre adresse web, vos rôles et vos règles d’approbation. Chaque employé choisit l’anglais, le français ou l’arabe.",
+    sub: "Ajoutez votre logo et vos couleurs, définissez vos rôles et vos règles d’approbation, et laissez chaque employé choisir sa langue. Vos données restent séparées de celles des autres entreprises.",
     alt: "La vue d’ensemble de l’entreprise dans la couleur et la langue choisies",
     colourLabel: "Couleur de l’entreprise",
     colours: { teal: "Bleu canard", blue: "Bleu", plum: "Prune", rust: "Rouille" },
     languageLabel: "Langue de l’écran",
-  },
-  security: {
-    title: "Protégez les données de vos employés.",
-    alt: "Ce que les employés, les managers, les RH et les administrateurs peuvent voir et modifier",
-    facts: [
-      "Les données de chaque entreprise sont séparées.",
-      "Les employés se connectent avec leur e-mail professionnel ou le fournisseur de leur entreprise.",
-      "Les changements de dossiers et de rôles sont enregistrés avec leur date et leur auteur.",
-    ],
   },
   close: {
     title: "Voyez ce que Fusion peut faire pour votre entreprise.",

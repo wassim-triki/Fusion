@@ -13,7 +13,6 @@ export function SiteHeader({ lang }: { lang: Lang }) {
         <a href={`${home}#people`}>{c.nav.people}</a>
         <a href={`${home}#performance`}>{c.nav.performance}</a>
         <a href={`${home}#ask`}>{c.nav.ask}</a>
-        <a href={`${home}#security`}>{c.nav.security}</a>
       </nav>
       <a className="in" href={SIGN_IN_URL}>
         {c.nav.signIn}

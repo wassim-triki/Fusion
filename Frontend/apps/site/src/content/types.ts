@@ -27,17 +27,13 @@ export type Content = {
     people: string;
     performance: string;
     ask: string;
-    security: string;
     signIn: string;
     requestDemo: string;
   };
   hero: Section & { overview: string; org: string; reviews: string };
   import: Section & { sheetAlt: string };
   org: Section;
-  change: Section;
-  morning: Section;
   year: { title: string; steps: YearStep[] };
-  reports: Section;
   ask: { title: string; sub: string; questions: Question[] };
   company: {
     title: string;
@@ -47,7 +43,6 @@ export type Content = {
     colours: Record<CompanyColour, string>;
     languageLabel: string;
   };
-  security: { title: string; alt: string; facts: string[] };
   close: {
     title: string;
     sub: string;

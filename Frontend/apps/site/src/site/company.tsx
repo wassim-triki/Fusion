@@ -66,10 +66,8 @@ export function Company({ c, lang }: { c: Content["company"]; lang: Lang }) {
   return (
     <section className="brandy" ref={sectionRef}>
       <div className="t">
-        <div>
-          <h2>{c.title}</h2>
-          <p>{c.sub}</p>
-        </div>
+        <h2>{c.title}</h2>
+        <p>{c.sub}</p>
         <div className="ctl">
           <div className="sw" role="group" aria-label={c.colourLabel}>
             {COLOUR_KEYS.map((key) => (

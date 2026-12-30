@@ -12,7 +12,6 @@ export const en: Content = {
     people: "People",
     performance: "Performance",
     ask: "Ask Fusion",
-    security: "Security",
     signIn: "Sign in",
     requestDemo: "Request a demo",
   },
@@ -26,24 +25,14 @@ export const en: Content = {
   },
   import: {
     title: "Get your whole company up and running in a day.",
-    sub: "Upload the Excel file you already use. Fusion builds your departments and teams from it, and asks you about anything that isn’t clear before it saves.",
-    alt: "Fusion showing the company it read from the file, with two questions left to answer",
+    sub: "Upload the Excel file you already use. Fusion builds your departments and teams from it and asks you about anything that isn’t clear.",
+    alt: "A team of 19 people built from the file, with one of them marked as having no start date",
     sheetAlt: "A plain staff list in a spreadsheet, with one start date missing",
   },
   org: {
     title: "A clear view of your company: past, present and future.",
-    sub: "Find anyone, see their manager and their team, and move through time to see how the company has grown and what’s planned next.",
-    alt: "The org chart of a sample company, with one person’s details open",
-  },
-  change: {
-    title: "Make HR changes without the paperwork.",
-    sub: "Describe a change in a sentence and Fusion fills in the form. It goes to the right person for approval and takes effect on its date.",
-    alt: "One sentence, Dali becomes QA Lead on 1 February, turned into a job change",
-  },
-  morning: {
-    title: "Help managers stay close to their teams.",
-    sub: "Managers see who needs their help, which goals are behind and when their next one-to-one is.",
-    alt: "A manager’s home page: the team’s photos, with flags on the people whose goals are at risk",
+    sub: "Find anyone, see their team, and move through time to see how the company has grown and what’s planned next.",
+    alt: "The org chart of a sample company: the chief executive, four teams and a slider that moves through the years",
   },
   year: {
     title: "Support your people’s performance all year long.",
@@ -80,14 +69,9 @@ export const en: Content = {
       },
     ],
   },
-  reports: {
-    title: "Make better HR decisions with live data.",
-    sub: "See who joins, who leaves and how long people stay. Start from the reports that are ready, or create your own.",
-    alt: "Reports: 103 people, 5 left in 2025, 5.4% turnover, 4.4 years on average, 4 open roles",
-  },
   ask: {
     title: "An AI assistant that knows your company.",
-    sub: "Ask a question in your own words. Fusion answers from your company’s data, shows where the answer comes from, and only uses what you’re allowed to see.",
+    sub: "Ask in your own words. Fusion answers from your company’s data, and only uses what you’re allowed to see.",
     questions: [
       {
         screen: "answer-divisions",
@@ -103,20 +87,11 @@ export const en: Content = {
   },
   company: {
     title: "Make Fusion your own.",
-    sub: "Your logo and colours, your web address, your roles and your approval rules. Each employee chooses English, French or Arabic.",
+    sub: "Add your logo and colours, set your own roles and approval rules, and let each employee choose their language. Your data is kept separate from every other company’s.",
     alt: "The company overview in the chosen colour and language",
     colourLabel: "Company colour",
     colours: { teal: "Teal", blue: "Blue", plum: "Plum", rust: "Rust" },
     languageLabel: "Language of the screen",
-  },
-  security: {
-    title: "Keep your people’s data safe and private.",
-    alt: "What employees, managers, HR and administrators can see and change",
-    facts: [
-      "Each company’s data is kept separate.",
-      "Employees sign in with their work email or their company’s own provider.",
-      "Changes to records and roles are saved with the date and who made them.",
-    ],
   },
   close: {
     title: "See what Fusion can do for your company.",

@@ -1,18 +1,14 @@
 /** The size of every picture in `public/screens/{light,dark}`, so the page keeps its shape while they load. */
 const SIZES = {
-  import: [2544, 1448],
-  org: [2544, 1554],
-  "job-change": [960, 1229],
-  home: [2248, 1536],
+  import: [1320, 1580],
+  org: [2780, 1280],
   goals: [2304, 1572],
   ones: [2544, 1234],
   feedback: [2336, 1470],
   reviews: [2256, 1452],
   ratings: [2304, 1224],
-  reports: [2544, 1452],
   "answer-divisions": [876, 1200],
   "answer-team": [876, 720],
-  roles: [2384, 1048],
 } as const;
 
 /**
@@ -49,7 +45,7 @@ export function Screen({
   return (
     <ThemedImage
       file={`${name}.webp`}
-      phoneFile={name === "home" ? "home-phone.webp" : undefined}
+      phoneFile={name === "org" ? "org-phone.webp" : undefined}
       alt={alt}
       width={width}
       height={height}

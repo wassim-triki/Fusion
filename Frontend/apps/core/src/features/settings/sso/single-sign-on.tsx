@@ -321,24 +321,22 @@ export function SingleSignOnBlock() {
         ) : null}
 
         {editing && manage ? (
-          <Row label={say("sso.provider")} top>
-            <ConnectionFormView
-              say={say}
-              form={form}
-              mode={editing}
-              redirectUri={settings.redirectUri}
-              secretSetAt={connection?.secretSetAt ?? null}
-              locked={required}
-              confirmedBySso={confirmedBySso}
-              busy={busy}
-              onChange={(change) => setForm((current) => ({ ...current, ...change }))}
-              onSubmit={submitForm}
-              onCancel={() => {
-                setEditing(null);
-                setConfirmedBySso(false);
-              }}
-            />
-          </Row>
+          <ConnectionFormView
+            say={say}
+            form={form}
+            mode={editing}
+            redirectUri={settings.redirectUri}
+            secretSetAt={connection?.secretSetAt ?? null}
+            locked={required}
+            confirmedBySso={confirmedBySso}
+            busy={busy}
+            onChange={(change) => setForm((current) => ({ ...current, ...change }))}
+            onSubmit={submitForm}
+            onCancel={() => {
+              setEditing(null);
+              setConfirmedBySso(false);
+            }}
+          />
         ) : connection ? (
           <Row
             label={
@@ -574,7 +572,7 @@ export function SingleSignOnBlock() {
             setError(null);
           }}
           onConfirm={(proof) => void confirmed(proof)}
-          onProvider={(provider) => void confirmThroughProvider(provider, pendingFor(confirming))}
+          onProvider={(provider) => confirmThroughProvider(provider, pendingFor(confirming))}
         />
       ) : null}
 
@@ -632,6 +630,8 @@ function ConnectionFormView({
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
   const entra = form.kind === "MicrosoftEntra";
+  const redirectLabel = say(entra ? "sso.form.redirectEntra" : "sso.form.redirect");
+  const buttonName = form.displayName.trim();
   const fixed = locked || mode === "secret";
   const needsSecret = mode === "new" || mode === "secret";
   const ready =
@@ -641,79 +641,28 @@ function ConnectionFormView({
     (!needsSecret || form.clientSecret.trim());
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 rounded-inset bg-inlay p-5">
+    <form onSubmit={onSubmit} className="divide-y divide-border">
       {!fixed ? (
-        <OptionCards
-          columns={2}
-          label={say("sso.provider")}
-          value={form.kind}
-          onChange={(value) => onChange({ kind: value as Kind })}
-          options={(["MicrosoftEntra", "OpenIdConnect"] as const).map((kind) => ({ value: kind, label: say(`sso.kind.${kind}`) }))}
-        />
+        <Row label={say("sso.provider")} top>
+          <OptionCards
+            columns={2}
+            className="max-w-xl"
+            label={say("sso.provider")}
+            value={form.kind}
+            onChange={(value) => onChange({ kind: value as Kind })}
+            options={(["MicrosoftEntra", "OpenIdConnect"] as const).map((kind) => ({
+              value: kind,
+              label: say(`sso.kind.${kind}`),
+              icon: kind === "MicrosoftEntra" ? <ProviderMark provider="microsoft" label="Microsoft" /> : undefined,
+            }))}
+          />
+        </Row>
       ) : null}
-      <div className="grid grid-cols-2 gap-4">
-        <Field>
-          <FieldLabel htmlFor="sso-name">{say("sso.form.name")}</FieldLabel>
-          <Input id="sso-name" value={form.displayName} disabled={fixed} onChange={(event) => onChange({ displayName: event.target.value })} />
-        </Field>
-        {entra ? (
-          <Field>
-            <FieldLabel htmlFor="sso-directory">{say("sso.form.directory")}</FieldLabel>
-            <Input
-              id="sso-directory"
-              className="font-mono text-[0.8125rem]"
-              value={form.entraTenantId}
-              disabled={fixed}
-              onChange={(event) => onChange({ entraTenantId: event.target.value })}
-            />
-          </Field>
-        ) : (
-          <Field>
-            <FieldLabel htmlFor="sso-issuer">{say("sso.form.issuer")}</FieldLabel>
-            <Input
-              id="sso-issuer"
-              className="font-mono text-[0.8125rem]"
-              placeholder="https://"
-              value={form.issuer}
-              disabled={fixed}
-              onChange={(event) => onChange({ issuer: event.target.value })}
-            />
-          </Field>
-        )}
-        <Field>
-          <FieldLabel htmlFor="sso-client">{say("sso.form.clientId")}</FieldLabel>
-          <Input
-            id="sso-client"
-            className="font-mono text-[0.8125rem]"
-            value={form.clientId}
-            disabled={fixed}
-            onChange={(event) => onChange({ clientId: event.target.value })}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="sso-secret">{say("sso.form.secret")}</FieldLabel>
-          <Input
-            id="sso-secret"
-            type="password"
-            autoComplete="off"
-            placeholder="••••••••••••••••"
-            value={form.clientSecret}
-            onChange={(event) => onChange({ clientSecret: event.target.value })}
-          />
-          {secretSetAt && !needsSecret ? (
-            <span className="type-meta text-muted-foreground">
-              {say("sso.form.secretKept", { date: formatDate(secretSetAt, { locale }) })}
-            </span>
-          ) : null}
-        </Field>
-      </div>
-      <Field>
-        <FieldLabel htmlFor="sso-redirect">{say("sso.form.redirect")}</FieldLabel>
-        <div className="flex items-center gap-2">
-          <Input id="sso-redirect" readOnly value={redirectUri} className="h-9 font-mono text-[0.8125rem]" />
+      <Row label={redirectLabel}>
+        <div className="flex max-w-xl items-center gap-2">
+          <Input readOnly aria-label={redirectLabel} value={redirectUri} className="font-mono text-[0.8125rem]" />
           <Button
             type="button"
-            size="sm"
             variant="outline"
             onClick={() => {
               void navigator.clipboard?.writeText(redirectUri);
@@ -724,15 +673,88 @@ function ConnectionFormView({
             {copied ? say("sso.form.copied") : say("sso.form.copy")}
           </Button>
         </div>
-        <span className="type-meta text-muted-foreground">{say(entra ? "sso.form.redirectHintEntra" : "sso.form.redirectHint")}</span>
-      </Field>
-      {confirmedBySso ? <p className="type-meta text-success">{say("sso.form.confirmed")}</p> : null}
-      <div className="flex gap-2">
-        <Button pending={busy} writes type="submit" disabled={busy || !ready}>
-          {locked ? say("sso.form.save") : say("sso.form.saveAndTest")}
-        </Button>
+      </Row>
+      <Row label={say(entra ? "sso.form.fromEntra" : "sso.form.fromProvider")} top>
+        <div className="grid max-w-xl gap-4">
+          {entra ? (
+            <Field>
+              <FieldLabel htmlFor="sso-directory">{say("sso.form.directory")}</FieldLabel>
+              <Input
+                id="sso-directory"
+                autoComplete="off"
+                className="font-mono text-[0.8125rem]"
+                value={form.entraTenantId}
+                disabled={fixed}
+                onChange={(event) => onChange({ entraTenantId: event.target.value })}
+              />
+            </Field>
+          ) : (
+            <Field>
+              <FieldLabel htmlFor="sso-issuer">{say("sso.form.issuer")}</FieldLabel>
+              <Input
+                id="sso-issuer"
+                autoComplete="off"
+                className="font-mono text-[0.8125rem]"
+                placeholder="https://"
+                value={form.issuer}
+                disabled={fixed}
+                onChange={(event) => onChange({ issuer: event.target.value })}
+              />
+            </Field>
+          )}
+          <Field>
+            <FieldLabel htmlFor="sso-client">{say("sso.form.clientId")}</FieldLabel>
+            <Input
+              id="sso-client"
+              autoComplete="off"
+              className="font-mono text-[0.8125rem]"
+              value={form.clientId}
+              disabled={fixed}
+              onChange={(event) => onChange({ clientId: event.target.value })}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="sso-secret">{say("sso.form.secret")}</FieldLabel>
+            <Input
+              id="sso-secret"
+              type="password"
+              autoComplete="new-password"
+              placeholder={needsSecret ? undefined : "••••••••••••••••"}
+              value={form.clientSecret}
+              onChange={(event) => onChange({ clientSecret: event.target.value })}
+            />
+            {secretSetAt && !needsSecret ? (
+              <span className="type-meta text-muted-foreground">
+                {say("sso.form.secretKept", { date: formatDate(secretSetAt, { locale }) })}
+              </span>
+            ) : null}
+          </Field>
+        </div>
+      </Row>
+      <Row label={say("sso.form.name")} top>
+        <div className="grid max-w-xl justify-items-start gap-3">
+          <Input
+            aria-label={say("sso.form.name")}
+            autoComplete="off"
+            value={form.displayName}
+            disabled={fixed}
+            onChange={(event) => onChange({ displayName: event.target.value })}
+          />
+          {buttonName ? (
+            <span aria-hidden className="inline-flex h-11 max-w-full items-center gap-2.5 rounded-control bg-primary px-5 type-label text-primary-foreground">
+              <ProviderMark provider="company" label={buttonName} />
+              <span className="truncate">{say("sso.form.button", { provider: buttonName })}</span>
+            </span>
+          ) : null}
+        </div>
+      </Row>
+      <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3.5 max-sm:px-4">
+        {confirmedBySso ? <p className="me-auto type-meta text-success">{say("sso.form.confirmed")}</p> : null}
         <Button type="button" variant="ghost" onClick={onCancel}>
           {say("sso.form.cancel")}
+        </Button>
+        <Button pending={busy} writes type="submit" disabled={busy || !ready}>
+          {locked ? say("sso.form.save") : say("sso.form.saveAndTest")}
         </Button>
       </div>
     </form>
@@ -759,9 +781,10 @@ function ConfirmDialog({
   error: string | null;
   onCancel: () => void;
   onConfirm: (proof: SsoConfirmation) => void;
-  onProvider: (provider: SsoProviderKey) => void;
+  onProvider: (provider: SsoProviderKey) => Promise<string | null>;
 }) {
   const [password, setPassword] = useState("");
+  const [leaving, setLeaving] = useState<SsoProviderKey | null>(null);
   const action = confirming.action;
   const name = settings.connection?.displayName ?? "";
   const values = { domains, name, domain: confirming.action === "removeDomain" ? confirming.domain : "" };
@@ -800,7 +823,11 @@ function ConfirmDialog({
           ) : null}
           {settings.you.hasPassword && providers.length > 0 ? <FieldSeparator>{say("sso.confirm.or")}</FieldSeparator> : null}
           {providers.map((key) => (
-            <Button key={key} type="button" variant="outline" className="h-11 w-full" disabled={busy} onClick={() => onProvider(key)}>
+            <Button key={key} type="button" variant="outline" className="h-11 w-full" pending={leaving === key} disabled={busy || leaving !== null}
+              onClick={() => {
+                setLeaving(key);
+                void onProvider(key).then((refused) => { if (refused) setLeaving(null); });
+              }}>
               <ProviderMark provider={key} label={label(key)} />
               {say("sso.confirm.with", { provider: label(key) })}
             </Button>
@@ -846,6 +873,7 @@ function SetPasswordDialog({
   const [password, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState<SsoProviderKey | null>(null);
   const name = settings.connection?.displayName ?? "";
   const label = (key: SsoProviderKey) => (key === "microsoft" ? "Microsoft" : key === "google" ? "Google" : name);
 
@@ -887,7 +915,12 @@ function SetPasswordDialog({
                 type="button"
                 variant="outline"
                 className="h-11 w-full"
-                onClick={() => void confirmThroughProvider(key, { action: "setPassword" })}
+                pending={leaving === key}
+                disabled={leaving !== null}
+                onClick={() => {
+                  setLeaving(key);
+                  void confirmThroughProvider(key, { action: "setPassword" }).then((refused) => { if (refused) setLeaving(null); });
+                }}
               >
                 <ProviderMark provider={key} label={label(key)} />
                 {say("sso.confirm.with", { provider: label(key) })}

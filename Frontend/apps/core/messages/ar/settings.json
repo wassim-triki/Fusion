@@ -600,7 +600,7 @@
     "connect": "ربط",
     "kind": {
       "MicrosoftEntra": "Microsoft Entra ID",
-      "OpenIdConnect": "آخر (OpenID Connect)"
+      "OpenIdConnect": "مزوّد آخر"
     },
     "form": {
       "name": "الاسم على الزر",
@@ -609,9 +609,11 @@
       "clientId": "معرّف التطبيق (العميل)",
       "secret": "سرّ العميل",
       "secretKept": "عُيّن في {date}. اتركه فارغًا للإبقاء عليه.",
-      "redirect": "عنوان إعادة التوجيه",
-      "redirectHintEntra": "أضفه إلى تسجيل التطبيق في Entra ID.",
-      "redirectHint": "أضفه إلى التطبيق لدى مزوّدك.",
+      "redirectEntra": "أضف هذا العنوان إلى Entra ID",
+      "redirect": "أضف هذا العنوان لدى مزوّدك",
+      "fromEntra": "انسخ من Entra ID",
+      "fromProvider": "انسخ من مزوّدك",
+      "button": "المتابعة باستخدام {provider}",
       "copy": "نسخ",
       "copied": "تم النسخ",
       "saveAndTest": "حفظ واختبار",

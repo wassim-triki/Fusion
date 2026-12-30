@@ -600,7 +600,7 @@
     "connect": "Connect",
     "kind": {
       "MicrosoftEntra": "Microsoft Entra ID",
-      "OpenIdConnect": "Other (OpenID Connect)"
+      "OpenIdConnect": "Another provider"
     },
     "form": {
       "name": "Name on the button",
@@ -609,9 +609,11 @@
       "clientId": "Application (client) ID",
       "secret": "Client secret",
       "secretKept": "Set on {date}. Leave it empty to keep it.",
-      "redirect": "Redirect address",
-      "redirectHintEntra": "Add it to the app registration in Entra ID.",
-      "redirectHint": "Add it to the application at your provider.",
+      "redirectEntra": "Add this address to Entra ID",
+      "redirect": "Add this address to your provider",
+      "fromEntra": "Copy from Entra ID",
+      "fromProvider": "Copy from your provider",
+      "button": "Continue with {provider}",
       "copy": "Copy",
       "copied": "Copied",
       "saveAndTest": "Save and test",

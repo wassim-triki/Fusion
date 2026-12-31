@@ -393,15 +393,6 @@
       "tryAgain": "Try again",
       "lookedAt": "Looked at {what}, as of {date}",
       "openInReports": "Open in Reports",
-      "hello": {
-        "yearsToday": "{name} has {years, plural, one {# year} other {# years}} today",
-        "yearsOn": "{name} has {years, plural, one {# year} other {# years}} on {day}",
-        "yearsOnShort": "and {name} {years} on {day}",
-        "joinsToday": "{name} joins today",
-        "joinsOn": "{name} joins on {day}",
-        "joinsOnShort": "and {name} joins on {day}",
-        "dismiss": "Hide for today"
-      },
       "suggest": {
         "anniversaries": "Whose work anniversaries are coming up?",
         "departments": "How many people are in each department?",

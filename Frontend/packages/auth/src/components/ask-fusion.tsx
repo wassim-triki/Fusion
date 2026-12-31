@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ApiError,
@@ -71,10 +70,8 @@ import {
   canAskFusion,
   firstNameOf,
   groupRows,
-  helloStorageKey,
   localToday,
   onOpenAskFusion,
-  pickHello,
   suggestionRights,
   type Suggestion,
 } from "./ask-fusion-model";
@@ -120,17 +117,9 @@ function useWords(namespace: "auth.assistant" | "auth.search"): Words {
   return useTranslations(namespace as never) as unknown as Words;
 }
 
-function browserStorage(): Storage | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /**
- * Ask Fusion (B-147): a round bubble in the corner that opens a floating window on every page (Ctrl/⌘ J), with a hello
- * above it when someone has a moment today. It answers from the company's own data within what the asker may see, shows
+ * Ask Fusion (B-147): a round bubble in the corner that opens a floating window on every page (Ctrl/⌘ J).
+ * It never speaks first: nothing pops up beside it (B-893). It answers from the company's own data within what the asker may see, shows
  * each lookup as it runs, then the answer as real rows, bars or a timeline. With answers off it still finds people and pages.
  */
 export function AskFusion() {
@@ -144,26 +133,11 @@ const noSubscription = () => () => {};
 
 function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: string }) {
   const t = useWords("auth.assistant");
-  const locale = useLocale();
   const [open, setOpen] = useState(false);
   // Show me (B-521): the window steps aside while its tour runs, the conversation kept; the bubble brings it back.
   const [aside, setAside] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
-  const [helloHidden, setHelloHidden] = useState(true);
   const onClient = useSyncExternalStore(noSubscription, () => true, () => false);
-  const today = localToday();
-  const around = useAroundTheCompany();
-  const status = useAssistantStart("", tenantId, userId, true);
-  const hello = useMemo(() => pickHello(around.data ?? [], today), [around.data, today]);
-
-  // Home already carries these moments on its own line, so the hello stays off it (B-532); setting the company up
-  // (the import, then inviting people) keeps its corner for its own actions (B-756).
-  const pathname = usePathname();
-  useEffect(() => {
-    const path = window.location.pathname;
-    const quiet = path === "/" || path.startsWith("/core/import") || path.startsWith("/core/people/invite");
-    setHelloHidden(quiet || browserStorage()?.getItem(helloStorageKey(tenantId, userId)) === today);
-  }, [tenantId, userId, today, pathname]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -185,65 +159,11 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
     };
   }, []);
 
-  const hideHello = () => {
-    setHelloHidden(true);
-    try {
-      browserStorage()?.setItem(helloStorageKey(tenantId, userId), today);
-    } catch {
-      // Storage blocked: the hello simply comes back on the next page.
-    }
-  };
-
-  const day = (date: string) => dateFormatter({ weekday: "long", timeZone: "UTC" }, locale).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
-  const momentLine = (moment: (typeof hello)[number], short: boolean) => {
-    const name = firstNameOf(moment.displayName);
-    const isToday = moment.date.slice(0, 10) === today;
-    if (moment.kind === "Joins") return isToday ? t("hello.joinsToday", { name }) : t(short ? "hello.joinsOnShort" : "hello.joinsOn", { name, day: day(moment.date) });
-    return isToday
-      ? t("hello.yearsToday", { name, years: moment.years ?? 1 })
-      : t(short ? "hello.yearsOnShort" : "hello.yearsOn", { name, years: moment.years ?? 1, day: day(moment.date) });
-  };
-  const showHello = !open && !helloHidden && hello.length > 0 && status.data?.answers === "on";
-  // Once a day: seen on one page, it doesn't follow HR onto the next.
-  useEffect(() => {
-    if (!showHello) return;
-    try {
-      browserStorage()?.setItem(helloStorageKey(tenantId, userId), today);
-    } catch {
-      // Storage blocked: the hello comes back on the next page.
-    }
-  }, [showHello, tenantId, userId, today]);
-
-  // The top bar's blurred header is a containing block for `fixed` children, so the bubble, its hello and the window
+  // The top bar's blurred header is a containing block for `fixed` children, so the bubble and the window
   // are drawn on the body to sit in the screen's corner (B-507). Nothing to draw on the server.
   if (!onClient) return null;
   return createPortal(
     <>
-      {showHello ? (
-        <div
-          className="fixed bottom-[5.75rem] end-6 max-sm:end-4 z-40 flex w-[18.25rem] items-center gap-2.5 rounded-surface rounded-ee-detail border border-border bg-popover py-2.5 pe-2 ps-2.5 text-popover-foreground shadow-overlay animate-in fade-in-0 zoom-in-90 slide-in-from-bottom-2 duration-300 ease-emphasized [animation-delay:350ms] [animation-fill-mode:both]"
-        >
-          <button
-            type="button"
-            className="flex min-w-0 flex-1 items-center gap-2.5 text-start"
-            onClick={() => {
-              hideHello();
-              setOpen(true);
-              setPending(t("suggest.anniversaries"));
-            }}
-          >
-            <Faces faces={hello.map((m) => ({ name: m.displayName, photoUrl: m.photoUrl }))} />
-            <span className="min-w-0 flex-1 text-[0.84375rem] leading-snug">
-              {momentLine(hello[0]!, false)}
-              {hello[1] ? <small className="block text-xs text-muted-foreground">{momentLine(hello[1], true)}</small> : null}
-            </span>
-          </button>
-          <Button variant="ghost" size="icon-sm" aria-label={t("hello.dismiss")} onClick={hideHello}>
-            <X aria-hidden className="size-4" />
-          </Button>
-        </div>
-      ) : null}
-
       {open ? (
         <AskFusionWindow
           tenantId={tenantId}

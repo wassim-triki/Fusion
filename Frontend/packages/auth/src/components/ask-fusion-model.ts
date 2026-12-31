@@ -161,16 +161,6 @@ export function groupRows(rows: AssistantPersonRow[], today: string): { group: W
     .filter((entry) => entry.rows.length > 0);
 }
 
-/** The hello above the bubble: only today's anniversaries and joiners; a later day is noise in the corner. */
-export function pickHello(around: CompanyMomentDto[], today: string): CompanyMomentDto[] {
-  return around
-    .filter((moment) => moment.date.slice(0, 10) === today && (moment.kind === "Anniversary" || moment.kind === "Joins"))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 2);
-}
-
-export const helloStorageKey = (tenantId: string, userId: string) => `fusion:ask-fusion:hello:${tenantId}:${userId}`;
-
 /** Local calendar date, YYYY-MM-DD. */
 export function localToday(now: Date = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;

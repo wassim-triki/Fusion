@@ -393,15 +393,6 @@
       "tryAgain": "Réessayer",
       "lookedAt": "Consulté : {what}, au {date}",
       "openInReports": "Ouvrir dans Rapports",
-      "hello": {
-        "yearsToday": "{name} fête {years, plural, one {# an} other {# ans}} aujourd’hui",
-        "yearsOn": "{name} fête {years, plural, one {# an} other {# ans}} {day}",
-        "yearsOnShort": "et {name} {years} {day}",
-        "joinsToday": "{name} arrive aujourd’hui",
-        "joinsOn": "{name} arrive {day}",
-        "joinsOnShort": "et {name} arrive {day}",
-        "dismiss": "Masquer pour aujourd’hui"
-      },
       "suggest": {
         "anniversaries": "Quels anniversaires d’ancienneté approchent ?",
         "departments": "Combien de personnes dans chaque département ?",

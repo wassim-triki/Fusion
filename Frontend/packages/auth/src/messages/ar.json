@@ -393,15 +393,6 @@
       "tryAgain": "أعد المحاولة",
       "lookedAt": "اطّلع على {what}، حتى {date}",
       "openInReports": "فتح في التقارير",
-      "hello": {
-        "yearsToday": "{name} يُكمل {years, plural, one {سنة واحدة} two {سنتين} few {# سنوات} many {# سنة} other {# سنة}} اليوم",
-        "yearsOn": "{name} يُكمل {years, plural, one {سنة واحدة} two {سنتين} few {# سنوات} many {# سنة} other {# سنة}} يوم {day}",
-        "yearsOnShort": "و{name} {years} يوم {day}",
-        "joinsToday": "{name} ينضم اليوم",
-        "joinsOn": "{name} ينضم يوم {day}",
-        "joinsOnShort": "و{name} ينضم يوم {day}",
-        "dismiss": "إخفاء لليوم"
-      },
       "suggest": {
         "anniversaries": "من لديه ذكرى انضمام قريبة؟",
         "departments": "كم عدد الأشخاص في كل قسم؟",

@@ -62,10 +62,10 @@ const aicha: PersonPerformanceSummaryDto = {
 };
 
 describe("PersonPerformanceTab", () => {
-  it("books the first 1:1 at the time picked from those both are free", async () => {
+  it("books the first one-on-one at the time picked from those both are free", async () => {
     const onBook = vi.fn().mockResolvedValue(undefined);
     render(<PersonPerformanceTab state={{ status: "ready", summary: aicha }} renderLink={renderLink} onBook={onBook} />);
-    expect(screen.getByText("No 1:1s with Aicha yet")).toBeInTheDocument();
+    expect(screen.getByText("No one-on-ones with Aicha yet")).toBeInTheDocument();
     const times = within(screen.getByRole("group", { name: "Times you're both free" })).getAllByRole("button");
     expect(times).toHaveLength(3);
     await userEvent.click(times[2]!);

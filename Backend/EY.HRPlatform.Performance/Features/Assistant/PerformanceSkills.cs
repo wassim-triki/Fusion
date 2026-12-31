@@ -107,7 +107,7 @@ public sealed class OneOnOnesSkill(FusionGateway gateway) : AssistantSkill
 {
     public override string Name => "one_on_ones";
     public override string Kind => "oneOnOnes";
-    public override string Description => "The asker's 1:1s: with whom, and when the next meeting is.";
+    public override string Description => "The asker's one-on-ones: with whom, and when the next meeting is.";
 
     public override async Task<SkillResultDto> RunAsync(JsonObject arguments, CancellationToken ct)
     {

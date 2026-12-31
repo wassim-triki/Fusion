@@ -79,7 +79,7 @@ public sealed class AnswerOffTrackHandler(PerformanceDbContext db, IPerformanceA
             var meeting = next is Guid id ? await db.OneOnOneMeetings.Include(m => m.Agenda).FirstAsync(m => m.Id == id, token) : null;
             if (meeting is null)
                 return Fail(PerformanceErrors.InvalidState(PerformanceErrors.Codes.OneOnOneWrongState,
-                    $"You don't have 1:1s with {plan.EmployeeDisplayName} yet."));
+                    $"You don't have one-on-ones with {plan.EmployeeDisplayName} yet."));
             try
             {
                 foreach (var goal in flagged.Where(g => !meeting.Agenda.Any(i => i.SourceKind == AgendaSourceKind.Objective && i.SourceId == g.Id)))

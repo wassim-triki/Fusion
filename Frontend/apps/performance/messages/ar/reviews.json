@@ -652,7 +652,7 @@
       "peer": "رأي من {who}، {day}",
       "yourUpdate": "تحديثك، {day}",
       "theirUpdate": "تحديث {who}، {day}",
-      "oneOnOne": "ملاحظات 1:1، {day}",
+      "oneOnOne": "لقاؤك الفردي مع {who}، {day}",
       "note": "ملاحظتك الخاصة، {day}",
       "file": "ملف، {day}"
     }

@@ -166,7 +166,7 @@ export const TOUR_DIRECTORY: readonly TourEntry[] = [
     icon: OneOnOnes,
     steps: 4,
     gate: "page",
-    about: "1:1s: the next 1:1, the team's, booking one and the calendar.",
+    about: "One-on-ones: the next one-on-one, the team's, booking one and the calendar.",
   },
   {
     id: "performance.feedback",

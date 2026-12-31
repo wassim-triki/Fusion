@@ -74,7 +74,7 @@ public sealed class GetUpcomingHandler(PerformanceDbContext db)
                               })
             .ToListAsync(token);
         items.AddRange(meetings.Select(m => new FusionUpcomingDto(
-            Id("one-on-one", m.Id), Module, "one-on-one", $"1:1 with {m.Other}",
+            Id("one-on-one", m.Id), Module, "one-on-one", $"One-on-one with {m.Other}",
             m.Agenda == 0 ? null : $"{m.Agenda} on the agenda",
             DateOnly.FromDateTime(m.ScheduledAt), DateTime.SpecifyKind(m.ScheduledAt, DateTimeKind.Utc),
             PerformanceNotificationTemplates.OneOnOnePath(m.SeriesId), Subject: new FusionWorkSubjectDto(m.Other, m.OtherId))));
@@ -97,7 +97,7 @@ public sealed class GetUpcomingHandler(PerformanceDbContext db)
             // The mid-year check-in (B-680): a moment for everyone in the year; managers act on it from Needs you.
             if ((participates || actor.ReviewsReports) && cycle.MidYearCheckInOn is { } checkIn && InRange(checkIn, today, horizon))
                 items.Add(new(Id("mid-year-check-in", cycle.Id), Module, "mid-year-check-in", "Mid-year check-in",
-                    "How the year is going, in your next 1:1", checkIn, null, PerformanceNotificationTemplates.OneOnOnesPath, ["mid-year-check-in"]));
+                    "How the year is going, in your next one-on-one", checkIn, null, PerformanceNotificationTemplates.OneOnOnesPath, ["mid-year-check-in"]));
             if ((participates || actor.Administers) && InRange(cycle.EndDate, today, horizon))
             {
                 var context = participates

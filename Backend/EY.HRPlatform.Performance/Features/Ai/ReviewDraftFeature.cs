@@ -154,9 +154,12 @@ internal static class ReviewDraftSources
                     .Select(item => item.SourceKind == AgendaSourceKind.Starter ? item.Note : $"{item.Text}: {item.Note}")),
             }).ToList();
         sources.AddRange(meetings.Where(item => !string.IsNullOrWhiteSpace(item.SharedNotes))
-            .Select(item => new Item("one-on-one", $"one-on-one:{item.Id:N}", $"1:1 · {item.ScheduledAt:d MMM}",
+            .Select(item => new Item("one-on-one", $"one-on-one:{item.Id:N}", $"One-on-one · {item.ScheduledAt:d MMM}",
                 PerformanceNotificationTemplates.OneOnOnePath(item.SeriesId), true,
-                $"Shared 1:1 notes, {item.ScheduledAt:d MMM yyyy}: {item.SharedNotes}", item.ScheduledAt, null, null, item.SharedNotes)));
+                $"Shared one-on-one notes, {item.ScheduledAt:d MMM yyyy}: {item.SharedNotes}", item.ScheduledAt,
+                // Whose one-on-one it was: the other person, for whoever is writing.
+                lens == DraftLens.Self ? review.ReviewerDisplayName : review.SubjectDisplayName, null, item.SharedNotes,
+                lens == DraftLens.Self ? manager : subject)));
 
         if (lens == DraftLens.Manager)
         {
@@ -168,7 +171,7 @@ internal static class ReviewDraftSources
                 var meeting = meetings.Single(entry => entry.Id == item.MeetingId);
                 return new Item("private-note", $"private-note:{item.Id:N}", $"Your note · {meeting.ScheduledAt:d MMM}",
                     PerformanceNotificationTemplates.OneOnOnePath(meeting.SeriesId),
-                    false, $"The manager's private 1:1 note, {meeting.ScheduledAt:d MMM yyyy}: {item.Text}", meeting.ScheduledAt, null, null, item.Text);
+                    false, $"The manager's private one-on-one note, {meeting.ScheduledAt:d MMM yyyy}: {item.Text}", meeting.ScheduledAt, null, null, item.Text);
             }));
             var requests = await db.PeerRequests.AsNoTracking().Include(item => item.Answers)
                 .Where(item => item.ReviewId == review.Id && item.State == PeerRequestState.Answered).ToListAsync(token);

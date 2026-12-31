@@ -142,7 +142,7 @@
       "AtLeastOneConnected": "At least one",
       "Optional": "None required"
     },
-    "oneOnOnes": "How often 1:1s happen",
+    "oneOnOnes": "How often one-on-ones happen",
     "cadence": {
       "Weekly": "Weekly",
       "EveryTwoWeeks": "Every two weeks",

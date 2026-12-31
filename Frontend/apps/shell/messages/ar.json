@@ -507,6 +507,7 @@
         "add": "أضف صورة",
         "write": "اكتب",
         "book": "احجز",
+        "oneOnOneShort": "لقاء فردي",
         "oneOnOneOn": "1:1 مع {name} يوم {when}",
         "aboutSample": "«مرحبًا، أنا {name}. أحب…»",
         "done": "تم"

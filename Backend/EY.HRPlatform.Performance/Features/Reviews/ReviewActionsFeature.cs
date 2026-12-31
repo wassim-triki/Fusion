@@ -119,7 +119,7 @@ public sealed class TalkItOverHandler(PerformanceDbContext db, IPerformanceAudit
         var meeting = next is Guid id ? await db.OneOnOneMeetings.Include(m => m.Agenda).FirstAsync(m => m.Id == id, token) : null;
         if (meeting is null)
             return Result.Failure<ReviewTalkDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.OneOnOneWrongState,
-                $"No 1:1 with {review.ReviewerDisplayName} is planned yet."));
+                $"No one-on-one with {review.ReviewerDisplayName} is planned yet."));
         if (meeting.Agenda.Any(i => i.SourceKind == AgendaSourceKind.Review && i.SourceId == review.Id))
             return Result.Success(new ReviewTalkDto(meeting.Id, meeting.ScheduledAt));
         var round = await db.ReviewRounds.AsNoTracking().Where(r => r.Id == review.ReviewRoundId).Select(r => r.Name).SingleAsync(token);

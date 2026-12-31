@@ -427,7 +427,7 @@ export function FirstWeek({
             <Face name={manager.displayName} photoUrl={manager.photoUrl} size="xl" />
           </span>
           <span className="z-10 -mx-3 grid h-8 place-items-center rounded-full bg-foreground px-3 text-sm font-bold text-background">
-            1:1
+            {t("oneOnOneShort")}
           </span>
           <span className="rounded-full ring-4 ring-inlay">
             <Face name={me.displayName} photoUrl={me.photoUrl} size="xl" />

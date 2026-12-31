@@ -70,6 +70,12 @@ public sealed class ReviewsFromTheYearTests
                 [(world.Aicha.EmployeeId, world.Aicha.DisplayName)], at));
             db.Add(Feedback.Give(Guid.NewGuid(), tenant, world.Fares.EmployeeId, world.Fares.DisplayName, world.Aicha.EmployeeId, world.Aicha.DisplayName,
                 FeedbackVisibility.ManagerOnly, world.Mariam.EmployeeId, world.Mariam.DisplayName, FeedbackSubject.None, "MANAGERONLY estimates slipped", at));
+            var (series, meeting) = OneOnOneSeries.Start(tenant, world.Mariam.EmployeeId, world.Aicha.EmployeeId, OneOnOneCadence.Weekly,
+                world.Mariam.EmployeeId, at, at.AddHours(-1), world.Mariam.DisplayName, world.Aicha.DisplayName);
+            var topic = meeting.AddAgendaItem(Guid.NewGuid(), "Next step", world.Aicha.EmployeeId, null, out var added);
+            meeting.SetItemNote(topic.Id, "Wants to lead a drill", 0, false, at);
+            db.Add(series);
+            db.Add(meeting);
             await db.SaveChangesAsync();
         }
         var round = await world.CreateRoundAsync(peers: false);
@@ -82,10 +88,12 @@ public sealed class ReviewsFromTheYearTests
         Assert.StartsWith("praise:", praise.GetProperty("key").GetString());
         Assert.Equal("Leila Ben Salah", praise.GetProperty("who").GetString());
         Assert.DoesNotContain(own, i => i.GetProperty("kind").GetString() == "feedback");
+        Assert.Equal(world.Mariam.DisplayName, Assert.Single(own, i => i.GetProperty("kind").GetString() == "one-on-one").GetProperty("who").GetString());
 
         var managers = (await Data(await world.As(world.Mariam).GetAsync(path))).EnumerateArray().ToList();
         var feedback = Assert.Single(managers, i => i.GetProperty("kind").GetString() == "feedback");
         Assert.True(feedback.GetProperty("private").GetBoolean());
+        Assert.Equal(world.Aicha.DisplayName, Assert.Single(managers, i => i.GetProperty("kind").GetString() == "one-on-one").GetProperty("who").GetString());
         Assert.Equal(Enumerable.Range(1, managers.Count), managers.Select(i => i.GetProperty("number").GetInt32()));
 
         foreach (var outsider in new[] { world.As(world.Fares), world.Admin, Foreign(world, world.Mariam) })

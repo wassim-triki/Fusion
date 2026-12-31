@@ -26,7 +26,7 @@ public static class OneOnOneCalendar
     public static CalendarEvent EventFor(OneOnOneMeeting meeting, string withName, string address)
     {
         var changed = (meeting.UpdatedAt ?? meeting.CreatedAt) - meeting.CreatedAt;
-        return new CalendarEvent(meeting.Id, meeting.ScheduledAt, meeting.EndsAt, $"1:1 with {withName}",
+        return new CalendarEvent(meeting.Id, meeting.ScheduledAt, meeting.EndsAt, $"One-on-one with {withName}",
             $"{address.TrimEnd('/')}{PerformanceNotificationTemplates.OneOnOnePath(meeting.SeriesId)}",
             (int)Math.Clamp(changed.TotalSeconds, 0, int.MaxValue), meeting.State == OneOnOneMeetingState.NotHeld);
     }
@@ -176,7 +176,7 @@ public sealed class ReadCalendarFeedHandler(PerformanceDbContext db, TenantConte
             return people.FirstOrDefault(p => p.EmployeeId == other)?.DisplayName
                 ?? (other == s.ManagerEmployeeId ? s.ManagerName : s.ReportName);
         }
-        return ICalendar.Feed("Fusion 1:1s",
+        return ICalendar.Feed("Fusion one-on-ones",
             meetings.Select(m => OneOnOneCalendar.EventFor(m, NameFor(bySeries[m.SeriesId]), address)));
     }
 }

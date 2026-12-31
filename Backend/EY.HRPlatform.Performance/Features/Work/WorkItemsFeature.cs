@@ -102,11 +102,11 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         ["plan-revise"] = "Revise your plan",
         ["plan-decision"] = "Read it",
         ["goals-off-track"] = "Open the plan",
-        ["one-on-one-book"] = "Open 1:1s",
-        ["mid-year-check-in"] = "Open the 1:1",
+        ["one-on-one-book"] = "Open one-on-ones",
+        ["mid-year-check-in"] = "Open the one-on-one",
         ["update-request"] = "Update progress",
         ["feedback-request"] = "Answer",
-        ["one-on-one-action"] = "Open the 1:1",
+        ["one-on-one-action"] = "Open the one-on-one",
         ["self-assessment"] = "Start",
         ["manager-assessment"] = "Write the review",
         ["peer-input"] = "Give input",
@@ -284,7 +284,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
             var actions = new List<FusionWorkActionDto>();
             if (talking.TryGetValue(first.EmployeeId, out var seriesId))
                 actions.Add(new("Talk it over", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/talk-it-over",
-                    Done: new($"On the agenda for your next 1:1 with {name}", "Open the 1:1", $"{Sections.OneOnOnes}/{seriesId}")));
+                    Done: new($"On the agenda for your next one-on-one with {name}", "Open the one-on-one", $"{Sections.OneOnOnes}/{seriesId}")));
             actions.Add(new("Ask for an update", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/ask-for-update", Primary: true,
                 Done: new($"{name} is asked for an update", $"{name} is told; the update shows on Goals")));
             items.Add(new FusionWorkItemDto(Id("goals-off-track", first.PlanId), Module, "goals-off-track", title,
@@ -331,13 +331,13 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
             var name = FirstName(one.ReportName);
             var next = meetings[one.Id].Where(m => m.State == Domain.Conversations.OneOnOneMeetingState.Upcoming).MinBy(m => m.ScheduledAt);
             items.Add(new FusionWorkItemDto(Id("mid-year-check-in", one.Id), Module, "mid-year-check-in", $"Mid-year check-in with {name}",
-                next is null ? "No 1:1 coming up" : $"Next 1:1 {Day(next.ScheduledAt)}", due, PerformanceNotificationTemplates.OneOnOnePath(one.Id),
+                next is null ? "No one-on-one coming up" : $"Next one-on-one {Day(next.ScheduledAt)}", due, PerformanceNotificationTemplates.OneOnOnePath(one.Id),
                 new FusionWorkSubjectDto(one.ReportName, one.ReportEmployeeId), Sections.OneOnOnes)
             {
                 Actions = next is null ? null :
                 [
                     new("Put it on the agenda", $"/one-on-ones/with/{one.ReportEmployeeId}/mid-year-check-in", Primary: true,
-                        Done: new($"On the agenda for your 1:1 with {name} on {Day(next.ScheduledAt)}")),
+                        Done: new($"On the agenda for your one-on-one with {name} on {Day(next.ScheduledAt)}")),
                 ],
             });
         }
@@ -392,12 +392,12 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         {
             var slots = workingDays is null ? [] : await OneOnOneFreeTimes.ForAsync(db, zone, workingDays, me, report, now, token);
             items.Add(new FusionWorkItemDto(Id("one-on-one-book", report.EmployeeId), Module, "one-on-one-book",
-                $"No 1:1s with {FirstName(report.DisplayName)} yet", slots.Count > 0 ? "Times you're both free" : null, null,
+                $"No one-on-ones with {FirstName(report.DisplayName)} yet", slots.Count > 0 ? "Times you're both free" : null, null,
                 PerformanceNotificationTemplates.OneOnOnesPath, new FusionWorkSubjectDto(report.DisplayName, report.EmployeeId), Sections.OneOnOnes)
             {
                 Booking = slots.Count > 0
                     ? new FusionWorkBookingDto(slots, $"/one-on-ones/with/{report.EmployeeId}/book",
-                        new($"Your 1:1 with {FirstName(report.DisplayName)} is booked", "It's in both calendars"))
+                        new($"Your one-on-one with {FirstName(report.DisplayName)} is booked", "It's in both calendars"))
                     : null,
             });
         }
@@ -447,7 +447,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
                          select new { ActionId = action.Id, action.Text, action.DueDate, SeriesId = series.Id, series.ManagerEmployeeId, series.ManagerName, series.ReportName })
             .ToListAsync(token);
         items.AddRange(due.Select(a => new FusionWorkItemDto(Id("one-on-one-action", a.ActionId), Module, "one-on-one-action", a.Text,
-            $"1:1 with {(a.ManagerEmployeeId == employeeId ? a.ReportName : a.ManagerName)}", a.DueDate,
+            $"One-on-one with {(a.ManagerEmployeeId == employeeId ? a.ReportName : a.ManagerName)}", a.DueDate,
             PerformanceNotificationTemplates.OneOnOnePath(a.SeriesId), Section: Sections.OneOnOnes)
         {
             // Ticked done in place on Home (D-177): a PUT of { done: true } to this path.

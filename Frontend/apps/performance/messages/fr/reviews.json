@@ -652,7 +652,7 @@
       "peer": "Avis de {who}, {day}",
       "yourUpdate": "Votre mise à jour, {day}",
       "theirUpdate": "Mise à jour de {who}, {day}",
-      "oneOnOne": "Notes du 1:1, {day}",
+      "oneOnOne": "Votre entretien individuel avec {who}, {day}",
       "note": "Votre note privée, {day}",
       "file": "Un fichier, {day}"
     }

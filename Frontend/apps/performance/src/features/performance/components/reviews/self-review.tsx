@@ -446,7 +446,7 @@ function YearPick({ item, selfId, selfName, theirs, on, onToggle }: { item: Revi
     : item.kind === "praise" ? t("praise", { who, day })
       : item.kind === "peer" ? t("peer", { who, day })
         : item.kind === "objective" ? (theirs ? t("theirUpdate", { who: firstName(selfName), day }) : t("yourUpdate", { day }))
-          : item.kind === "one-on-one" ? t("oneOnOne", { day })
+          : item.kind === "one-on-one" ? t("oneOnOne", { who: firstName(who), day })
             : item.kind === "private-note" ? t("note", { day }) : t("file", { day });
   const said = item.body?.trim();
   const Icon = KIND_ICON[YEAR_KIND[item.kind] ?? "goal"];

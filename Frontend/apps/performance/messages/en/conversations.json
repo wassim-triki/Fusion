@@ -65,9 +65,9 @@
     "fixedOnceSent": "Fixed once sent"
   },
   "AddToNextOneOnOne": {
-    "onTheNext11": "On the next 1:1",
-    "addToNext11": "Add to next 1:1",
-    "addedToYourNext1": "Added to your next 1:1 with {displayName}."
+    "onTheNext11": "On the next one-on-one",
+    "addToNext11": "Add to next one-on-one",
+    "addedToYourNext1": "Added to your next one-on-one with {displayName}."
   },
   "PraiseDrawer": {
     "thisPraiseWasRemoved": "This praise was removed.",

@@ -59,7 +59,7 @@ public sealed class SuggestPlanStartersHandler(
     : ICommandHandler<SuggestPlanStartersCommand, Result<IReadOnlyList<PlanStarterDto>>>
 {
     internal const string Instructions =
-        "You help a person start their performance plan for the year. From their job title, their unit, the goals they may support and the talking points of their 1:1s with their manager, "
+        "You help a person start their performance plan for the year. From their job title, their unit, the goals they may support and the talking points of their one-on-ones with their manager, "
         + "propose nine distinct goals this person could own, three of each kind (the writer shows them by kind): three under their unit's goal (a key whose scope is not Company), three under company goals (keys whose scope is Company), and three more with parentKey null that are theirs alone, such as a skill to master or a quality of their own work. When no unit goal is given, give six under company goals. Each idea is this person's part, never the goal above with \"my\" added. Each is one outcome in at most 100 characters, specific to the job, "
         + "written in the language of the goals given, with no person names and no invented figures in titles. "
         + "Each is this person's own part of a goal above: smaller, closer to their job, something they deliver themselves. When onlyMissing is given, it replaces the counts above: propose exactly what it asks. Never restate or reword a goal from allowedParents, and never repeat one already in alreadyInPlan. "

@@ -42,7 +42,7 @@ const off: FusionWorkItem = {
 };
 const owed: FusionWorkItem = {
   id: "performance:one-on-one-action:a1", module: "performance", kind: "one-on-one-action", title: "Send Omar the BIM training dates",
-  context: "1:1 with Omar", href: "/performance/one-on-ones/s1",
+  context: "One-on-one with Omar", href: "/performance/one-on-ones/s1",
   actions: [{ label: "Mark done", path: "/one-on-ones/s1/actions/a1/done", primary: true }],
 };
 
@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 describe("A manager's Needs you lines (D-177)", () => {
-  it("opens a goal off track on Open and ticks an owed action done in its 1:1", async () => {
+  it("opens a goal off track on Open and ticks an owed action done in its one-on-one", async () => {
     render(
       <IntlTestProvider locale="en" messages={shellMessages.en}>
         <ManagerLines items={[owed, off]} />
@@ -70,7 +70,7 @@ describe("A manager's Needs you lines (D-177)", () => {
     expect(screen.getAllByText("18%").length).toBeGreaterThan(0);
     expect(screen.getByText("Three models went out unreviewed.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open the goal/ }).getAttribute("href")).toBe("/performance/goals?objective=o1");
-    expect(screen.getByRole("button", { name: /Put it on the next 1:1/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Put it on the next one-on-one/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Mark done/ }));
     await act(async () => {

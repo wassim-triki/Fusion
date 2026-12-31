@@ -32,9 +32,9 @@
   },
   "NextStep": {
     "quietAsk": "{count, plural, one {person hasn't updated a goal in 30 days} other {people haven't updated a goal in 30 days}}",
-    "oneOnOneAsk": "{count, plural, one {manager without a 1:1 in six weeks} other {managers without a 1:1 in six weeks}}",
+    "oneOnOneAsk": "{count, plural, one {manager without a one-on-one in six weeks} other {managers without a one-on-one in six weeks}}",
     "latePlansAsk": "{count, plural, one {plan not approved} other {plans not approved}}",
-    "noOneOnOne": "{count, plural, one {<em># manager</em> hasn't} other {<em># managers</em> haven't}} held a 1:1 with someone in six weeks",
+    "noOneOnOne": "{count, plural, one {<em># manager</em> hasn't} other {<em># managers</em> haven't}} held a one-on-one with someone in six weeks",
     "plansNotApproved": "{count, plural, one {<em># plan</em> is} other {<em># plans</em> are}} still not approved",
     "goalsBar": {
       "onTrackOf": "{count} of {total, plural, one {# goal is} other {# goals are}} on track",
@@ -91,7 +91,7 @@
     },
     "nudgedToday": "Nudged today",
     "reminder": {
-      "oneOnOne": "One reminder each, opening their 1:1s",
+      "oneOnOne": "One reminder each, opening their one-on-ones",
       "plan": "One reminder each, opening their plan",
       "goal": "One reminder each, opening the goal they last touched",
       "reviews": "One reminder each, opening the reviews they owe",
@@ -302,7 +302,7 @@
       "person": "{name}, getting a result",
       "personBody": "Reads it on Home and by email, and can Acknowledge it",
       "manager": "{name}, a manager",
-      "managerBody": "{count, plural, one {Sees the result of their report and can talk it over in a 1:1} other {Sees the result of each of their {count} reports and can talk it over in a 1:1}}",
+      "managerBody": "{count, plural, one {Sees the result of their report and can talk it over in a one-on-one} other {Sees the result of each of their {count} reports and can talk it over in a one-on-one}}",
       "you": "You",
       "youBody": "Insights shows how the year ended"
     },

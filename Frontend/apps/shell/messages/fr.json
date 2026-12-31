@@ -507,6 +507,7 @@
         "add": "Ajouter une photo",
         "write": "Écrire",
         "book": "Planifier",
+        "oneOnOneShort": "1:1",
         "oneOnOneOn": "1:1 avec {name} le {when}",
         "aboutSample": "« Bonjour, je suis {name}. J'aime… »",
         "done": "Fait"

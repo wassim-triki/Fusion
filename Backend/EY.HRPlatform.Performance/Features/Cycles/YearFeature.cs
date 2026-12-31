@@ -557,7 +557,7 @@ public sealed class NudgeManagersHandler(PerformanceDbContext db, IPerformanceAu
     public async Task<Result<NudgeResultDto>> Handle(NudgeManagersCommand command, CancellationToken token)
     {
         if (!command.Actor.IsAdministrator)
-            return Result.Failure<NudgeResultDto>(PerformanceErrors.Forbidden(PerformanceErrors.Codes.CycleInvalid, "Only an administrator nudges managers about their 1:1s."));
+            return Result.Failure<NudgeResultDto>(PerformanceErrors.Forbidden(PerformanceErrors.Codes.CycleInvalid, "Only an administrator nudges managers about their one-on-ones."));
         var cycle = await db.Cycles.AsNoTracking().FirstOrDefaultAsync(c => c.Id == command.CycleId, token);
         if (cycle is null) return Result.Failure<NudgeResultDto>(PerformanceErrors.NotFound("Cycle", command.CycleId));
         if (!cycle.IsActive)

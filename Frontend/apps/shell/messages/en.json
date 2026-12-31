@@ -245,7 +245,7 @@
       "atRisk": "{count, plural, one {Goal at risk} other {# at risk}}",
       "work": {
         "plan": "Plan to approve",
-        "book": "No 1:1 yet",
+        "book": "No one-on-one yet",
         "change": "Change to approve",
         "checkIn": "Mid-year check-in",
         "asked": "Asked you"
@@ -262,10 +262,10 @@
       "title": "Your first week",
       "loading": "Loading your first week",
       "failed": "Your first week didn't load",
-      "firstOneOnOne": "Your first 1:1",
-      "firstOneOnOneWith": "Your first 1:1 with {name}",
+      "firstOneOnOne": "Your first one-on-one",
+      "firstOneOnOneWith": "Your first one-on-one with {name}",
       "booked": "Booked for {when}",
-      "book": "Book a 1:1",
+      "book": "Book a one-on-one",
       "open": "Open",
       "plan": "Your plan for the year",
       "planToWrite": "Your goals for {year}, to write",
@@ -288,7 +288,7 @@
       "onProfile": "On your profile",
       "seenNow": "Your team sees it now",
       "addPhoto": "Add a photo",
-      "inOneOnOnes": "In 1:1s",
+      "inOneOnOnes": "In one-on-ones",
       "readPlan": "Read your {year} plan",
       "approvedBy": "Approved by {name}, {day}",
       "writePlan": "Write your plan",
@@ -319,13 +319,13 @@
     },
     "quick": {
       "praise": "Give praise",
-      "book": "Book a 1:1",
+      "book": "Book a one-on-one",
       "goal": "Update a goal",
       "addPerson": "Add a person",
       "ask": "Ask for feedback",
       "photo": "Add your photo",
       "about": "Write about you",
-      "bookWith": "Book a 1:1 with {name}"
+      "bookWith": "Book a one-on-one with {name}"
     },
     "lead": {
       "plan": "Read {name}'s plan",
@@ -359,11 +359,11 @@
       "seePlan": "See {name}'s plan",
       "sendBack": "Send back",
       "more": "{count, plural, one {# more} other {# more}}",
-      "putOnNext": "Put it on the next 1:1",
+      "putOnNext": "Put it on the next one-on-one",
       "openGoal": "Open the goal",
       "markDone": "Mark done",
       "answer": "Answer",
-      "book": "Book a 1:1",
+      "book": "Book a one-on-one",
       "pace": "The pace today is {percent}",
       "updated": "Updated {day}",
       "noUpdate": "No update yet",
@@ -392,7 +392,7 @@
       "loading": "Loading your week",
       "nothing": "Nothing on this week",
       "failed": "{module}'s dates couldn't be loaded",
-      "book": "Book a 1:1",
+      "book": "Book a one-on-one",
       "agenda": "See the agenda"
     },
     "company": {
@@ -479,7 +479,7 @@
       "onFusion": "on Fusion",
       "hello": "Welcome to {company}, {name}",
       "notNow": "Not now",
-      "defaultMessage": "Your goals, 1:1s and feedback live here. Start with your photo and a few words about you, so your team knows who they work with.",
+      "defaultMessage": "Your goals, one-on-ones and feedback live here. Start with your photo and a few words about you, so your team knows who they work with.",
       "forEveryone": "For everyone at {company}",
       "years": "{count, plural, one {# year here} other {# years here}}",
       "months": "{count, plural, one {# month here} other {# months here}}",
@@ -494,7 +494,7 @@
         "more": "and {count} more",
         "years": "{count, plural, one {# year here} other {# years here}}",
         "joined": "Joined in {month}",
-        "bookOneOnOne": "Book a first 1:1 with {name}"
+        "bookOneOnOne": "Book a first one-on-one with {name}"
       },
       "week": {
         "title": "Your first week",
@@ -507,7 +507,8 @@
         "add": "Add photo",
         "write": "Write",
         "book": "Book",
-        "oneOnOneOn": "1:1 with {name} on {when}",
+        "oneOnOneShort": "One-on-one",
+        "oneOnOneOn": "One-on-one with {name} on {when}",
         "aboutSample": "“Hi, I'm {name}. I love…”",
         "done": "Done"
       },
@@ -542,7 +543,7 @@
       "loading": "Loading your people"
     },
     "firstOneOnOnes": {
-      "title": "{count, plural, other {No 1:1s yet with # of your team}}",
+      "title": "{count, plural, other {No one-on-ones yet with # of your team}}",
       "names": "{names}{count, plural, =0 {} other { and # more}}",
       "book": "Book them"
     },

@@ -96,7 +96,7 @@
     "planProgressObjective": "plan progress across {objectives} goal",
     "planProgressObjectives": "plan progress across {objectives} goals",
     "feedbackReceived": "feedback received",
-    "n11sHeld": "1:1s held",
+    "n11sHeld": "One-on-ones held",
     "yourYearAlreadyInThe": "Your year, already in the review"
   },
   "NotIncluded": {
@@ -384,7 +384,7 @@
       "evidence": "Evidence on a goal, {day}",
       "praise": "Praise from {who}, {day}",
       "feedback": "Feedback from {who}, {day}",
-      "oneOnOne": "1:1, {day}",
+      "oneOnOne": "One-on-one, {day}",
       "peer": "{who}, peer"
     },
     "private": "Only you see this"
@@ -428,7 +428,7 @@
       "evidence": "Evidence, {day}",
       "praise": "Praise, {who}, {day}",
       "feedback": "Feedback, {who}, {day}",
-      "oneOnOne": "1:1, {day}",
+      "oneOnOne": "One-on-one, {day}",
       "note": "Your note, {day}",
       "peer": "Peer, {who}"
     },
@@ -520,7 +520,7 @@
     "fromYourPeers": "From your peers",
     "onAgenda": "Your review is on the agenda",
     "talkItOver": "Talk about this review",
-    "couldntTalk": "No 1:1 with {name} is planned yet.",
+    "couldntTalk": "No one-on-one with {name} is planned yet.",
     "seesWhenRead": "{name} sees when you've read it",
     "couldntAcknowledge": "It couldn't be acknowledged.",
     "acknowledge": "Acknowledge",
@@ -557,11 +557,11 @@
     "youAskedFor": "You asked for it",
     "makeGoal": "Make it a goal",
     "goalAdded": "Added to your growth goals",
-    "agendaAdded": "It's on the agenda of your next 1:1 with {name}",
+    "agendaAdded": "It's on the agenda of your next one-on-one with {name}",
     "readSent": "{name} knows you've read it",
     "inGrowthGoals": "In your growth goals",
     "couldntAddGoal": "The goal couldn't be added.",
-    "nextOneOnOne": "Your next 1:1 with {name}"
+    "nextOneOnOne": "Your next one-on-one with {name}"
   },
   "Handover": {
     "openingOnHome": "Opening on Home"
@@ -652,7 +652,7 @@
       "peer": "Peer input from {who}, {day}",
       "yourUpdate": "Your update, {day}",
       "theirUpdate": "{who}'s update, {day}",
-      "oneOnOne": "1:1 notes, {day}",
+      "oneOnOne": "Your one-on-one with {who}, {day}",
       "note": "Your private note, {day}",
       "file": "A file, {day}"
     }

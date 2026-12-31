@@ -310,7 +310,7 @@ public sealed class OneOnOneHttpTests
         var ics = await feed.Content.ReadAsStringAsync();
         Assert.Contains("BEGIN:VCALENDAR", ics);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(ics, "BEGIN:VEVENT"));
-        Assert.Contains("SUMMARY:1:1 with Karim Haddad", ics);
+        Assert.Contains("SUMMARY:One-on-one with Karim Haddad", ics);
         Assert.Contains($"{FakeNotificationAudienceClient.CompanyAddress}/performance/one-on-ones/", ics);
         Assert.DoesNotContain("Sami", ics);
 

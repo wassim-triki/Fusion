@@ -45,9 +45,9 @@ export const en: Content = {
       },
       {
         id: "ones",
-        name: "1:1s",
+        name: "One-on-ones",
         text: "See who needs a conversation first, and prepare for it.",
-        alt: "1:1s: Aicha’s goal is at risk, so Fusion suggests talking to Aicha first",
+        alt: "One-on-ones: Aicha’s goal is at risk, so Fusion suggests talking to Aicha first",
       },
       {
         id: "feedback",
@@ -81,7 +81,7 @@ export const en: Content = {
       {
         screen: "answer-team",
         text: "Who in my team has a goal at risk?",
-        alt: "Ask Fusion answers: Aicha Bouazizi has a goal at risk, and the next 1:1 is on 7 January",
+        alt: "Ask Fusion answers: Aicha Bouazizi has a goal at risk, and the next one-on-one is on 7 January",
       },
     ],
   },

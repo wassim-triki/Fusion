@@ -94,10 +94,10 @@ public sealed class OneOnOneSeries : PerformanceAggregate
     {
         if (tenantId == Guid.Empty) throw new ArgumentException("TenantId is required.", nameof(tenantId));
         if (managerEmployeeId == Guid.Empty || reportEmployeeId == Guid.Empty || managerEmployeeId == reportEmployeeId)
-            throw new ArgumentException("A 1:1 joins a manager and one direct report.", nameof(reportEmployeeId));
+            throw new ArgumentException("A one-on-one joins a manager and one direct report.", nameof(reportEmployeeId));
         if (!Enum.IsDefined(cadence)) throw new ArgumentException("Choose weekly, every two weeks or monthly.", nameof(cadence));
         if (startedByEmployeeId != managerEmployeeId && startedByEmployeeId != reportEmployeeId)
-            throw new ArgumentException("Only the manager or the report starts their 1:1s.", nameof(startedByEmployeeId));
+            throw new ArgumentException("Only the manager or the report starts their one-on-ones.", nameof(startedByEmployeeId));
         var at = OneOnOneSchedule.Utc(firstMeetingAt);
         OneOnOneSchedule.EnsureInRange(at, now);
 
@@ -178,15 +178,15 @@ public sealed class OneOnOneSeries : PerformanceAggregate
     private void EnsureRoomForOpenAction()
     {
         if (_actions.Count(a => a.DoneAt is null) >= MaxOpenActions)
-            throw new ArgumentException($"A 1:1 holds up to {MaxOpenActions} open action items. Mark some done first.");
+            throw new ArgumentException($"A one-on-one holds up to {MaxOpenActions} open action items. Mark some done first.");
     }
 
     private OneOnOneActionItem FindAction(Guid actionId)
-        => _actions.FirstOrDefault(a => a.Id == actionId) ?? throw new KeyNotFoundException("That action item isn't part of this 1:1.");
+        => _actions.FirstOrDefault(a => a.Id == actionId) ?? throw new KeyNotFoundException("That action item isn't part of this one-on-one.");
 
     public void EnsureActive()
     {
-        if (EndedAt is not null) throw new InvalidOperationException("This 1:1 series has ended.");
+        if (EndedAt is not null) throw new InvalidOperationException("This one-on-one series has ended.");
     }
 }
 

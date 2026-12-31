@@ -404,7 +404,7 @@ public abstract class OneOnOneHandlerBase(PerformanceDbContext db, ICoreWorkforc
     {
         if (!series.IsActive) return SeriesEnded();
         if (!OneOnOnePolicy.CanWrite(series, viewer.EmployeeId, viewer.ReviewsReports))
-            return Fail(PerformanceErrors.Forbidden(PerformanceErrors.Codes.OneOnOneForbidden, "Only the two people in a 1:1 change it."));
+            return Fail(PerformanceErrors.Forbidden(PerformanceErrors.Codes.OneOnOneForbidden, "Only the two people in a one-on-one change it."));
         IReadOnlyList<WorkforceSnapshot> people;
         try { people = await workforce.ResolveAsync(PerformanceClock.UtcNow, [series.ReportEmployeeId, series.ManagerEmployeeId], token); }
         catch (HttpRequestException) { return Fail(PerformanceErrors.CoreUnavailable()); }
@@ -417,7 +417,7 @@ public abstract class OneOnOneHandlerBase(PerformanceDbContext db, ICoreWorkforc
 
     protected static Result<OneOnOneSeriesDto> SeriesEnded()
         => Fail(PerformanceErrors.InvalidState(PerformanceErrors.Codes.OneOnOneSeriesEnded,
-            "This 1:1 series ended with the reporting line. Start a new one with the current manager."));
+            "This one-on-one series ended with the reporting line. Start a new one with the current manager."));
 
     /// <summary>Why the series can't continue, from Core's current view of the two people; null while the line holds.</summary>
     public static OneOnOneEndReason? EndReasonFor(OneOnOneSeries series, IReadOnlyList<WorkforceSnapshot> people)
@@ -595,9 +595,9 @@ public abstract class OneOnOneHandlerBase(PerformanceDbContext db, ICoreWorkforc
                 ? Result.Success(new OneOnOnePair(me, with, line.Self?.DisplayName ?? string.Empty, report.DisplayName,
                     new OneOnOnePersonDto(report.EmployeeId, report.DisplayName, report.JobTitle)))
                 : Result.Failure<OneOnOnePair>(PerformanceErrors.Forbidden(PerformanceErrors.Codes.OneOnOneForbidden,
-                    "Starting 1:1s with your team needs manager access."));
+                    "Starting one-on-ones with your team needs manager access."));
         return Result.Failure<OneOnOnePair>(PerformanceErrors.Validation(PerformanceErrors.Codes.OneOnOneNotReportingLine,
-            "1:1s are between you and your current manager, or one of your direct reports."));
+            "One-on-ones are between you and your current manager, or one of your direct reports."));
     }
 
     /// <summary>The caller's reports as far as suggestions need them: the report, when the caller is their manager.</summary>
@@ -723,7 +723,7 @@ public sealed class StartOneOnOneHandler(PerformanceDbContext db, ICoreWorkforce
             .FirstOrDefaultAsync(s => s.ManagerEmployeeId == managerId && s.ReportEmployeeId == reportId && s.EndedAt == null, token);
         if (existing is not null)
             return Fail(PerformanceErrors.InvalidState(PerformanceErrors.Codes.OneOnOneAlreadyActive,
-                "You already have 1:1s together.", new { seriesId = existing.Id }));
+                "You already have one-on-ones together.", new { seriesId = existing.Id }));
 
         var cadence = command.Request.Cadence
             ?? (await Db.CycleSettings.AsNoTracking().FirstOrDefaultAsync(token))?.DefaultOneOnOneCadence
@@ -801,7 +801,7 @@ public sealed class GetOneOnOneStartHandler(PerformanceDbContext db, ICoreWorkfo
         if (await Db.OneOnOneSeries.AsNoTracking().FirstOrDefaultAsync(
                 s => s.ManagerEmployeeId == managerId && s.ReportEmployeeId == reportId && s.EndedAt == null, token) is { } existing)
             return Result.Failure<OneOnOneStartDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.OneOnOneAlreadyActive,
-                "You already have 1:1s together.", new { seriesId = existing.Id }));
+                "You already have one-on-ones together.", new { seriesId = existing.Id }));
 
         var suggestions = await new OneOnOneSuggestions(Db).ForAsync(reportId, query.Viewer,
             PerformanceClock.UtcNow - OneOnOneSuggestions.FirstMeetingLookBack, ReportIdsFor(query.Viewer, reportId), token);
@@ -980,7 +980,7 @@ public sealed class AddActionHandler(PerformanceDbContext db, ICoreWorkforceClie
         if (upcoming is null) return SeriesEnded();
         if (command.Request.ObjectiveId is Guid goalId
             && !await OneOnOneSuggestions.IsReadableGoalAsync(Db, goalId, series.ReportEmployeeId, command.Viewer, token))
-            return Fail(PerformanceErrors.Validation(PerformanceErrors.Codes.OneOnOneInvalid, "That goal isn't part of this 1:1."));
+            return Fail(PerformanceErrors.Validation(PerformanceErrors.Codes.OneOnOneInvalid, "That goal isn't part of this one-on-one."));
         var me = command.Viewer.EmployeeId;
         try
         {

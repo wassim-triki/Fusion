@@ -28,7 +28,7 @@ public sealed class PerformanceAssistantModule : IAssistantModule
     public IReadOnlyList<AssistantPageDto> Pages { get; } =
     [
         new("plan", "My goals: the asker's goals for the cycle, their progress and check-ins."),
-        new("oneOnOnes", "1:1s: meetings between a manager and each report, with talking points and actions."),
+        new("oneOnOnes", "One-on-ones: meetings between a manager and each report, with talking points and actions."),
         new("feedback", "Feedback and praise: give praise, ask for or give feedback."),
         new("reviews", "Reviews: performance reviews to write or read."),
         new("teamPerformance", "Team performance: a manager's view of their reports' goals and reviews."),
@@ -37,7 +37,7 @@ public sealed class PerformanceAssistantModule : IAssistantModule
 
     public string? Guidance =>
         "Praise: when the asker asks you to praise someone, find the people first, then call draft_praise. A draft only prepares it: the asker reviews it and posts it with a button. Never say it is posted; say it is ready to post.\n" +
-        "What people wrote (feedback, praise, goal descriptions and updates, 1:1 topics and notes): call search_text with the topic in a few words. Say what it found in your own short words, naming who wrote it when given; never add anything it didn't say. If it finds nothing, say nothing was found that the asker can see.";
+        "What people wrote (feedback, praise, goal descriptions and updates, one-on-one topics and notes): call search_text with the topic in a few words. Say what it found in your own short words, naming who wrote it when given; never add anything it didn't say. If it finds nothing, say nothing was found that the asker can see.";
 
     public Task<PageContextDto?> PageContextAsync(string? page, CancellationToken cancellationToken) => Task.FromResult<PageContextDto?>(null);
 }

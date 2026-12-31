@@ -46,7 +46,7 @@ public sealed class PutMidYearCheckInOnAgendaHandler(PerformanceDbContext db) : 
                           orderby meeting.ScheduledAt
                           select (Guid?)meeting.Id).FirstOrDefaultAsync(token);
         if (next is not Guid id)
-            return Result.Failure<bool>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.OneOnOneWrongState, "You have no 1:1 coming up with this person."));
+            return Result.Failure<bool>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.OneOnOneWrongState, "You have no one-on-one coming up with this person."));
         var target = await db.OneOnOneMeetings.Include(m => m.Agenda).FirstAsync(m => m.Id == id, token);
         if (target.Agenda.Any(item => item.SourceKind == AgendaSourceKind.Starter && item.Text == MidYearCheckIn.StarterKey))
             return Result.Success(false);

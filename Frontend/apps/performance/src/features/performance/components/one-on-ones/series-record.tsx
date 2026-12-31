@@ -109,7 +109,7 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
   const other = isManager ? series.report : series.manager;
   const me = isManager ? series.manager : series.report;
   useBreadcrumbLabel(series.id, other.displayName);
-  useRecentRecord("performance", { label: t("title", { name: firstName(other.displayName) }), kind: "1:1", href: `/performance/one-on-ones/${series.id}` });
+  useRecentRecord("performance", { label: t("title", { name: firstName(other.displayName) }), kind: "One-on-one", href: `/performance/one-on-ones/${series.id}` });
   const upcoming = series.ended ? null : series.upcoming;
   const onAgenda = new Set(upcoming ? arrange(upcoming, series.first).topics.filter((e) => kindOf(e) === "Objective").map(sourceOf) : []);
 

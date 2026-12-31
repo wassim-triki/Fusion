@@ -124,13 +124,13 @@ export const WELCOME_PREVIEW_TEXT: Record<
     step: "1 of 2",
     notNow: "Not now",
     next: "See your first week",
-    fallback: "Your goals, 1:1s and feedback live here. Start with your photo and a few words about you, so your team knows who they work with.",
+    fallback: "Your goals, one-on-ones and feedback live here. Start with your photo and a few words about you, so your team knows who they work with.",
     week: "This week",
     today: "Today",
     around: (company) => `Around ${company}`,
     me: { first: "Lina", name: "Lina Belhadj", job: "Product Designer · Digital", place: "Tunis", newHere: "New here" },
     moments: [
-      { day: 1, title: "1:1 with Sami", when: "10:00" },
+      { day: 1, title: "One-on-one with Sami", when: "10:00" },
       { day: 3, title: "Team lunch", when: "12:30" },
     ],
     people: [

@@ -46,7 +46,7 @@
       "nothingHint": "Names, jobs, teams, places and employee numbers are all searched.",
       "seeAll": "See all {count} people for “{q}”",
       "peopleCount": "{count, plural, one {# person} other {# people}}",
-      "oneOnOneWith": "1:1s with {name}",
+      "oneOnOneWith": "One-on-ones with {name}",
       "groups": {
         "do": "Do",
         "people": "People",
@@ -79,7 +79,7 @@
         "teamObjective": "Team objective",
         "yourObjective": "Your objective",
         "objective": "Objective",
-        "oneOnOne": "1:1s",
+        "oneOnOne": "One-on-ones",
         "reviewRound": "Review round",
         "cycle": "Performance year",
         "report": "Saved report",
@@ -89,7 +89,7 @@
         "orgChart": "Show on org chart",
         "praise": "Give {name} praise",
         "feedback": "Ask {name} for feedback",
-        "oneOnOne": "1:1s with {name}",
+        "oneOnOne": "One-on-ones with {name}",
         "change": "Propose a change",
         "givePraise": "Give praise",
         "askFeedback": "Ask for feedback",
@@ -105,7 +105,7 @@
       "verbs": {
         "praise": "praise thank kudos",
         "feedback": "feedback ask",
-        "oneOnOne": "1:1",
+        "oneOnOne": "one-on-one 1:1",
         "hire": "hire"
       },
       "pages": {
@@ -180,8 +180,8 @@
           "keywords": "goals objectives plan"
         },
         "oneOnOnes": {
-          "label": "1:1s",
-          "path": "Performance › 1:1s",
+          "label": "One-on-ones",
+          "path": "Performance › One-on-ones",
           "keywords": "one on one 1:1 meeting"
         },
         "feedback": {
@@ -343,7 +343,7 @@
       "changes": "Changes and approvals",
       "reports": "Reports",
       "goals": "Goals",
-      "oneOnOnes": "1:1s",
+      "oneOnOnes": "One-on-ones",
       "feedback": "Feedback",
       "reviews": "Reviews"
     },
@@ -397,7 +397,7 @@
         "anniversaries": "Whose work anniversaries are coming up?",
         "departments": "How many people are in each department?",
         "offTrack": "Whose goals are off track on my team?",
-        "nextOneOnOne": "When is my next 1:1?",
+        "nextOneOnOne": "When is my next one-on-one?",
         "changeManager": "Where do I change someone's manager?",
         "givePraise": "Where do I give someone praise?",
         "reportedTo": "Who did {name} report to on {date}?",
@@ -429,7 +429,7 @@
         "goals": "{subject}'s goals",
         "goalsAny": "Goals this cycle",
         "teamGoals": "Your team's goals",
-        "oneOnOnes": "Your 1:1s",
+        "oneOnOnes": "Your one-on-ones",
         "unknown": "A lookup",
         "found": "{count} found",
         "empty": "None",
@@ -453,7 +453,7 @@
         "team": "Your team",
         "goals": "Goals",
         "teamGoals": "Your team's goals",
-        "oneOnOnes": "Your 1:1s",
+        "oneOnOnes": "Your one-on-ones",
         "unknown": "Fusion",
         "draftChange": "Fusion's change rules",
         "draftPraise": "The company's values",
@@ -506,7 +506,7 @@
         "openMine": "Open My goals"
       },
       "meetings": {
-        "with": "1:1 with {name}",
+        "with": "One-on-one with {name}",
         "none": "Not booked"
       },
       "off": {
@@ -558,8 +558,8 @@
           "update": "Goal update",
           "feedback": "Feedback",
           "praise": "Praise",
-          "agenda": "1:1 topic",
-          "note": "Your 1:1 note",
+          "agenda": "One-on-one topic",
+          "note": "Your one-on-one note",
           "about": "About",
           "change": "Change note",
           "request": "Change request"
@@ -584,7 +584,7 @@
         "settings": "Settings",
         "goals": "Goals",
         "yearSetup": "Year setup",
-        "oneOnOnes": "1:1s",
+        "oneOnOnes": "One-on-ones",
         "feedback": "Feedback",
         "reviews": "Reviews",
         "around": "Around Fusion"

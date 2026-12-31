@@ -12,18 +12,18 @@
     "empty": "(empty)"
   },
   "Workspace": {
-    "n11s": "1:1s",
+    "n11s": "One-on-ones",
     "youHaveNoManagerOr": "You have no manager or direct reports in Core HR.",
     "yourReportingLineCouldntBe": "Your reporting line couldn't be loaded. Try again shortly.",
     "yourReportingLineCouldntBe2": "Your reporting line couldn't be loaded, so nothing new can start until it is.",
     "actionsYouOwe": "Actions you owe",
     "inYourCalendar": "In your calendar",
-    "otherOneOnOnes": "Your other 1:1s",
-    "yourOneOnOnes": "Your 1:1s"
+    "otherOneOnOnes": "Your other one-on-ones",
+    "yourOneOnOnes": "Your one-on-ones"
   },
   "NextUp": {
-    "nextUp": "Your next 1:1",
-    "open11": "Open 1:1",
+    "nextUp": "Your next one-on-one",
+    "open11": "Open one-on-one",
     "headline": "<em>{name}</em>, {howSoon}"
   },
   "EndedLine": {
@@ -32,7 +32,7 @@
     "showHistory": "Show history"
   },
   "OwedActions": {
-    "n11With": "1:1 with {displayName}",
+    "n11With": "One-on-one with {displayName}",
     "overdue": "Overdue",
     "more": "+{value} more",
     "markDone": "Mark “{text}” done",
@@ -40,10 +40,10 @@
     "undo": "Undo"
   },
   "OneOnOnesSkeleton": {
-    "loadingYour11s": "Loading your 1:1s"
+    "loadingYour11s": "Loading your one-on-ones"
   },
   "SeriesSkeleton": {
-    "loadingThis11": "Loading this 1:1"
+    "loadingThis11": "Loading this one-on-one"
   },
   "StartForm": {
     "howOften": "How often",
@@ -57,14 +57,14 @@
     "addYourOwn": "Add your own",
     "add": "Add",
     "cancel": "Cancel",
-    "start11s": "Start 1:1s"
+    "start11s": "Start one-on-ones"
   },
   "StartWithManager": {
-    "n11sWith": "1:1s with {displayName}",
+    "n11sWith": "One-on-ones with {displayName}",
     "yourManager": "Your manager"
   },
   "StartOneOnOnesDialog": {
-    "n11sWith": "1:1s with {displayName}"
+    "n11sWith": "One-on-ones with {displayName}"
   },
   "lib": {
     "cadence": {
@@ -104,7 +104,7 @@
     }
   },
   "Meeting": {
-    "title": "1:1 with {name}",
+    "title": "One-on-one with {name}",
     "endedLeft": "Ended {day}: someone left the company",
     "endedLine": "Ended {day}: the reporting line changed",
     "inBothCalendars": "In both calendars",
@@ -137,7 +137,7 @@
     "job": "Job",
     "unit": "Unit",
     "about": "About {name}",
-    "moveTitle": "Move this 1:1",
+    "moveTitle": "Move this one-on-one",
     "date": "Date",
     "time": "Time",
     "howOften": "How often",
@@ -156,13 +156,13 @@
     "dueOn": "Due {day}",
     "newTasks": "New tasks",
     "showAll": "Show all {count}",
-    "lastTimes": "From your last 1:1s",
+    "lastTimes": "From your last one-on-ones",
     "yourSteps": "Your steps",
     "theirSteps": "{name}'s steps",
     "stepDone": "Done"
   },
   "CalendarLink": {
-    "title": "Your 1:1s in your calendar app",
+    "title": "Your one-on-ones in your calendar app",
     "link": "Calendar link",
     "copy": "Copy",
     "copied": "Copied",
@@ -176,7 +176,7 @@
     "headline": "Talk to <em>{name}</em> first",
     "meetOn": "You meet on {day} at {time}",
     "meetToday": "You meet today at {time}",
-    "open": "Open 1:1",
+    "open": "Open one-on-one",
     "others": "Also at risk"
   },
   "ByWeek": {
@@ -187,6 +187,6 @@
     "overdue": "{overdueActions} overdue",
     "notSet": "Not set",
     "andMore": "+{count}",
-    "start11s": "Start 1:1s"
+    "start11s": "Start one-on-ones"
   }
 }
